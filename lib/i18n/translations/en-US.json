@@ -182,7 +182,7 @@
   "Anúncios do Marketplace": "Marketplace listings",
   "Anúncios indisponíveis": "Listings unavailable",
   "Anúncios pagos": "Paid ads",
-  "Ao pesquisar, o texto do endereço é enviado à Mapbox para gerar sugestões.": "When you search, the address text is sent to Mapbox to generate suggestions.",
+  "Ao pesquisar, o texto do endereço é enviado a um serviço de mapas para gerar sugestões.": "When you search, the address text is sent to a mapping service to generate suggestions.",
   "Ao salvar, ele será reenviado para revisão.": "When you save, it will be sent again for review.",
   "Ao se cadastrar, você concorda com nossos": "By signing up, you agree to our",
   "Apagando...": "Deleting...",

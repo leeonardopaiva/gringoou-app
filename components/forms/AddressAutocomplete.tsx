@@ -130,7 +130,7 @@ export default function AddressAutocomplete({ value, onChange, placeholder = 'Pe
       ) : null}
 
       <p className="mt-1 px-1 text-[11px] text-slate-400">
-        {MAPBOX_TOKEN ? tx('Ao pesquisar, o texto do endereço é enviado à Mapbox para gerar sugestões.') : tx('Digite o endereço completo.')}
+        {MAPBOX_TOKEN ? tx('Ao pesquisar, o texto do endereço é enviado a um serviço de mapas para gerar sugestões.') : tx('Digite o endereço completo.')}
       </p>
     </div>
   );

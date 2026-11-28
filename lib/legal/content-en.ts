@@ -68,7 +68,7 @@ export function getTermsDocumentEn(): LegalDocument {
         id: 'ads',
         title: '6. Ads and payments',
         paragraphs: [
-          'Paid ads are reviewed before publication and may be declined. Payments are processed by Stripe; we do not store your full card details.',
+          'Paid ads are reviewed before publication and may be declined. Payments are processed by a certified payment provider; we do not store your full card details.',
           'Prices, refunds and cancellations follow the conditions shown at purchase and the consumer rights guaranteed by the law of your country. Prices may not include local taxes, where applicable.',
         ],
       },
@@ -182,7 +182,7 @@ export function getPrivacyDocumentEn(): LegalDocument {
           'Phone and location: the phone number confirmed by SMS and its country; the region you choose; and the country of your access, identified by IP address, used to open regions and for security.',
           'Content and interactions: posts, comments, messages, ads, businesses, events, jobs and housing listings you create, plus likes, favorites and reports.',
           'Usage and device: technical records (such as IP, browser type and pages visited) needed for security, abuse prevention and to run the service.',
-          'Payments: if you buy ads, Stripe processes the payment data. We only receive the confirmation and basic transaction details.',
+          'Payments: if you buy ads, a payment provider processes the payment data. We only receive the confirmation and basic transaction details.',
           'We do not ask for sensitive data such as racial or ethnic origin, religion or health. Please avoid including it in free-text fields of your profile or posts.',
         ],
       },
@@ -201,15 +201,15 @@ export function getPrivacyDocumentEn(): LegalDocument {
         id: 'phone',
         title: '4. Phone verification and location',
         paragraphs: [
-          'We send a code by SMS, through Twilio, to confirm the phone is yours. We use the phone and its country for security and to open the right region. We do not use your phone for marketing.',
+          'We send a code by SMS, through a messaging provider, to confirm the phone is yours. We use the phone and its country for security and to open the right region. We do not use your phone for marketing.',
         ],
       },
       {
         id: 'sharing',
         title: '5. Who we share it with',
         paragraphs: [
-          'We do not sell personal data. We share data with providers that deliver services to us, only for the purpose of the service: hosting (Vercel), database (Neon), SMS (Twilio), payments (Stripe), images (Cloudinary), real-time messaging (Ably), maps (Mapbox), abuse control (Upstash), sign-in (Google) and email delivery.',
-          'Artificial intelligence features (assistant and search) send the text you type to AI providers (Google and Anthropic) to generate the answer. Do not send confidential data to the assistant.',
+          'We do not sell personal data. We share data with providers that deliver services to us, only for the purpose of the service: hosting and infrastructure, data storage, SMS and email delivery, payments, image storage, real-time messaging, maps, abuse prevention and sign-in. All are engaged under confidentiality and security obligations.',
+          'Artificial intelligence features (assistant and search) send the text you type to artificial intelligence providers to generate the answer. Do not send confidential data to the assistant.',
           'We may also share data when the law requires, to comply with an order from an authority, or to protect people’s rights and safety.',
         ],
       },

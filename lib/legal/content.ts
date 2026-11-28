@@ -80,7 +80,7 @@ export function getTermsDocument(): LegalDocument {
         id: 'ads',
         title: '6. Anúncios e pagamentos',
         paragraphs: [
-          'Os anúncios pagos são revisados antes de serem publicados e podem ser recusados. Os pagamentos são processados pela Stripe; não armazenamos os dados completos do seu cartão.',
+          'Os anúncios pagos são revisados antes de serem publicados e podem ser recusados. Os pagamentos são processados por um provedor de pagamentos certificado; não armazenamos os dados completos do seu cartão.',
           'Valores, reembolsos e cancelamentos seguem as condições mostradas no momento da compra e os direitos que a lei do seu país garante a consumidores. Os preços podem não incluir impostos locais, quando aplicáveis.',
         ],
       },
@@ -194,7 +194,7 @@ export function getPrivacyDocument(): LegalDocument {
           'Telefone e localização: o telefone confirmado por SMS e o país dele; a região que você escolhe; e o país do seu acesso, identificado pelo endereço IP, usado para liberar regiões e para segurança.',
           'Conteúdo e interações: publicações, comentários, mensagens, anúncios, negócios, eventos, vagas e moradias que você cria, além de curtidas, favoritos e denúncias.',
           'Uso e dispositivo: registros técnicos (como IP, tipo de navegador e páginas acessadas), necessários para segurança, prevenção de abuso e funcionamento do serviço.',
-          'Pagamentos: se você compra anúncios, a Stripe processa os dados de pagamento. Recebemos apenas a confirmação e dados básicos da transação.',
+          'Pagamentos: se você compra anúncios, um provedor de pagamentos processa os dados de pagamento. Recebemos apenas a confirmação e dados básicos da transação.',
           'Não pedimos dados sensíveis, como origem racial ou étnica, religião ou saúde. Evite incluí-los em campos livres do seu perfil ou das suas publicações.',
         ],
       },
@@ -213,15 +213,15 @@ export function getPrivacyDocument(): LegalDocument {
         id: 'phone',
         title: '4. Verificação de telefone e localização',
         paragraphs: [
-          'Enviamos um código por SMS, por meio da Twilio, para confirmar que o telefone é seu. Usamos o telefone e o país dele para controle de segurança e para liberar a região correta. Não usamos o telefone para marketing.',
+          'Enviamos um código por SMS, por meio de um provedor de mensagens, para confirmar que o telefone é seu. Usamos o telefone e o país dele para controle de segurança e para liberar a região correta. Não usamos o telefone para marketing.',
         ],
       },
       {
         id: 'sharing',
         title: '5. Com quem compartilhamos',
         paragraphs: [
-          'Não vendemos dados pessoais. Compartilhamos dados com fornecedores que nos prestam serviços e só para a finalidade do serviço: hospedagem (Vercel), banco de dados (Neon), SMS (Twilio), pagamentos (Stripe), imagens (Cloudinary), mensagens em tempo real (Ably), mapas (Mapbox), controle de abuso (Upstash), login (Google) e envio de e-mails.',
-          'Os recursos de inteligência artificial (assistente e busca) enviam o texto que você digita a provedores de IA (Google e Anthropic) para gerar a resposta. Não envie dados confidenciais ao assistente.',
+          'Não vendemos dados pessoais. Compartilhamos dados com fornecedores que nos prestam serviços e só para a finalidade do serviço: hospedagem e infraestrutura, armazenamento de dados, envio de SMS e e-mails, pagamentos, armazenamento de imagens, mensagens em tempo real, mapas, prevenção de abuso e login. Todos são contratados com obrigações de confidencialidade e segurança.',
+          'Os recursos de inteligência artificial (assistente e busca) enviam o texto que você digita a provedores de inteligência artificial para gerar a resposta. Não envie dados confidenciais ao assistente.',
           'Também podemos compartilhar dados quando a lei exigir, para cumprir ordem de autoridade ou para proteger direitos e a segurança de pessoas.',
         ],
       },
