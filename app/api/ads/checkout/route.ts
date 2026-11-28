@@ -89,7 +89,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ clientSecret: existingIntent.client_secret });
       }
       if (existingIntent.status === 'processing' || existingIntent.status === 'succeeded') {
-        return NextResponse.json({ error: 'Pagamento em processamento. Aguarde a confirmação do Stripe.' }, { status: 409 });
+        return NextResponse.json({ error: 'Pagamento em processamento. Aguarde a confirmação do pagamento.' }, { status: 409 });
       }
     } catch (error) {
       console.error('Failed to recover pending Stripe checkout:', error);

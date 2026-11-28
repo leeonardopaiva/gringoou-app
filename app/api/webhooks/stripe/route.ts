@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
   const signature = request.headers.get('stripe-signature');
   if (!webhookSecret || !signature) {
-    return NextResponse.json({ error: 'Webhook Stripe não configurado.' }, { status: 400 });
+    return NextResponse.json({ error: 'Requisição inválida.' }, { status: 400 });
   }
 
   let event: Stripe.Event;

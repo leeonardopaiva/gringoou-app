@@ -74,7 +74,7 @@ export function CheckoutStep({ state, clientSecret, error, onProcessing, onSucce
               <p className="text-4xl font-extrabold tracking-tight text-[#0787f9]">{formatAdCurrency(appliedCoupon.payCents)}</p>
             </div>
           ) : <p className="mt-1 text-4xl font-extrabold tracking-tight text-[#0787f9]">{formatAdCurrency(amount)}</p>}
-          <p className="mt-2 text-xs leading-5 text-slate-500">{tx('Valor calculado e validado no servidor. A campanha segue para análise depois da confirmação do Stripe.')}</p>
+          <p className="mt-2 text-xs leading-5 text-slate-500">{tx('Valor calculado e validado no servidor. A campanha segue para análise depois da confirmação do pagamento.')}</p>
         </div>
       </Card>
       <Card className="self-start border border-slate-200 bg-wash-4 shadow-none">
@@ -105,7 +105,7 @@ export function CheckoutStep({ state, clientSecret, error, onProcessing, onSucce
           )}
         </div>
         <div className="flex items-center gap-2"><ShieldCheck size={20} className="text-emerald-600" /><Card.Title>{tx('Pagamento seguro')}</Card.Title></div>
-        <Card.Description className="mb-5 mt-1">{tx('Seus dados de cartão sao processados diretamente pelo Stripe.')}</Card.Description>
+        <Card.Description className="mb-5 mt-1">{tx('Seus dados de cartão são processados diretamente pelo provedor de pagamento.')}</Card.Description>
         {!publishableKey ? <Alert tone="erro" title={tx('Stripe não configurado')} description={tx('Configure NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY.')} /> : null}
         {error ? <Alert className="mb-4" tone="erro" title={tx('Falha no pagamento')} description={error} /> : null}
         {stripePromise && clientSecret ? (
@@ -118,7 +118,7 @@ export function CheckoutStep({ state, clientSecret, error, onProcessing, onSucce
             />
           </Elements>
         ) : publishableKey ? <p className="text-body-sm text-muted-foreground">{tx('Preparando formulário de pagamento...')}</p> : null}
-        <div className="mt-5 flex items-center gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500"><LockKeyhole size={14} /> {tx('Dados criptografados e protegidos pelo Stripe.')}</div>
+        <div className="mt-5 flex items-center gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500"><LockKeyhole size={14} /> {tx('Dados criptografados e protegidos pelo provedor de pagamento.')}</div>
       </Card>
       </div>
     </Card>
