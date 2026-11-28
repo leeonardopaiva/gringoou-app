@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { hasAdminMfa } from '@/lib/admin-mfa';
 
 /**
  * Administrador raiz (desenvolvimento/dono do produto): definido apenas pela variável de ambiente
@@ -21,5 +22,6 @@ export async function requireRootSession() {
   const session = await getServerAuthSession();
   if (!session?.user?.id) return { session: null, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
   if (!isRootAdminEmail(session.user.email)) return { session: null, response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+  if (!(await hasAdminMfa(session.user.id))) return { session: null, response: NextResponse.json({ error: 'Confirme sua identidade por SMS para usar o painel.', code: 'ADMIN_MFA_REQUIRED' }, { status: 403 }) };
   return { session, response: null };
 }

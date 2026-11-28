@@ -20,6 +20,34 @@ const contentSecurityPolicy = [
   ...(isDevelopment ? [] : ['upgrade-insecure-requests']),
 ].join('; ');
 
+// Observação (sem bloquear nada): a mesma política, mas com conexões de rede só para os serviços que o
+// app usa. As violações vão para /api/monitoring/csp e aparecem nos logs da Vercel. Quando ficarem
+// vazias por alguns dias, esta lista passa a valer no lugar do 'connect-src https: wss:' acima.
+const strictConnectSrc = [
+  "'self'",
+  'https://api.mapbox.com',
+  'https://events.mapbox.com',
+  'https://api.cloudinary.com',
+  'https://*.ably.io',
+  'wss://*.ably.io',
+  'https://*.ably.net',
+  'wss://*.ably.net',
+  'https://api.stripe.com',
+  'https://m.stripe.network',
+  'https://*.ingest.sentry.io',
+  'https://*.ingest.us.sentry.io',
+  'https://*.ingest.de.sentry.io',
+  'https://vitals.vercel-insights.com',
+  'https://maps.googleapis.com',
+  'https://accounts.google.com',
+  'https://www.googletagmanager.com',
+  'https://*.google-analytics.com',
+  'https://*.analytics.google.com',
+].join(' ');
+const contentSecurityPolicyReportOnly = contentSecurityPolicy
+  .replace("connect-src 'self' https: wss:", `connect-src ${strictConnectSrc}`)
+  .concat('; report-uri /api/monitoring/csp');
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   webpack: (config, { isServer }) => {
@@ -60,6 +88,7 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: [
           { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+          ...(isDevelopment ? [] : [{ key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicyReportOnly }]),
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },

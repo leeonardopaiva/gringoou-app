@@ -2070,5 +2070,11 @@
   "Dados criptografados e protegidos pelo provedor de pagamento.": "Los datos están cifrados y protegidos por el proveedor de pago.",
   "Pagou e a campanha não apareceu? Fale com o suporte.": "¿Pagaste y la campaña no apareció? Habla con soporte.",
   "Seus dados de cartão são processados diretamente pelo provedor de pagamento.": "Los datos de tu tarjeta los procesa directamente el proveedor de pago.",
-  "Valor calculado e validado no servidor. A campanha segue para análise depois da confirmação do pagamento.": "Importe calculado y validado en el servidor. La campaña pasa a revisión tras confirmarse el pago."
+  "Valor calculado e validado no servidor. A campanha segue para análise depois da confirmação do pagamento.": "Importe calculado y validado en el servidor. La campaña pasa a revisión tras confirmarse el pago.",
+  "Não foi possível enviar o código.": "No se pudo enviar el código.",
+  "Código incorreto ou expirado.": "Código incorrecto o caducado.",
+  "Confirme sua identidade": "Confirma tu identidad",
+  "Por segurança, o painel de administração pede um código enviado por SMS para o telefone da sua conta.": "Por seguridad, el panel de administración pide un código enviado por SMS al teléfono de tu cuenta.",
+  "Enviar um novo código": "Enviar un código nuevo",
+  "Enviar código por SMS": "Enviar código por SMS"
 }

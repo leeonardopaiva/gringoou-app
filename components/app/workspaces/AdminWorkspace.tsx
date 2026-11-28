@@ -7,6 +7,7 @@ import RootOnly from '@/components/admin/RootOnly';
 import { ShieldAlert } from 'lucide-react';
 import AdminPanel from '@/views/AdminPanel';
 import AdminShell from '@/components/admin/AdminShell';
+import AdminMfaGate from '@/components/admin/AdminMfaGate';
 import GroupReportsSection from '@/components/admin/GroupReportsSection';
 import MessageReportsSection from '@/components/admin/MessageReportsSection';
 import NewsCommentReportsSection from '@/components/admin/NewsCommentReportsSection';
@@ -40,7 +41,7 @@ const AdminAccessDenied: React.FC = () => {
 );
 };
 
-const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({ currentUser, pathname }) => {
+const AdminWorkspaceContent: React.FC<AdminWorkspaceProps> = ({ currentUser, pathname }) => {
   const isModerator = currentUser.role === UserRole.MODERATOR;
   // UTM: aberto a quem tem a permissão dedicada (inclusive fora de admin/moderação); a API confere o acesso no servidor.
   if (pathname.split('/')[2] === 'utm') {
@@ -92,5 +93,9 @@ const AdminWorkspace: React.FC<AdminWorkspaceProps> = ({ currentUser, pathname }
 
   return <AdminShell user={currentUser}><AdminPanel user={currentUser} initialSection={initialSection} /></AdminShell>;
 };
+
+// Administradores passam pela segunda etapa por SMS (quando ligada no servidor) antes de ver o painel.
+const AdminWorkspace: React.FC<AdminWorkspaceProps> = (props) =>
+  props.currentUser.role === UserRole.ADMIN ? <AdminMfaGate><AdminWorkspaceContent {...props} /></AdminMfaGate> : <AdminWorkspaceContent {...props} />;
 
 export default AdminWorkspace;

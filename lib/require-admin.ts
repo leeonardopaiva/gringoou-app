@@ -1,6 +1,7 @@
 import { UserRole } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { hasAdminMfa } from '@/lib/admin-mfa';
 import { getStoredUserRole } from '@/lib/admin';
 
 export async function requireAdminSession() {
@@ -19,6 +20,14 @@ export async function requireAdminSession() {
     return {
       session: null,
       response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }),
+    };
+  }
+
+  // Segunda etapa por SMS (quando ligada): sem ela, nenhuma rota do admin responde.
+  if (!(await hasAdminMfa(session.user.id))) {
+    return {
+      session: null,
+      response: NextResponse.json({ error: 'Confirme sua identidade por SMS para usar o painel.', code: 'ADMIN_MFA_REQUIRED' }, { status: 403 }),
     };
   }
 

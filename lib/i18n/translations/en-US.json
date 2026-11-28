@@ -2070,5 +2070,11 @@
   "Dados criptografados e protegidos pelo provedor de pagamento.": "Data is encrypted and protected by the payment provider.",
   "Pagou e a campanha não apareceu? Fale com o suporte.": "Paid and the campaign didn't appear? Contact support.",
   "Seus dados de cartão são processados diretamente pelo provedor de pagamento.": "Your card details are processed directly by the payment provider.",
-  "Valor calculado e validado no servidor. A campanha segue para análise depois da confirmação do pagamento.": "Amount calculated and validated on the server. The campaign goes to review after the payment is confirmed."
+  "Valor calculado e validado no servidor. A campanha segue para análise depois da confirmação do pagamento.": "Amount calculated and validated on the server. The campaign goes to review after the payment is confirmed.",
+  "Não foi possível enviar o código.": "Could not send the code.",
+  "Código incorreto ou expirado.": "Incorrect or expired code.",
+  "Confirme sua identidade": "Confirm your identity",
+  "Por segurança, o painel de administração pede um código enviado por SMS para o telefone da sua conta.": "For security, the admin panel asks for a code sent by SMS to the phone on your account.",
+  "Enviar um novo código": "Send a new code",
+  "Enviar código por SMS": "Send code by SMS"
 }
