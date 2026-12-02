@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
+import { LANDING_SIGNIN_LINK_ENABLED } from '@/lib/landing-config';
 
 const circularLabel = 'REDE SOCIAL • IMIGRANTE • BRASILEIRO • ';
 
@@ -42,9 +43,15 @@ export function CommunityMetrics() {
           <span className="mt-3 block text-[10px] font-bold uppercase leading-4 tracking-wide text-[#6b7a9e]">{tx('Países com')} <br />{tx('brasileiros conectados')}</span>
         </div>
       </div>
-      <div role="img" aria-label={tx('Fazer parte da rede social Gringoou')} className="hidden rounded-full lg:block">
-        <CommunitySeal />
-      </div>
+      {LANDING_SIGNIN_LINK_ENABLED ? (
+        <a href="/login" aria-label={tx('Fazer parte da rede social Gringoou')} className="group hidden rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500 lg:block">
+          <CommunitySeal />
+        </a>
+      ) : (
+        <div role="img" aria-label={tx('Fazer parte da rede social Gringoou')} className="hidden rounded-full lg:block">
+          <CommunitySeal />
+        </div>
+      )}
     </aside>
   );
 }
