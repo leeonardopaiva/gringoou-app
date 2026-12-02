@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { LocateFixed } from 'lucide-react';
 import { waitlistSchema } from '@/lib/waitlist';
 import { COUNTRY_CALLING_CODE_OPTIONS } from '@/lib/country-calling-codes';
@@ -226,15 +225,6 @@ export function WaitlistSection() {
             </button>
           </form>
         )}
-
-        <div className="flex justify-center pt-1">
-          <Link
-            href="/login"
-            className="text-sm font-bold text-brand-500 transition hover:text-brand-600"
-          >
-            {tx('Já tem convite ou conta? Entrar')}
-          </Link>
-        </div>
       </div>
     </section>
   );

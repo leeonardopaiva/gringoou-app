@@ -2076,5 +2076,17 @@
   "Confirme sua identidade": "Confirm your identity",
   "Por segurança, o painel de administração pede um código enviado por SMS para o telefone da sua conta.": "For security, the admin panel asks for a code sent by SMS to the phone on your account.",
   "Enviar um novo código": "Send a new code",
-  "Enviar código por SMS": "Send code by SMS"
+  "Enviar código por SMS": "Send code by SMS",
+  "Código de convite (só para criar conta)": "Invite code (only to create an account)",
+  "Novas contas estão em fase de convite. Quem já tem conta entra normalmente, sem código.": "New accounts are invite-only for now. If you already have an account, just sign in, no code needed.",
+  "Ainda não tem convite?": "Don't have an invite yet?",
+  "Entre na lista de interesse": "Join the interest list",
+  "Já tem conta? Entrar": "Already have an account? Sign in",
+  "Ainda não temos um acesso para você": "We don't have access for you yet",
+  "Não encontramos uma conta liberada para este e-mail. Novas contas entram por convite: se você já está na lista de interesse, aguarde o e-mail de liberação.": "We couldn't find an account with access for this email. New accounts join by invitation: if you're already on the interest list, wait for the access email.",
+  "Entrar na lista de interesse": "Join the interest list",
+  "Tentar com outra conta Google": "Try another Google account",
+  "Já tenho conta: voltar ao login": "I already have an account: back to sign in",
+  "Acesso bloqueado": "Access blocked",
+  "Sua conta não está liberada para acessar o aplicativo neste momento. Se acredita que é um engano, entre em contato com o suporte.": "Your account isn't cleared to access the app right now. If you think this is a mistake, contact support."
 }

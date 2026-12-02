@@ -374,9 +374,12 @@ const Registration: React.FC<RegistrationProps> = ({
     }
   };
 
-  const validateInviteCode = async (): Promise<boolean> => {
+  // `optional`: ao ENTRAR (Google, link por e-mail) quem já tem conta não precisa de convite; o servidor só
+  // exige o código de quem é novo. Ao CRIAR conta o código é obrigatório, antes de qualquer SMS ou formulário.
+  const validateInviteCode = async ({ optional = false }: { optional?: boolean } = {}): Promise<boolean> => {
     if (!inviteRequired) return true;
     if (inviteValidated) return true;
+    if (optional && !inviteCode.trim()) return true;
 
     if (!inviteCode.trim()) {
       setInviteError(tx('Informe o código do convite.'));
@@ -406,15 +409,20 @@ const Registration: React.FC<RegistrationProps> = ({
     }
   };
 
+  const startSignup = async () => {
+    if (!(await validateInviteCode())) return;
+    openPasswordView('signup');
+  };
+
   const submitGoogleLogin = async () => {
-    const ok = await validateInviteCode();
+    const ok = await validateInviteCode({ optional: true });
     if (!ok) return;
     setGoogleSubmitting(true);
     onGoogleLogin();
   };
 
   const submitGoogleSelectAccount = async () => {
-    const ok = await validateInviteCode();
+    const ok = await validateInviteCode({ optional: true });
     if (!ok) return;
     setGoogleSubmitting(true);
     if (onGoogleSelectAccount) {
@@ -468,7 +476,7 @@ const Registration: React.FC<RegistrationProps> = ({
       return false;
     }
 
-    const ok = await validateInviteCode();
+    const ok = await validateInviteCode({ optional: true });
     if (!ok) return false;
 
     await onEmailLogin?.(normalizedEmail);
@@ -496,7 +504,7 @@ const Registration: React.FC<RegistrationProps> = ({
               {inviteRequired ? (
                 <div className="mt-8 w-full max-w-[360px] mx-auto">
                   <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    {tx('Código de convite')}
+                    {tx('Código de convite (só para criar conta)')}
                   </label>
                   <Input
                     type="text"
@@ -514,8 +522,12 @@ const Registration: React.FC<RegistrationProps> = ({
                   {inviteValidated ? (
                     <p className="mt-1 text-xs font-semibold text-emerald-600">{tx('Convite valido.')}</p>
                   ) : null}
-                  <p className="mt-2 text-center text-[11px] text-slate-400">
-                    {tx('O cadastro está em fase de convite. Informe o código para continuar.')}
+                  <p className="mt-2 text-center text-[11px] leading-4 text-slate-500">
+                    {tx('Novas contas estão em fase de convite. Quem já tem conta entra normalmente, sem código.')}
+                  </p>
+                  <p className="mt-1 text-center text-[11px] text-slate-500">
+                    {tx('Ainda não tem convite?')}{' '}
+                    <a href="/#lista" className="font-semibold text-brand-600 hover:underline">{tx('Entre na lista de interesse')}</a>
                   </p>
                 </div>
               ) : null}
@@ -588,7 +600,7 @@ const Registration: React.FC<RegistrationProps> = ({
                     fullWidth
                     size="lg"
                     variant="primary"
-                    onPress={() => openPasswordView('signup')}
+                    onPress={() => void startSignup()}
                     className="h-14 w-full max-w-[360px] rounded-full bg-brand-500 px-6 text-base font-semibold text-white shadow-sm"
                   >
                     {tx('Criar minha conta')}
@@ -698,7 +710,7 @@ const Registration: React.FC<RegistrationProps> = ({
                         <Button
                           type="button"
                           variant="ghost"
-                          onPress={() => setPasswordAuthView('signup')}
+                          onPress={() => void startSignup()}
                           className="px-0 text-sm font-semibold text-brand-500"
                         >
                           {tx('Criar conta')}
@@ -1090,7 +1102,7 @@ const Registration: React.FC<RegistrationProps> = ({
                           fullWidth
                           size="lg"
                           variant="secondary"
-                          onPress={() => openPasswordView('signup')}
+                          onPress={() => void startSignup()}
                           className="rounded-2xl border border-slate-200 bg-slate-50 font-semibold text-slate-900 shadow-none"
                         >
                           {tx('Criar conta por email e senha')}

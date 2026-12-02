@@ -2076,5 +2076,17 @@
   "Confirme sua identidade": "Confirma tu identidad",
   "Por segurança, o painel de administração pede um código enviado por SMS para o telefone da sua conta.": "Por seguridad, el panel de administración pide un código enviado por SMS al teléfono de tu cuenta.",
   "Enviar um novo código": "Enviar un código nuevo",
-  "Enviar código por SMS": "Enviar código por SMS"
+  "Enviar código por SMS": "Enviar código por SMS",
+  "Código de convite (só para criar conta)": "Código de invitación (solo para crear cuenta)",
+  "Novas contas estão em fase de convite. Quem já tem conta entra normalmente, sem código.": "Las cuentas nuevas son solo por invitación por ahora. Si ya tienes cuenta, entra normalmente, sin código.",
+  "Ainda não tem convite?": "¿Aún no tienes invitación?",
+  "Entre na lista de interesse": "Únete a la lista de interés",
+  "Já tem conta? Entrar": "¿Ya tienes cuenta? Entrar",
+  "Ainda não temos um acesso para você": "Todavía no tenemos un acceso para ti",
+  "Não encontramos uma conta liberada para este e-mail. Novas contas entram por convite: se você já está na lista de interesse, aguarde o e-mail de liberação.": "No encontramos una cuenta con acceso para este correo. Las cuentas nuevas entran por invitación: si ya estás en la lista de interés, espera el correo de acceso.",
+  "Entrar na lista de interesse": "Unirme a la lista de interés",
+  "Tentar com outra conta Google": "Probar con otra cuenta de Google",
+  "Já tenho conta: voltar ao login": "Ya tengo cuenta: volver al inicio de sesión",
+  "Acesso bloqueado": "Acceso bloqueado",
+  "Sua conta não está liberada para acessar o aplicativo neste momento. Se acredita que é um engano, entre em contato com o suporte.": "Tu cuenta no tiene acceso a la aplicación en este momento. Si crees que es un error, contacta con soporte."
 }
