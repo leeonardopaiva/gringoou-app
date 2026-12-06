@@ -15,6 +15,7 @@ import InvitesSection from '@/components/admin/InvitesSection';
 import MarketingSection from '@/components/admin/MarketingSection';
 import UtmSection from '@/components/admin/UtmSection';
 import IntegrationsSection from '@/components/admin/IntegrationsSection';
+import ContentModerationSection from '@/components/admin/ContentModerationSection';
 import NewsEditorialSection from '@/components/admin/NewsEditorialSection';
 import { UserRole, type User } from '@/types';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
@@ -54,6 +55,10 @@ const AdminWorkspaceContent: React.FC<AdminWorkspaceProps> = ({ currentUser, pat
   const segment = pathname.split('/')[2] || '';
   if (segment === 'news') {
     return <AdminShell user={currentUser}><NewsEditorialSection /></AdminShell>;
+  }
+
+  if (segment === 'content') {
+    return <AdminShell user={currentUser}><ContentModerationSection /></AdminShell>;
   }
 
   if (isModerator) {

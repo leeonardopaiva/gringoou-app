@@ -20,6 +20,7 @@ import {
   Newspaper,
   MapPin,
   Menu,
+  MessagesSquare,
   Megaphone,
   Plug,
   WalletCards,
@@ -44,6 +45,7 @@ const navigation: Array<{ href: string; label: string; icon: React.ElementType; 
   { href: '/admin', label: 'Visão geral', icon: LayoutGrid, exact: true },
   { href: '/admin/ads', label: 'Anúncios pagos', icon: Megaphone },
   { href: '/admin/moderation', label: 'Moderação', icon: ShieldCheck },
+  { href: '/admin/content', label: 'Posts e comentários', icon: MessagesSquare },
   { href: '/admin/news', label: 'Notícias', icon: Newspaper },
   { href: '/admin/businesses', label: 'Negócios', icon: BriefcaseBusiness },
   { href: '/admin/events', label: 'Eventos', icon: CalendarDays },
@@ -93,7 +95,7 @@ export default function AdminShell({ user, children }: { user: User; children: R
       <div className="flex-1 overflow-y-auto px-3 py-5">
         <p className="px-3 pb-3 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">{tx('Principal')}</p>
         <nav className="space-y-1" aria-label={tx('Navegação administrativa')}>
-          {navigation.filter((item) => (!item.rootOnly || isRoot) && (item.href === '/admin/utm' ? canManageUtm : user.role === UserRole.ADMIN || (user.role === UserRole.MODERATOR && (item.href === '/admin/moderation' || item.href === '/admin/news')))).map((item) => {
+          {navigation.filter((item) => (!item.rootOnly || isRoot) && (item.href === '/admin/utm' ? canManageUtm : user.role === UserRole.ADMIN || (user.role === UserRole.MODERATOR && (item.href === '/admin/moderation' || item.href === '/admin/news' || item.href === '/admin/content')))).map((item) => {
             const Icon = item.icon;
             const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             return (

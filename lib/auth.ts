@@ -140,11 +140,13 @@ export const authOptions: NextAuthOptions = {
                   passwordHash: true,
                   emailVerified: true,
                   emailVerificationRequired: true,
+                  suspendedAt: true,
                 },
               });
 
               if (
                 !user ||
+                user.suspendedAt ||
                 (user.emailVerificationRequired && !user.emailVerified) ||
                 !(await verifyPassword(password, user.passwordHash))
               ) {
@@ -249,6 +251,10 @@ export const authOptions: NextAuthOptions = {
       return targetOrigin;
     },
     async signIn({ user, account, profile }) {
+      // Bloqueado pela moderação: não entra por nenhum método (e-mail, Google, link mágico).
+      const blockedEmail = normalizeAuthEmail(user.email || '');
+      if (blockedEmail && await prisma.user.findFirst({ where: { email: blockedEmail, suspendedAt: { not: null } }, select: { id: true } })) return false;
+
       if (!isOperationalFeatureEnabled('registration') && ['google', 'email'].includes(account?.provider || '')) {
         const candidateEmail = normalizeAuthEmail(user.email || '');
         const existingUser = candidateEmail
@@ -444,10 +450,12 @@ export const authOptions: NextAuthOptions = {
           recruiterVerified: true,
           isAdvertiser: true,
           phoneVerifiedAt: true,
+          suspendedAt: true,
         },
       });
 
-      if (!dbUser) {
+      // Usuário bloqueado: sessão vazia, como conta excluída (vale para quem já estava logado).
+      if (!dbUser || dbUser.suspendedAt) {
         token.id = '';
         token.sub = '';
         token.role = 'USER';
