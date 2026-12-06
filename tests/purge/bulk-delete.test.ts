@@ -73,6 +73,18 @@ describe('exclusão em lote (banco local)', () => {
     assert.ok(await prisma.event.findUnique({ where: { id: event.id } }));
   });
 
+  test('banners: checkout pendente que o Stripe não reconhece (ou sem Stripe) não impede a exclusão', async () => {
+    const admin = await makeAdmin();
+    const user = await makeUser();
+    const account = await makeAdAccount([user.id]);
+    const banner = await makeBanner(account.id, user.id);
+    await makePayment(banner.id, { status: 'PENDING', paidAt: null, providerSessionId: `cs_test_${uid()}` });
+    const [done] = await executeBulkDelete({ entity: 'banner', ids: [banner.id], actorUserId: admin.id, confirmTestPayments: false });
+    assert.equal(done.ok, true);
+    assert.equal(await prisma.banner.findUnique({ where: { id: banner.id } }), null);
+    assert.equal(await prisma.adPayment.count(), 0);
+  });
+
   test('banners: pagamento exige a confirmação; com ela o pagamento sai e o registro financeiro fica', async () => {
     const admin = await makeAdmin();
     const user = await makeUser();

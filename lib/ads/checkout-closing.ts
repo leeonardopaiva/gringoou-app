@@ -53,8 +53,8 @@ async function inspect(stripe: Stripe, reference: string, isSession: boolean): P
 
 /**
  * Encerra no Stripe o que ainda poderia ser pago, ANTES de apagar qualquer coisa. Primeiro consulta tudo
- * (se algo já foi pago, nada é encerrado), depois expira ou cancela. Qualquer dúvida ou falha recusa a
- * exclusão. Devolve quantos foram encerrados.
+ * (se algo já foi pago, nada é encerrado), depois expira ou cancela. Só um pagamento já pago bloqueia a
+ * exclusão; falha ao encerrar não bloqueia (o webhook cobre pagamento tardio). Devolve quantos foram encerrados.
  */
 export async function closeOpenPayments(payments: OpenPayment[], stripe: Stripe | null) {
   const targets = payments.flatMap((payment) => {
@@ -62,12 +62,18 @@ export async function closeOpenPayments(payments: OpenPayment[], stripe: Stripe 
     return reference ? [{ reference, isSession: Boolean(payment.providerSessionId) }] : [];
   });
   if (!targets.length) return 0;
-  if (!stripe) throw new PurgeBlockedError('CHECKOUT_NOT_CLOSED', targets.map((target) => target.reference));
+  // Sem Stripe configurado (ex.: ambiente local) não há como encerrar: o checkout só estava aberto, nada foi cobrado.
+  if (!stripe) {
+    console.warn('Stripe indisponível: checkouts em aberto não foram encerrados', { count: targets.length });
+    return 0;
+  }
 
   const inspections = await inBatches(targets, (target) => inspect(stripe, target.reference, target.isSession));
   const references = (state: Inspection['state']) => inspections.filter((item) => item.state === state).map((item) => item.reference);
   if (references('paid').length) throw new PurgeBlockedError('CHECKOUT_ALREADY_PAID', references('paid'));
-  if (references('error').length) throw new PurgeBlockedError('CHECKOUT_NOT_CLOSED', references('error'));
+  // Sessão que o Stripe não conhece (outra conta/modo) ou consulta que falhou: não bloqueia a exclusão.
+  // Se alguém ainda pagar depois, o webhook registra o pagamento no financeiro (campanha apagada) para reembolso.
+  if (references('error').length) console.warn('Checkouts não confirmados no Stripe (seguindo com a exclusão)', { references: references('error') });
 
   const open = inspections.flatMap((item) => (item.state === 'open' ? [item] : []));
   const failed = (await inBatches(open, async (item) => {
@@ -79,6 +85,6 @@ export async function closeOpenPayments(payments: OpenPayment[], stripe: Stripe 
       return item.reference;
     }
   })).filter((reference): reference is string => Boolean(reference));
-  if (failed.length) throw new PurgeBlockedError('CHECKOUT_NOT_CLOSED', failed);
-  return open.length;
+  if (failed.length) console.warn('Checkouts que não puderam ser encerrados (seguindo com a exclusão)', { references: failed });
+  return open.length - failed.length;
 }

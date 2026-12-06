@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { EmptyNotice } from '@/components/ui/EmptyNotice';
-import { CalendarDays, ExternalLink, PencilLine, Plus } from 'lucide-react';
+import { CalendarDays, ExternalLink, PencilLine, Plus, Trash2 } from 'lucide-react';
 import CloudinaryImageField from '../forms/CloudinaryImageField';
 import RegionSelector from '../RegionSelector';
 import { Button, Input, Modal, Toggle } from '@/components/ui';
@@ -388,6 +388,7 @@ const BannerManagementSection: React.FC<BannerManagementSectionProps> = ({ banne
               <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
                 <Button variant="ghost" size="sm" iconLeft={<PencilLine size={15} />} onClick={() => startBannerEdit(banner)} disabled={processingKey !== null}>{tx('Editar')}</Button>
                 <Button variant={banner.isActive ? 'destructive' : 'primary'} size="sm" loading={processingKey === `banner:${banner.id}:toggle`} disabled={processingKey !== null} onClick={() => void toggleBannerStatus(banner)}>{banner.isActive ? tx('Ocultar') : tx('Ativar')}</Button>
+                <Button variant="ghost" size="sm" iconLeft={<Trash2 size={15} />} onClick={() => setBulkIds([banner.id])} disabled={processingKey !== null} className="text-red-600 hover:bg-red-50">{tx('Excluir')}</Button>
               </div>
             </article>
           ))}
