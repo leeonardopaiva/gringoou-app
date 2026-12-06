@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ensureRegionCatalog } from '@/lib/region-store';
 import { requireAdminSession } from '@/lib/require-admin';
 import { prisma } from '@/lib/prisma';
+import { getPeriodStats } from '@/lib/dashboard-period-stats';
 import { buildGrowthSeries, recentCount } from '@/lib/waitlist-growth';
 
 export async function GET() {
@@ -300,6 +301,7 @@ export async function GET() {
   ]);
   const waitlistRows = waitlistDays.map((row) => ({ day: row.day, count: Number(row.count) }));
   const waitlistCount = (status: string) => waitlistStatus.find((item) => item.status === status)?._count._all ?? 0;
+  const periods = await getPeriodStats();
   const topReferrerId = topReferrers[0]?.referredById;
   const topReferrer = topReferrerId ? await prisma.user.findUnique({ where: { id: topReferrerId }, select: { id: true, name: true, username: true, locationLabel: true, regionKey: true, interests: true } }) : null;
 
@@ -328,6 +330,7 @@ export async function GET() {
     users,
     regions,
     suggestions,
+    periods,
     waitlist: {
       total: waitlistRows.reduce((sum, row) => sum + row.count, 0),
       last7Days: recentCount(waitlistRows, 7),

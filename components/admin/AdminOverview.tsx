@@ -1,16 +1,19 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, Clock3, MessageCircle, Megaphone, RefreshCcw, Store, Users } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import WaitlistGrowthCard, { type WaitlistSummary } from '@/components/admin/WaitlistGrowthCard';
+import { availablePeriods, defaultPeriod, type PeriodDays, type PeriodStatsData } from '@/lib/dashboard-periods';
 
 type Section = 'ads' | 'moderation' | 'businesses' | 'events' | 'users' | 'regions' | 'imports' | 'banners' | 'analytics';
 type Actor = { name: string | null; email: string | null };
 type Dashboard = {
   stats: { totalUsers: number; publishedBusinesses: number; publishedEvents: number; publishedPosts: number; pendingBusinesses: number; pendingEvents: number; pendingPosts: number; newSuggestions: number; activeRegions: number; totalReferrals: number; convertedReferrals: number };
   waitlist: WaitlistSummary;
+  periods: PeriodStatsData;
   pendingBusinesses: Array<{ id: string; name: string; createdAt: string; createdBy: Actor }>;
   pendingEvents: Array<{ id: string; title: string; createdAt: string; createdBy: Actor }>;
   pendingPosts: Array<{ id: string; content: string; createdAt: string; author: Actor }>;
@@ -27,15 +30,21 @@ const relativeDate = (value: string) => {
 
 export default function AdminOverview({ dashboard, loading, refreshing, onRefresh, onNavigate }: { dashboard: Dashboard | null; loading: boolean; refreshing: boolean; onRefresh: () => void; onNavigate: (section: Section) => void }) {
   const { tx } = useLanguage();
+  // Só aparecem períodos que cabem na idade dos dados (um filtro de 30 dias só existe depois de 30 dias de uso).
+  const periods = useMemo(() => availablePeriods(dashboard?.periods.firstActivityAt), [dashboard?.periods.firstActivityAt]);
+  const [chosen, setChosen] = useState<PeriodDays | null>(null);
+  const period: PeriodDays | null = chosen && periods.includes(chosen) ? chosen : defaultPeriod(periods);
+  const periodLabel = period ? `${period} ${tx('dias')}` : tx('desde o início');
+  const inPeriod = (counts: PeriodStatsData['users'] | undefined, total: number) => (period && counts ? counts[period] : total);
   const pendingAds = dashboard?.banners.filter((banner) => banner.paymentStatus === 'PAID' && banner.campaignStatus !== 'ACTIVE') ?? [];
   const totalPending = (dashboard?.stats.pendingBusinesses ?? 0) + (dashboard?.stats.pendingEvents ?? 0) + (dashboard?.stats.pendingPosts ?? 0) + pendingAds.length;
   const kpis = [
-    { label: tx('Pendências'), value: totalPending, caption: tx('Requer atenção'), icon: Clock3, color: 'bg-amber-100 text-amber-600', section: 'moderation' as const },
-    { label: tx('Anúncios'), value: pendingAds.length, caption: tx('Aguardando revisão'), icon: Megaphone, color: 'bg-blue-50 text-[#2B5DF5]', section: 'ads' as const },
-    { label: tx('Usuários'), value: dashboard?.stats.totalUsers ?? 0, caption: tx('Cadastrados'), icon: Users, color: 'bg-emerald-50 text-emerald-600', section: 'users' as const },
-    { label: tx('Negócios'), value: dashboard?.stats.publishedBusinesses ?? 0, caption: `${dashboard?.stats.pendingBusinesses ?? 0} aguardando`, icon: Store, color: 'bg-violet-50 text-violet-600', section: 'businesses' as const },
-    { label: tx('Eventos'), value: dashboard?.stats.publishedEvents ?? 0, caption: `${dashboard?.stats.pendingEvents ?? 0} aguardando`, icon: CalendarDays, color: 'bg-amber-50 text-amber-600', section: 'events' as const },
-    { label: tx('Sugestoes'), value: dashboard?.stats.newSuggestions ?? 0, caption: tx('Novas'), icon: MessageCircle, color: 'bg-slate-50 text-slate-500', section: 'moderation' as const },
+    { label: tx('Pendências'), value: totalPending, caption: tx('Agora · requer atenção'), icon: Clock3, color: 'bg-amber-100 text-amber-600', section: 'moderation' as const },
+    { label: tx('Anúncios'), value: pendingAds.length, caption: tx('Agora · aguardando revisão'), icon: Megaphone, color: 'bg-blue-50 text-[#2B5DF5]', section: 'ads' as const },
+    { label: tx('Usuários'), value: inPeriod(dashboard?.periods.users, dashboard?.stats.totalUsers ?? 0), caption: `${tx('novos em')} ${periodLabel} · ${dashboard?.stats.totalUsers ?? 0} ${tx('no total')}`, icon: Users, color: 'bg-emerald-50 text-emerald-600', section: 'users' as const },
+    { label: tx('Negócios'), value: inPeriod(dashboard?.periods.businesses, dashboard?.stats.publishedBusinesses ?? 0), caption: `${tx('novos em')} ${periodLabel} · ${dashboard?.stats.publishedBusinesses ?? 0} ${tx('publicados')}`, icon: Store, color: 'bg-violet-50 text-violet-600', section: 'businesses' as const },
+    { label: tx('Eventos'), value: inPeriod(dashboard?.periods.events, dashboard?.stats.publishedEvents ?? 0), caption: `${tx('novos em')} ${periodLabel} · ${dashboard?.stats.publishedEvents ?? 0} ${tx('publicados')}`, icon: CalendarDays, color: 'bg-amber-50 text-amber-600', section: 'events' as const },
+    { label: tx('Sugestoes'), value: inPeriod(dashboard?.periods.suggestions, dashboard?.stats.newSuggestions ?? 0), caption: `${tx('recebidas em')} ${periodLabel} · ${dashboard?.stats.newSuggestions ?? 0} ${tx('novas')}`, icon: MessageCircle, color: 'bg-slate-50 text-slate-500', section: 'moderation' as const },
   ];
   const pendingItems = [
     ...pendingAds.slice(0, 2).map((item) => ({ id: item.id, type: 'Anúncio', title: item.name, author: 'Gringoou Ads', date: '', color: 'bg-blue-50 text-blue-600', section: 'ads' as const })),
@@ -48,7 +57,7 @@ export default function AdminOverview({ dashboard, loading, refreshing, onRefres
     <div className="mx-auto max-w-[1500px] space-y-7 px-4 py-7 sm:px-7 lg:px-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="flex items-center gap-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">{tx('Visão geral')}<InfoTip text={tx('Pendências, moderação e atalhos para os recursos da plataforma.')} /></h1>
-        <div className="flex gap-3"><button type="button" aria-label={tx('Atualizar')} title={tx('Atualizar')} disabled={refreshing} onClick={onRefresh} className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-surface text-slate-500 transition hover:bg-slate-50 disabled:opacity-50"><RefreshCcw size={16} className={refreshing ? 'animate-spin' : ''} /></button></div>
+        <div className="flex flex-wrap items-center gap-3">{periods.length ? <div role="group" aria-label={tx('Período')} className="inline-flex rounded-full border border-slate-200 bg-surface p-1">{periods.map((days) => <button key={days} type="button" aria-pressed={period === days} onClick={() => setChosen(days)} className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${period === days ? 'bg-[#2B5DF5] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>{days} {tx('dias')}</button>)}</div> : null}<button type="button" aria-label={tx('Atualizar')} title={tx('Atualizar')} disabled={refreshing} onClick={onRefresh} className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-surface text-slate-500 transition hover:bg-slate-50 disabled:opacity-50"><RefreshCcw size={16} className={refreshing ? 'animate-spin' : ''} /></button></div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
@@ -56,7 +65,7 @@ export default function AdminOverview({ dashboard, loading, refreshing, onRefres
       </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-        <WaitlistGrowthCard waitlist={dashboard?.waitlist ?? null} loading={loading} />
+        <WaitlistGrowthCard waitlist={dashboard?.waitlist ?? null} loading={loading} periodDays={period} periodCount={period ? dashboard?.periods.waitlist[period] : undefined} />
 
         <div className="space-y-5">
           <Card padded={false} className="rounded-2xl border border-slate-200 shadow-none">
@@ -72,7 +81,7 @@ export default function AdminOverview({ dashboard, loading, refreshing, onRefres
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">
-        <Card className="rounded-2xl border border-slate-200 shadow-none"><h2 className="text-sm font-extrabold">{tx('Resumo atual')}</h2><div className="mt-3 divide-y divide-slate-100">{[['Usuários cadastrados', dashboard?.stats.totalUsers ?? 0], ['Posts publicados', dashboard?.stats.publishedPosts ?? 0], ['Negócios publicados', dashboard?.stats.publishedBusinesses ?? 0], ['Eventos publicados', dashboard?.stats.publishedEvents ?? 0]].map(([label, value]) => <div key={String(label)} className="flex justify-between py-2.5 text-sm"><span className="text-slate-500">{tx(String(label))}</span><strong>{compactNumber.format(Number(value))}</strong></div>)}</div></Card>
+        <Card className="rounded-2xl border border-slate-200 shadow-none"><h2 className="text-sm font-extrabold">{tx('Resumo atual')}</h2><div className="mt-3 divide-y divide-slate-100">{[['Usuários cadastrados', dashboard?.stats.totalUsers ?? 0, dashboard?.periods.users], ['Posts publicados', dashboard?.stats.publishedPosts ?? 0, dashboard?.periods.posts], ['Negócios publicados', dashboard?.stats.publishedBusinesses ?? 0, dashboard?.periods.businesses], ['Eventos publicados', dashboard?.stats.publishedEvents ?? 0, dashboard?.periods.events]].map(([label, value, counts]) => <div key={String(label)} className="flex items-center justify-between gap-3 py-2.5 text-sm"><span className="text-slate-500">{tx(String(label))}</span><span className="flex items-center gap-2">{period && counts ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">+{compactNumber.format((counts as PeriodStatsData['users'])[period])} {tx('em')} {period}d</span> : null}<strong>{compactNumber.format(Number(value))}</strong></span></div>)}</div></Card>
         <Card className="rounded-2xl border border-slate-200 shadow-none"><h2 className="text-sm font-extrabold">{tx('Regiões ativas')}</h2><div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">{dashboard?.regions.filter((region) => region.isActive).slice(0, 6).map((region) => <div key={region.key}><div className="flex justify-between text-xs"><strong>{tx(region.label)}</strong><span className="text-emerald-600">{tx('Ativa')}</span></div><div className="mt-1.5 h-1.5 rounded-full bg-slate-100"><div className="h-full w-full rounded-full bg-[#2B5DF5]" /></div></div>)}</div></Card>
       </div>
     </div>

@@ -31,7 +31,7 @@ const niceMax = (value: number) => {
 };
 
 /** Crescimento acumulado das inscrições pela landing, do primeiro cadastro até hoje. */
-export default function WaitlistGrowthCard({ waitlist, loading }: { waitlist: WaitlistSummary | null; loading: boolean }) {
+export default function WaitlistGrowthCard({ waitlist, loading, periodDays, periodCount }: { waitlist: WaitlistSummary | null; loading: boolean; periodDays?: number | null; periodCount?: number }) {
   const { tx } = useLanguage();
   const [hover, setHover] = useState<number | null>(null);
   const series = waitlist?.series ?? [];
@@ -69,8 +69,14 @@ export default function WaitlistGrowthCard({ waitlist, loading }: { waitlist: Wa
         </div>
         <div className="flex gap-6">
           <div><strong className="text-2xl text-ink">{waitlist?.total ?? 0}</strong><p className="text-xs text-slate-400">{tx('inscritos')}</p></div>
-          <div><strong className="text-2xl text-emerald-600">+{waitlist?.last7Days ?? 0}</strong><p className="text-xs text-slate-400">{tx('em 7 dias')}</p></div>
-          <div><strong className="text-2xl text-[#2B5DF5]">+{waitlist?.last30Days ?? 0}</strong><p className="text-xs text-slate-400">{tx('em 30 dias')}</p></div>
+          {periodDays && periodCount !== undefined ? (
+            <div><strong className="text-2xl text-emerald-600">+{periodCount}</strong><p className="text-xs text-slate-400">{tx('em')} {periodDays} {tx('dias')}</p></div>
+          ) : (
+            <>
+              <div><strong className="text-2xl text-emerald-600">+{waitlist?.last7Days ?? 0}</strong><p className="text-xs text-slate-400">{tx('em 7 dias')}</p></div>
+              <div><strong className="text-2xl text-[#2B5DF5]">+{waitlist?.last30Days ?? 0}</strong><p className="text-xs text-slate-400">{tx('em 30 dias')}</p></div>
+            </>
+          )}
         </div>
       </div>
 

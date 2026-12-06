@@ -223,6 +223,7 @@ type AdminDashboardData = {
   users: ManagedUser[];
   regions: ManagedRegion[];
   suggestions: ManagedSuggestion[];
+  periods: import('../lib/dashboard-periods').PeriodStatsData;
   waitlist: { total: number; last7Days: number; last30Days: number; byStatus: { pending: number; invited: number; active: number }; topCountries: Array<{ country: string; count: number }>; series: Array<{ date: string; total: number }> };
   referrals: { total: number; converted: number; conversionRate: number; topReferrer: { name: string | null; username: string | null; locationLabel: string | null; interests: string[]; count: number } | null };
 };
