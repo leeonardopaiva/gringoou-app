@@ -735,6 +735,35 @@ model AdPayment {
   @@index([status, updatedAt])
 }
 
+/// Registro financeiro permanente de pagamentos confirmados. SEM chave estrangeira de propósito: continua existindo
+/// quando a campanha, a conta Ads, o negócio ou o usuário são excluídos. O Stripe segue sendo a fonte da verdade.
+model PaymentRecord {
+  id                String          @id @default(cuid())
+  /// Id do AdPayment de origem (chave de idempotência; não é relação).
+  adPaymentId       String          @unique
+  provider          String
+  providerSessionId String?
+  providerPaymentId String?
+  /// test | live | unknown (cortesia não entra).
+  mode              String
+  status            AdPaymentStatus
+  amountCents       Int
+  currency          String          @default("USD")
+  paidAt            DateTime?
+  refundedAt        DateTime?
+  campaignName      String?
+  adAccountId       String?
+  adAccountName     String?
+  payerName         String?
+  payerEmail        String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([providerSessionId])
+  @@index([providerPaymentId])
+  @@index([mode, paidAt])
+}
+
 model AdCharge {
   id          String        @id @default(cuid())
   bannerId    String

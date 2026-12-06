@@ -141,22 +141,31 @@ describe('exclusão total de usuário (banco local)', () => {
     assert.equal(await prisma.marketplaceConversation.findUnique({ where: { id: conversation.id } }), null);
   });
 
-  test('6b. transferência: campanha que seria apagada com pagamento de produção bloqueia; conta transferida não', async () => {
+  test('6b. transferência: campanha apagada com pagamento de produção mantém o registro financeiro; conta transferida segue inteira', async () => {
     const admin = await makeAdmin();
     const user = await makeUser();
     const target = await makeUser();
     // Campanha sem conta Ads, do próprio usuário: seria apagada mesmo com transferência.
     const loose = await makeBanner(null, user.id);
     await makePayment(loose.id, { providerSessionId: `cs_live_${uid()}` });
-    await assert.rejects(run({ userId: user.id, actorUserId: admin.id, transferToUserId: target.id }), (error: Error) => error.message === 'PRODUCTION_PAYMENTS_BLOCKED');
+    const liveSession = (await prisma.adPayment.findFirstOrThrow({ where: { bannerId: loose.id } })).providerSessionId;
+    // Sem a confirmação do admin, nada é apagado.
+    await assert.rejects(run({ userId: user.id, actorUserId: admin.id, transferToUserId: target.id, confirmTestPayments: false }), (error: Error) => error.message === 'PAID_PAYMENTS_ACK_REQUIRED');
     assert.ok(await prisma.user.findUnique({ where: { id: user.id } }));
     assert.ok(await prisma.banner.findUnique({ where: { id: loose.id } }));
-    // Já a conta Ads (e a campanha paga em produção) vai inteira para quem recebe.
-    await prisma.banner.delete({ where: { id: loose.id } });
-    const account = await makeAdAccount([user.id]);
-    const kept = await makeBanner(account.id, user.id);
-    await makePayment(kept.id, { providerSessionId: `cs_live_${uid()}` });
+    // Com a confirmação, o pagamento sai do app mas o registro financeiro permanente fica.
     await run({ userId: user.id, actorUserId: admin.id, transferToUserId: target.id });
+    assert.equal(await prisma.user.findUnique({ where: { id: user.id } }), null);
+    assert.equal(await prisma.adPayment.count({ where: { bannerId: loose.id } }), 0);
+    const record = await prisma.paymentRecord.findFirstOrThrow({ where: { providerSessionId: liveSession } });
+    assert.equal(record.mode, 'live');
+    assert.equal(record.payerEmail, user.email);
+    // Já a conta Ads (e a campanha paga em produção) vai inteira para quem recebe, sem apagar o pagamento.
+    const second = await makeUser();
+    const account = await makeAdAccount([second.id]);
+    const kept = await makeBanner(account.id, second.id);
+    await makePayment(kept.id, { providerSessionId: `cs_live_${uid()}` });
+    await run({ userId: second.id, actorUserId: admin.id, transferToUserId: target.id });
     assert.ok(await prisma.banner.findUnique({ where: { id: kept.id } }));
     assert.equal(await prisma.adPayment.count({ where: { bannerId: kept.id } }), 1);
   });

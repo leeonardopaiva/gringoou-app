@@ -146,6 +146,8 @@ export function createLaunchReset({ prisma, stripe, log = console.log }) {
     const rows = [
       ['Banner (de contas Ads)', await count('banner', adBanner), await count('banner')],
       ['AdPayment', await count('adPayment', { banner: adBanner }), await count('adPayment')],
+      // Registro financeiro: só as linhas de TESTE saem. As de produção nunca (e pagamento de produção já bloqueia o reset).
+      ['PaymentRecord (teste)', await count('paymentRecord', { mode: 'test' }), await count('paymentRecord')],
       ['AdCharge', await count('adCharge', wipedBannerScope), await count('adCharge')],
       ['AdImpression', await count('adImpression', wipedBannerScope), await count('adImpression')],
       ['BannerRegistration', await count('bannerRegistration', wipedBannerScope), await count('bannerRegistration')],
@@ -262,6 +264,7 @@ export function createLaunchReset({ prisma, stripe, log = console.log }) {
       result.AdCharge = (await tx.adCharge.deleteMany({ where: wipedBannerScope })).count;
       result.BannerRegistration = (await tx.bannerRegistration.deleteMany({ where: wipedBannerScope })).count;
       result.AdPayment = (await tx.adPayment.deleteMany({ where: { banner: adBanner } })).count;
+      result.PaymentRecord = (await tx.paymentRecord.deleteMany({ where: { mode: 'test' } })).count;
       result.AdCouponRedemption = (await tx.adCouponRedemption.deleteMany({})).count;
       result.AdNotification = (await tx.adNotification.deleteMany({})).count;
       result.Banner = (await tx.banner.deleteMany({ where: adBanner })).count;

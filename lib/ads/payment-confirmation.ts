@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import { notifyCampaignEvent } from '@/lib/ads/notifications';
 import { alertPaymentForDeletedCampaign } from '@/lib/ads/orphan-payment-alert';
 import { getStripe } from '@/lib/ads/server';
+import { recordPayment } from '@/lib/payment-ledger';
 import { prisma } from '@/lib/prisma';
 
 /**
@@ -41,7 +42,7 @@ export const confirmStripePayment = async (intent: Stripe.PaymentIntent) => {
   try {
     movedCount = await prisma.$transaction(async (tx) => {
       // O pagamento vem primeiro: a chave estrangeira garante que a campanha existe até o fim da transação.
-      await tx.adPayment.upsert({
+      const saved = await tx.adPayment.upsert({
         where: { providerPaymentId: intent.id },
         update: { amountCents: intent.amount_received, currency: 'USD', status: AdPaymentStatus.PAID, paidAt: new Date() },
         create: {
@@ -54,6 +55,8 @@ export const confirmStripePayment = async (intent: Stripe.PaymentIntent) => {
           paidAt: new Date(),
         },
       });
+      // Registro financeiro permanente, na mesma transação do pagamento.
+      await recordPayment(tx, saved.id, { livemode: intent.livemode });
       if (couponId && adAccountId && (await tx.adCoupon.count({ where: { id: couponId } }))) {
         // skipDuplicates: já registrado (reenvio do webhook / reconciliação).
         await tx.adCouponRedemption.createMany({ data: [{ couponId, adAccountId, bannerId, userId: intent.metadata.userId || 'unknown' }], skipDuplicates: true });

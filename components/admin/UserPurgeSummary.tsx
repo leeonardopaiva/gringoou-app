@@ -123,6 +123,50 @@ const SectionTitle = ({ children, danger }: { children: React.ReactNode; danger?
   <p className={`text-[11px] font-extrabold uppercase tracking-wider ${danger ? 'text-red-500' : 'text-slate-400'}`}>{children}</p>
 );
 
+type PaymentSummary = PurgePreview['paidPayments'][number];
+const money = (cents: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
+
+/** Pagamentos confirmados e checkouts em aberto de um conteúdo que será apagado, com a trava de produção. */
+export function PaymentsPanel({ payments, openCheckouts, confirmed, onConfirm, blockedMessage }: {
+  payments: PaymentSummary[];
+  openCheckouts: number;
+  confirmed: boolean;
+  onConfirm: (checked: boolean) => void;
+  blockedMessage: string;
+}) {
+  const { tx } = useLanguage();
+  const paidTotal = payments.reduce((total, payment) => total + payment.amountCents, 0);
+  const blocked = payments.filter((payment) => payment.blocked).length;
+  const real = payments.filter((payment) => payment.real).length;
+  return (
+    <>
+      {openCheckouts ? <p className="text-xs leading-5 text-slate-500">{openCheckouts} {tx('pagamento(s) não concluído(s) serão encerrados no provedor de pagamentos antes da exclusão. Se algum não puder ser encerrado, nada é apagado.')}</p> : null}
+
+      {payments.length ? (
+        <section className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+          <div className="flex items-center gap-2"><CreditCard size={18} className="shrink-0 text-red-600" /><p className="text-sm font-bold text-red-900">{payments.length} {tx('pagamento(s) confirmado(s)')} · {money(paidTotal, payments[0].currency)}</p></div>
+          <ul className="max-h-40 space-y-1.5 overflow-y-auto text-xs text-red-900">
+            {payments.map((payment) => (
+              <li key={payment.id} className="flex flex-wrap items-center gap-2">
+                <strong>{money(payment.amountCents, payment.currency)}</strong>
+                <span>{new Date(payment.paidAt).toLocaleDateString('pt-BR')}</span>
+                <span className="min-w-0 truncate">{payment.campaign}</span>
+                {payment.refunded ? <span className="text-[10px] font-extrabold uppercase">{tx('Reembolsado')}</span> : null}
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${MODE_LABELS[payment.mode].className}`}>{tx(MODE_LABELS[payment.mode].label)}</span>
+              </li>
+            ))}
+          </ul>
+          {blocked ? (
+            <p className="rounded-xl bg-red-100 p-3 text-xs font-bold leading-5 text-red-900" role="alert">{blocked} {blockedMessage}</p>
+          ) : null}
+          {real ? <p className="rounded-xl bg-white/70 p-3 text-xs leading-5 text-red-900">{real} {tx('pagamento(s) real(is): o registro financeiro permanente é mantido (valor, data, identificadores do Stripe, nome da campanha e de quem pagou) mesmo após a exclusão. Nada é estornado.')}</p> : null}
+          {blocked < payments.length ? <AckCheckbox checked={confirmed} onChange={onConfirm} title={real ? tx('Estou ciente: o registro financeiro é mantido e nada é estornado') : tx('São pagamentos de teste, pode apagar')} description={real ? tx('Os pagamentos saem do painel de anúncios, mas continuam no registro financeiro.') : tx('O registro desses pagamentos some do painel. Nada é estornado.')} /> : null}
+        </section>
+      ) : null}
+    </>
+  );
+}
+
 /** Prévia da exclusão total, em cascata: o que some, o que passa para outras pessoas e o que muda para quem fica. */
 export function UserPurgeSummary({ preview, deleteBusinessIds, onToggleBusiness, canChoose, paymentsConfirmed, onConfirmPayments, busy }: {
   preview: PurgePreview;
@@ -155,9 +199,6 @@ export function UserPurgeSummary({ preview, deleteBusinessIds, onToggleBusiness,
     { id: 'group', title: 'Grupos preservados', names: preview.preservedGroups.map((item) => ({ label: item.name, note: `${tx('passa para')} ${item.heirLabel}` })) },
     { id: 'ads', title: 'Contas Ads mantidas', names: preview.keptAdAccounts.map((item) => ({ label: item.name, note: item.promoteLabel ? `${tx('novo administrador principal:')} ${item.promoteLabel}` : undefined })) },
   ].filter((branch) => branch.names.length).map((branch) => ({ ...branch, count: branch.names.length, items: [] }));
-  const money = (cents: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
-  const paidTotal = preview.paidPayments.reduce((total, payment) => total + payment.amountCents, 0);
-  const blocked = preview.paidPayments.filter((payment) => payment.blocked).length;
 
   return (
     <div className="space-y-5">
@@ -212,28 +253,13 @@ export function UserPurgeSummary({ preview, deleteBusinessIds, onToggleBusiness,
         </section>
       ) : null}
 
-      {preview.openCheckouts ? <p className="text-xs leading-5 text-slate-500">{preview.openCheckouts} {tx('pagamento(s) não concluído(s) serão encerrados no provedor de pagamentos antes da exclusão. Se algum não puder ser encerrado, nada é apagado.')}</p> : null}
-
-      {preview.paidPayments.length ? (
-        <section className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-4">
-          <div className="flex items-center gap-2"><CreditCard size={18} className="shrink-0 text-red-600" /><p className="text-sm font-bold text-red-900">{preview.paidPayments.length} {tx('pagamento(s) confirmado(s)')} · {money(paidTotal, preview.paidPayments[0].currency)}</p></div>
-          <ul className="max-h-40 space-y-1.5 overflow-y-auto text-xs text-red-900">
-            {preview.paidPayments.map((payment) => (
-              <li key={payment.id} className="flex flex-wrap items-center gap-2">
-                <strong>{money(payment.amountCents, payment.currency)}</strong>
-                <span>{new Date(payment.paidAt).toLocaleDateString('pt-BR')}</span>
-                <span className="min-w-0 truncate">{payment.campaign}</span>
-                {payment.refunded ? <span className="text-[10px] font-extrabold uppercase">{tx('Reembolsado')}</span> : null}
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${MODE_LABELS[payment.mode].className}`}>{tx(MODE_LABELS[payment.mode].label)}</span>
-              </li>
-            ))}
-          </ul>
-          {blocked ? (
-            <p className="rounded-xl bg-red-100 p-3 text-xs font-bold leading-5 text-red-900" role="alert">{blocked} {tx('pagamento(s) de produção ou de origem não confirmada: a exclusão total deste usuário está bloqueada.')}</p>
-          ) : null}
-          {blocked < preview.paidPayments.length ? <AckCheckbox checked={paymentsConfirmed} onChange={onConfirmPayments} title={tx('São pagamentos de teste, pode apagar')} description={tx('O registro desses pagamentos some do painel. Nada é estornado.')} /> : null}
-        </section>
-      ) : null}
+      <PaymentsPanel
+        payments={preview.paidPayments}
+        openCheckouts={preview.openCheckouts}
+        confirmed={paymentsConfirmed}
+        onConfirm={onConfirmPayments}
+        blockedMessage={tx('pagamento(s) de produção ou de origem não confirmada: a exclusão total deste usuário está bloqueada.')}
+      />
     </div>
   );
 }

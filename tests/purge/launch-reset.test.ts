@@ -163,6 +163,17 @@ describe('reset de lançamento (banco local)', () => {
     assert.equal(result.Banner, 1);
   });
 
+  test('o reset limpa o registro financeiro de TESTE e nunca o de produção', async () => {
+    const { row } = await adBannerWithPayment({ providerSessionId: `cs_test_${uid()}` });
+    await prisma.paymentRecord.create({ data: { adPaymentId: row.id, provider: 'STRIPE', mode: 'test', status: 'PAID', amountCents: 5000 } });
+    await prisma.paymentRecord.create({ data: { adPaymentId: 'pay-live-kept', provider: 'STRIPE', mode: 'live', status: 'PAID', amountCents: 9900 } });
+    const { runAll } = setup(fakeStripe({}));
+    const result = await runAll();
+    assert.equal(result.PaymentRecord, 1);
+    assert.equal(await prisma.paymentRecord.count({ where: { mode: 'test' } }), 0);
+    assert.equal(await prisma.paymentRecord.count({ where: { mode: 'live' } }), 1);
+  });
+
   test('o reset só roda uma vez por banco', async () => {
     const { runAll } = setup(fakeStripe({}));
     await runAll();

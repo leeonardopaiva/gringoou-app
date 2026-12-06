@@ -7,6 +7,7 @@ import { blocksDeletion, detectPaymentMode, type PaymentMode } from '@/lib/ads/p
 import { getStripe } from '@/lib/ads/server';
 import { purgeCloudinaryImages } from '@/lib/cloudinary-purge';
 import { refreshBusinessRating, refreshEventRating } from '@/lib/place-engagement';
+import { recordPayments } from '@/lib/payment-ledger';
 import { prisma } from '@/lib/prisma';
 
 /**
@@ -442,7 +443,7 @@ export async function collectUserPurge(db: Db, userId: string, options: CollectO
 
 export type UserPurgePlan = NonNullable<Awaited<ReturnType<typeof collectUserPurge>>>;
 
-const stripeOrNull = (): Stripe | null => {
+export const stripeOrNull = (): Stripe | null => {
   try {
     return getStripe();
   } catch {
@@ -450,9 +451,10 @@ const stripeOrNull = (): Stripe | null => {
   }
 };
 
-export type PaidPaymentSummary = { id: string; reference: string; campaign: string; amountCents: number; currency: string; paidAt: string; refunded: boolean; mode: PaymentMode; blocked: boolean };
+/** `real`: dinheiro de verdade (produção ou origem não confirmada). Nunca bloqueia: o registro financeiro permanente (PaymentRecord) é gravado antes de apagar. */
+export type PaidPaymentSummary = { id: string; reference: string; campaign: string; amountCents: number; currency: string; paidAt: string; refunded: boolean; mode: PaymentMode; real: boolean; blocked: boolean };
 
-async function describePaidPayments(payments: UserPurgePlan['paidPayments']): Promise<PaidPaymentSummary[]> {
+export async function describePaidPayments(payments: UserPurgePlan['paidPayments']): Promise<PaidPaymentSummary[]> {
   const stripe = stripeOrNull();
   const summaries: PaidPaymentSummary[] = [];
   for (let start = 0; start < payments.length; start += 5) {
@@ -467,7 +469,8 @@ async function describePaidPayments(payments: UserPurgePlan['paidPayments']): Pr
         paidAt: (payment.paidAt ?? payment.createdAt).toISOString(),
         refunded: payment.status === AdPaymentStatus.REFUNDED,
         mode,
-        blocked: blocksDeletion(mode),
+        real: blocksDeletion(mode),
+        blocked: false,
       };
     })));
   }
@@ -623,8 +626,10 @@ export const REMOVED_COUPON_EMAIL = 'removed-user@invalid';
 /** Marca nos usos de cupom (sem chave estrangeira) de quem foi excluído. */
 export const REMOVED_USER_MARK = 'deleted-user';
 
-async function applyUserPurge(tx: Db, plan: UserPurgePlan) {
+async function applyUserPurge(tx: Db, plan: UserPurgePlan, modes: Map<string, PaymentMode>) {
   const userId = plan.user.id;
+  // Antes de apagar qualquer pagamento confirmado, garante o registro financeiro permanente.
+  await recordPayments(tx, plan.paidPayments.map((payment) => payment.id), modes);
   for (const [model, list] of Object.entries(plan.detachedAdminReplies)) {
     if (list.length) await (tx as unknown as Record<string, { updateMany: (args: unknown) => Promise<unknown> }>)[model].updateMany({ where: { id: { in: list } }, data: { parentId: null } });
   }
@@ -738,8 +743,7 @@ export async function purgeUser(options: PurgeOptions) {
     // A conferência com a prévia vem antes de qualquer efeito no Stripe.
     const preflight = await prisma.$transaction((tx) => loadAllowedPlan(tx, options), TRANSACTION);
     const paid = await describePaidPayments(preflight.paidPayments);
-    const blocked = paid.filter((payment) => payment.blocked);
-    if (blocked.length) throw new PurgeBlockedError('PRODUCTION_PAYMENTS_BLOCKED', blocked.map((payment) => payment.reference));
+    const modes = new Map(paid.map((payment) => [payment.id, payment.mode] as const));
     if (paid.length && !confirmTestPayments) throw new Error('PAID_PAYMENTS_ACK_REQUIRED');
     const closed = await closeOpenPayments(preflight.openPayments, stripeOrNull());
     const checkedPaid = new Set(paid.map((payment) => payment.id));
@@ -754,7 +758,7 @@ export async function purgeUser(options: PurgeOptions) {
             throw new PurgeBlockedError('PAYMENTS_CHANGED');
           }
           const imageUrls = await collectImageUrls(tx, plan);
-          const totals = await applyUserPurge(tx, plan);
+          const totals = await applyUserPurge(tx, plan, modes);
           return { totals, imageUrls, preservedBusinesses: plan.preservedBusinesses.length, preservedGroups: plan.preservedGroups.length };
         }, TRANSACTION);
 

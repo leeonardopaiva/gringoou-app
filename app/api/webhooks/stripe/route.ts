@@ -4,6 +4,7 @@ import { campaignExists, confirmStripePayment, ignoreDeletedCampaign, markStripe
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { getStripe } from '@/lib/ads/server';
+import { recordPayment } from '@/lib/payment-ledger';
 import { prisma } from '@/lib/prisma';
 
 const paymentIntentId = (session: Stripe.Checkout.Session) =>
@@ -16,9 +17,11 @@ const refundPayment = async (providerPaymentId: string) => {
   await prisma.adCouponRedemption.deleteMany({ where: { bannerId: payment.bannerId } });
   await notifyCampaignEvent(payment.bannerId, 'PAYMENT_REFUNDED');
   // updateMany: se a campanha for apagada no meio do caminho, não vira erro.
-  await prisma.$transaction([
-    prisma.adPayment.updateMany({ where: { id: payment.id }, data: { status: AdPaymentStatus.REFUNDED } }),
-    prisma.banner.updateMany({
+  await prisma.$transaction(async (tx) => {
+    await tx.adPayment.updateMany({ where: { id: payment.id }, data: { status: AdPaymentStatus.REFUNDED } });
+    // Registro financeiro permanente: o status passa a reembolsado.
+    await recordPayment(tx, payment.id);
+    await tx.banner.updateMany({
       where: { id: payment.bannerId },
       data: {
         isActive: false,
@@ -27,8 +30,8 @@ const refundPayment = async (providerPaymentId: string) => {
         moderationStatus: AdModerationStatus.REJECTED,
         rejectionReason: 'Pagamento reembolsado.',
       },
-    }),
-  ]);
+    });
+  });
 };
 
 export async function POST(request: Request) {
@@ -94,8 +97,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Valor do pagamento divergente.' }, { status: 409 });
       }
 
-      await prisma.$transaction([
-        prisma.adPayment.upsert({
+      await prisma.$transaction(async (tx) => {
+        const saved = await tx.adPayment.upsert({
           where: { providerSessionId: checkout.id },
           update: {
             providerPaymentId: paymentIntentId(checkout),
@@ -114,8 +117,10 @@ export async function POST(request: Request) {
             status: AdPaymentStatus.PAID,
             paidAt: new Date(),
           },
-        }),
-        prisma.banner.updateMany({
+        });
+        // Registro financeiro permanente, na mesma transação do pagamento.
+        await recordPayment(tx, saved.id, { livemode: checkout.livemode });
+        await tx.banner.updateMany({
           where: {
             id: bannerId,
             paymentStatus: AdPaymentStatus.PENDING,
@@ -127,8 +132,8 @@ export async function POST(request: Request) {
             submittedAt: new Date(),
             isActive: false,
           },
-        }),
-      ]).catch(async (error) => {
+        });
+      }).catch(async (error) => {
         // Campanha apagada entre a conferência e a gravação: ignora; qualquer outra falha segue como erro.
         if (await campaignExists(bannerId)) throw error;
         await ignoreDeletedCampaign(bannerId, checkout.id, received);

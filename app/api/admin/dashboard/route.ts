@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { ensureRegionCatalog } from '@/lib/region-store';
 import { requireAdminSession } from '@/lib/require-admin';
 import { prisma } from '@/lib/prisma';
+import { buildGrowthSeries, recentCount } from '@/lib/waitlist-growth';
 
 export async function GET() {
   const { response } = await requireAdminSession();
@@ -291,6 +292,14 @@ export async function GET() {
     prisma.user.count({ where: { referredById: { not: null }, onboardingCompleted: true } }),
     prisma.user.groupBy({ by: ['referredById'], where: { referredById: { not: null }, onboardingCompleted: true }, _count: { _all: true }, orderBy: { _count: { referredById: 'desc' } }, take: 1 }),
   ]);
+  // Lista de interesse da landing: total, situação, países e cadastros por dia (a série acumulada sai daqui).
+  const [waitlistDays, waitlistStatus, waitlistCountries] = await Promise.all([
+    prisma.$queryRaw<Array<{ day: Date; count: bigint }>>`SELECT date_trunc('day', "createdAt") AS day, count(*)::bigint AS count FROM "WaitlistEntry" GROUP BY 1 ORDER BY 1`,
+    prisma.waitlistEntry.groupBy({ by: ['status'], _count: { _all: true } }),
+    prisma.waitlistEntry.groupBy({ by: ['country'], where: { country: { not: null } }, _count: { _all: true }, orderBy: { _count: { country: 'desc' } }, take: 3 }),
+  ]);
+  const waitlistRows = waitlistDays.map((row) => ({ day: row.day, count: Number(row.count) }));
+  const waitlistCount = (status: string) => waitlistStatus.find((item) => item.status === status)?._count._all ?? 0;
   const topReferrerId = topReferrers[0]?.referredById;
   const topReferrer = topReferrerId ? await prisma.user.findUnique({ where: { id: topReferrerId }, select: { id: true, name: true, username: true, locationLabel: true, regionKey: true, interests: true } }) : null;
 
@@ -319,6 +328,14 @@ export async function GET() {
     users,
     regions,
     suggestions,
+    waitlist: {
+      total: waitlistRows.reduce((sum, row) => sum + row.count, 0),
+      last7Days: recentCount(waitlistRows, 7),
+      last30Days: recentCount(waitlistRows, 30),
+      byStatus: { pending: waitlistCount('PENDING'), invited: waitlistCount('INVITED'), active: waitlistCount('ACTIVE') },
+      topCountries: waitlistCountries.map((item) => ({ country: item.country as string, count: item._count._all })),
+      series: buildGrowthSeries(waitlistRows),
+    },
     referrals: { total: totalReferrals, converted: convertedReferrals, conversionRate: totalReferrals ? Math.round((convertedReferrals / totalReferrals) * 100) : 0, topReferrer: topReferrer ? { ...topReferrer, count: topReferrers[0]._count._all } : null },
   });
 }

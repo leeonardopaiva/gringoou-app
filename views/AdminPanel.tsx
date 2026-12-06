@@ -35,6 +35,8 @@ import NewsCommentReportsSection from '../components/admin/NewsCommentReportsSec
 import MarketplaceModerationSection from '../components/admin/MarketplaceModerationSection';
 import UserDeletionModal from '../components/admin/UserDeletionModal';
 import BulkUserDeletionModal from '../components/admin/BulkUserDeletionModal';
+import BusinessDeletionModal from '../components/admin/BusinessDeletionModal';
+import PaymentLedgerSection from '../components/admin/PaymentLedgerSection';
 import { TableCheckbox } from '../components/admin/AckCheckbox';
 import { Button, Modal } from '../components/ui';
 import { useToast } from '../components/feedback/ToastProvider';
@@ -219,6 +221,7 @@ type AdminDashboardData = {
   users: ManagedUser[];
   regions: ManagedRegion[];
   suggestions: ManagedSuggestion[];
+  waitlist: { total: number; last7Days: number; last30Days: number; byStatus: { pending: number; invited: number; active: number }; topCountries: Array<{ country: string; count: number }>; series: Array<{ date: string; total: number }> };
   referrals: { total: number; converted: number; conversionRate: number; topReferrer: { name: string | null; username: string | null; locationLabel: string | null; interests: string[]; count: number } | null };
 };
 
@@ -560,6 +563,7 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
 
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [deletingUser, setDeletingUser] = useState<ManagedUser | null>(null);
+  const [deletingBusiness, setDeletingBusiness] = useState<{ id: string; name: string } | null>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [bulkDeletingUsers, setBulkDeletingUsers] = useState(false);
   const [userForm, setUserForm] = useState<UserFormState>(emptyUserForm);
@@ -1247,7 +1251,7 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
   }
 
   if (activeSection === 'ads') {
-    return <AdsModerationSection />;
+    return <><AdsModerationSection /><PaymentLedgerSection /></>;
   }
 
   return (
@@ -1898,6 +1902,12 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
                       onClick={() =>
                         editingBusinessId === business.id ? resetBusinessForm() : startBusinessEdit(business)
                       }
+                    />
+                    <ActionButton
+                      label={tx('Excluir')}
+                      tone="danger"
+                      disabled={processingKey !== null}
+                      onClick={() => setDeletingBusiness({ id: business.id, name: business.name })}
                     />
                   </div>
 
@@ -2587,6 +2597,16 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
           onDone={async () => {
             setSelectedUserIds([]);
             resetUserForm();
+            await loadDashboard(true);
+          }}
+        />
+      ) : null}
+      {deletingBusiness ? (
+        <BusinessDeletionModal
+          target={deletingBusiness}
+          onClose={() => setDeletingBusiness(null)}
+          onDeleted={async () => {
+            if (editingBusinessId === deletingBusiness.id) resetBusinessForm();
             await loadDashboard(true);
           }}
         />

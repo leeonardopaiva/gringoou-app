@@ -3,6 +3,7 @@ import { notifyCampaignEvent } from '@/lib/ads/notifications';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getStripe } from '@/lib/ads/server';
+import { recordPayment } from '@/lib/payment-ledger';
 import { prisma } from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/require-admin';
 import { sendAdModerationEmail } from '@/lib/ads/moderation-email';
@@ -64,7 +65,10 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   if (refundedPaymentId) {
-    await prisma.adPayment.update({ where: { id: refundedPaymentId }, data: { status: AdPaymentStatus.REFUNDED } });
+    await prisma.$transaction(async (tx) => {
+      await tx.adPayment.update({ where: { id: refundedPaymentId }, data: { status: AdPaymentStatus.REFUNDED } });
+      await recordPayment(tx, refundedPaymentId);
+    });
     // Pagamento estornado: o crédito do cupom volta a ficar disponível para a conta.
     await prisma.adCouponRedemption.deleteMany({ where: { bannerId: id } });
     await notifyCampaignEvent(id, 'PAYMENT_REFUNDED');
