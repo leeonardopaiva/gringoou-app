@@ -89,8 +89,8 @@ export default function BulkUserDeletionModal({ userIds, onClose, onDone }: { us
           userIds: pending,
           confirmation: `EXCLUIR ${pending.length}`,
           transferToUserId: transferToUserId || undefined,
-          deleteOwnedContent: acknowledged,
           deleteBusinessIds: hasTransfer ? [] : deleteBusinessIds,
+          deleteOwnedContent: acknowledged,
           confirmTestPayments: paymentsConfirmed,
           // O que a prévia mostrou: a exclusão recusa apagar qualquer coisa fora desta lista.
           expected: preview.manifest,
@@ -182,6 +182,7 @@ export default function BulkUserDeletionModal({ userIds, onClose, onDone }: { us
                     preview={preview}
                     deleteBusinessIds={deleteBusinessIds}
                     onToggleBusiness={(businessId, checked) => setDeleteBusinessIds((current) => (checked ? [...current, businessId] : current.filter((id) => id !== businessId)))}
+                    canChoose={!hasTransfer}
                     paymentsConfirmed={paymentsConfirmed}
                     onConfirmPayments={setPaymentsConfirmed}
                     busy={loading || deleting}

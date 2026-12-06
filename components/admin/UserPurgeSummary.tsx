@@ -1,6 +1,6 @@
 'use client';
 
-import { CreditCard, Users } from 'lucide-react';
+import { ChevronRight, CreditCard } from 'lucide-react';
 import { AckCheckbox, TableCheckbox } from '@/components/admin/AckCheckbox';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import type { UserPurgePreview } from '@/lib/user-purge';
@@ -43,22 +43,79 @@ const MODE_LABELS = {
   unknown: { label: 'Não identificado', className: 'bg-amber-100 text-amber-800' },
 } as const;
 
-type CountItem = { key: string; label: string; count: number };
+type Names = Array<{ label: string; note?: string }>;
+type Branch = { id: string; title: string; count: number; items: Array<{ key: string; label: string; count: number }>; names: Names };
 
-const countItems = (totals: PurgePreview['totals']): CountItem[] =>
-  TOTAL_LABELS.flatMap(({ key, label }) => (totals[key] ? [{ key, label, count: totals[key] as number }] : []));
+/** Cada grupo é um ramo da árvore: o item principal (se houver) e o que depende dele. */
+const GROUPS: Array<{ id: string; title: string; parent?: string; children: string[] }> = [
+  { id: 'access', title: 'Conta e acesso', children: ['account', 'session', 'verificationToken', 'passwordResetToken', 'emailChangeToken', 'phoneVerificationCode', 'waitlistEntry'] },
+  { id: 'business', title: 'Negócios', parent: 'business', children: ['businessMember', 'businessRating', 'businessFavorite', 'businessSlugRedirect'] },
+  { id: 'event', title: 'Eventos', parent: 'event', children: ['eventRating', 'eventFavorite'] },
+  { id: 'job', title: 'Vagas', parent: 'job', children: ['jobComment'] },
+  { id: 'housing', title: 'Moradias', parent: 'housing', children: ['housingComment'] },
+  { id: 'marketplace', title: 'Marketplace', parent: 'marketplaceItem', children: ['marketplaceConversation', 'marketplaceMessage', 'conversationState', 'messageReport', 'marketplaceFavorite', 'marketplaceModerationLog'] },
+  { id: 'group', title: 'Grupos', parent: 'communityGroup', children: ['communityGroupMember', 'communityGroupReport'] },
+  { id: 'post', title: 'Posts', parent: 'communityPost', children: ['postComment', 'postReaction', 'postReport', 'communityPostPreference'] },
+  { id: 'news', title: 'Notícias', children: ['newsComment', 'newsArticleLike', 'newsCommentReport'] },
+  { id: 'people', title: 'Relacionamentos', children: ['friendRequest', 'userBlock', 'userMute', 'suggestion', 'invite', 'inviteUsage'] },
+  { id: 'ads', title: 'Anúncios', parent: 'adAccount', children: ['adAccountUser', 'banner', 'adPayment', 'adCharge', 'adImpression', 'bannerRegistration', 'adNotification', 'adCouponRedemption'] },
+];
 
-function CountGrid({ items, danger }: { items: CountItem[]; danger?: boolean }) {
+const LABEL_OF = new Map<string, string>(TOTAL_LABELS.map(({ key, label }) => [key, label]));
+const GROUPED = new Set(GROUPS.flatMap((group) => [...(group.parent ? [group.parent] : []), ...group.children]));
+
+function buildBranches(totals: PurgePreview['totals'], names: Record<string, Names> = {}): Branch[] {
+  const count = (key: string) => (totals[key as keyof typeof totals] as number | undefined) ?? 0;
+  const itemsOf = (keys: string[]) => keys.filter((key) => count(key) > 0).map((key) => ({ key, label: LABEL_OF.get(key) ?? key, count: count(key) }));
+  const branches: Branch[] = GROUPS.map((group) => ({
+    id: group.id,
+    title: group.title,
+    count: group.parent ? count(group.parent) : 0,
+    items: itemsOf(group.children),
+    names: names[group.id] ?? [],
+  }));
+  // O que não coube em nenhum ramo (ex.: eventos de análise) não pode ficar de fora da lista.
+  const rest = itemsOf(TOTAL_LABELS.map(({ key }) => key as string).filter((key) => !GROUPED.has(key)));
+  if (rest.length) branches.push({ id: 'other', title: 'Outros dados', count: 0, items: rest, names: [] });
+  return branches.filter((branch) => branch.count || branch.items.length || branch.names.length);
+}
+
+const Badge = ({ children, danger }: { children: React.ReactNode; danger?: boolean }) => (
+  <span className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${danger ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'}`}>{children}</span>
+);
+
+/** Lista em cascata: cada ramo abre e fecha, e o que depende dele aparece recuado logo abaixo. */
+function Tree({ branches, danger }: { branches: Branch[]; danger?: boolean }) {
   const { tx } = useLanguage();
+  const tick = 'relative before:absolute before:-left-4 before:top-3 before:h-px before:w-3 before:bg-slate-200';
   return (
-    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {items.map((item) => (
-        <div key={item.key} className={danger ? 'rounded-xl border border-red-100 bg-red-50 px-3 py-2' : 'rounded-xl bg-slate-50 px-3 py-2'}>
-          <strong className={`block text-lg ${danger ? 'text-red-700' : 'text-slate-900'}`}>{item.count}</strong>
-          <span className={`text-xs ${danger ? 'text-red-700' : 'text-slate-500'}`}>{tx(item.label)}</span>
-        </div>
+    <ul className="mt-3 space-y-1">
+      {branches.map((branch) => (
+        <li key={branch.id}>
+          <details open className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+              <ChevronRight size={14} className="shrink-0 text-slate-400 transition-transform group-open:rotate-90" />
+              <strong className="text-sm text-slate-900">{tx(branch.title)}</strong>
+              {branch.count ? <Badge danger={danger}>{branch.count}</Badge> : null}
+            </summary>
+            <ul className="ml-[11px] space-y-0.5 border-l border-slate-200 pl-4">
+              {branch.names.map((name) => (
+                <li key={name.label} className={`${tick} py-1 text-sm text-slate-800`}>
+                  <span className="font-semibold">{name.label}</span>
+                  {name.note ? <span className="text-slate-500"> · {name.note}</span> : null}
+                </li>
+              ))}
+              {branch.items.map((item) => (
+                <li key={item.key} className={`${tick} flex items-center gap-2 py-1 text-sm text-slate-600`}>
+                  <span>{tx(item.label)}</span>
+                  <Badge danger={danger}>{item.count}</Badge>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -66,23 +123,38 @@ const SectionTitle = ({ children, danger }: { children: React.ReactNode; danger?
   <p className={`text-[11px] font-extrabold uppercase tracking-wider ${danger ? 'text-red-500' : 'text-slate-400'}`}>{children}</p>
 );
 
-/** Prévia da exclusão total: o que some, o que muda para outras pessoas e as escolhas que o admin precisa fazer. */
-export function UserPurgeSummary({ preview, deleteBusinessIds, onToggleBusiness, paymentsConfirmed, onConfirmPayments, busy }: {
+/** Prévia da exclusão total, em cascata: o que some, o que passa para outras pessoas e o que muda para quem fica. */
+export function UserPurgeSummary({ preview, deleteBusinessIds, onToggleBusiness, canChoose, paymentsConfirmed, onConfirmPayments, busy }: {
   preview: PurgePreview;
   deleteBusinessIds: string[];
   onToggleBusiness: (businessId: string, checked: boolean) => void;
+  /** Falso quando há transferência: aí tudo passa para quem recebe e não há o que escolher. */
+  canChoose: boolean;
   paymentsConfirmed: boolean;
   onConfirmPayments: (checked: boolean) => void;
   busy?: boolean;
 }) {
   const { tx } = useLanguage();
-  const totals = countItems(preview.totals);
-  const others = countItems(preview.others);
-  // Negócios com outro dono: os preservados e os que o admin marcou para apagar também.
-  const sharedBusinesses = [
-    ...preview.preservedBusinesses.map((business) => ({ id: business.id, name: business.name, owner: business.heirLabel })),
-    ...preview.deletedBusinesses.filter((business) => business.sharedOwner).map((business) => ({ id: business.id, name: business.name, owner: business.sharedOwner as string })),
-  ].sort((a, b) => a.name.localeCompare(b.name));
+  const deleting = buildBranches(preview.totals, {
+    business: preview.deletedBusinesses.map((item) => ({ label: item.name })),
+    group: preview.deletedGroups.map((item) => ({ label: item.name })),
+    ads: preview.deletedAdAccounts.map((item) => ({ label: item.name, note: item.reason === 'BUSINESS_DELETED' ? tx('negócio apagado') : tx('sem outros membros') })),
+  });
+  const others = buildBranches(preview.others);
+  // O que é preservado e quem passa a cuidar: o admin não precisa decidir nada aqui.
+  // Negócios criados pelo usuário e com outro dono: passam para ele, a menos que o admin marque para apagar também.
+  const sharedBusinesses = canChoose
+    ? [
+        ...preview.preservedBusinesses.map((business) => ({ id: business.id, name: business.name, owner: business.heirLabel })),
+        ...preview.deletedBusinesses.filter((business) => business.sharedOwner).map((business) => ({ id: business.id, name: business.name, owner: business.sharedOwner as string })),
+      ].sort((a, b) => a.name.localeCompare(b.name))
+    : [];
+  const allMarked = sharedBusinesses.length > 0 && sharedBusinesses.every((business) => deleteBusinessIds.includes(business.id));
+  const kept: Branch[] = [
+    ...(canChoose ? [] : [{ id: 'business', title: 'Negócios com outro dono', names: preview.preservedBusinesses.map((item) => ({ label: item.name, note: `${tx('passa para')} ${item.heirLabel}` })) }]),
+    { id: 'group', title: 'Grupos preservados', names: preview.preservedGroups.map((item) => ({ label: item.name, note: `${tx('passa para')} ${item.heirLabel}` })) },
+    { id: 'ads', title: 'Contas Ads mantidas', names: preview.keptAdAccounts.map((item) => ({ label: item.name, note: item.promoteLabel ? `${tx('novo administrador principal:')} ${item.promoteLabel}` : undefined })) },
+  ].filter((branch) => branch.names.length).map((branch) => ({ ...branch, count: branch.names.length, items: [] }));
   const money = (cents: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
   const paidTotal = preview.paidPayments.reduce((total, payment) => total + payment.amountCents, 0);
   const blocked = preview.paidPayments.filter((payment) => payment.blocked).length;
@@ -91,41 +163,52 @@ export function UserPurgeSummary({ preview, deleteBusinessIds, onToggleBusiness,
     <div className="space-y-5">
       <section>
         <SectionTitle>{tx('O que será apagado')}</SectionTitle>
-        {totals.length ? <CountGrid items={totals} /> : <p className="mt-2 text-sm text-slate-500">{tx('Nenhum conteúdo dependente encontrado.')}</p>}
-        <p className="mt-2 text-xs leading-5 text-slate-500">{tx('Notícias, regras de UTM, planos, cupons genéricos e o histórico de moderação sobre conteúdo de outras pessoas são preservados, sem o vínculo.')}</p>
+        {deleting.length ? <Tree branches={deleting} /> : <p className="mt-2 text-sm text-slate-500">{tx('Nenhum conteúdo dependente encontrado.')}</p>}
+        <p className="mt-2 text-xs leading-5 text-slate-500">{tx('O número ao lado de cada item soma tudo o que está ligado a ele. Imagens do usuário também são removidas. Notícias, regras de UTM, planos, cupons genéricos e o histórico de moderação sobre conteúdo de outras pessoas são preservados, sem o vínculo.')}</p>
       </section>
 
-      {others.length || preview.pausedCampaigns || preview.keptAdminReplies ? (
-        <section>
-          <SectionTitle danger>{tx('Impacto em outras pessoas')}</SectionTitle>
-          {others.length ? <CountGrid items={others} danger /> : null}
-          {preview.pausedCampaigns ? <p className="mt-2 text-xs leading-5 text-slate-600">{preview.pausedCampaigns} {tx('campanha(s) de outras contas apontam para anúncios apagados e serão pausadas.')}</p> : null}
-          {preview.keptAdminReplies ? <p className="mt-2 text-xs leading-5 text-slate-600">{preview.keptAdminReplies} {tx('resposta(s) de administradores serão mantidas como comentário principal.')}</p> : null}
-        </section>
-      ) : null}
-
       {sharedBusinesses.length ? (
-        <section className="rounded-2xl border border-slate-200 p-4">
-          <div className="flex items-center gap-2"><Users size={18} className="shrink-0 text-slate-500" /><p className="text-sm font-bold text-slate-800">{tx('Negócios com outro dono')}</p></div>
-          <p className="mt-1 text-xs leading-5 text-slate-500">{tx('São preservados e passam para o outro dono. Marque para apagar também.')}</p>
-          <ul className="mt-3 space-y-2">
+        <section>
+          <SectionTitle>{tx('Negócios com outro dono')}</SectionTitle>
+          <p className="mt-1 text-xs leading-5 text-slate-500">{tx('O outro dono assume o negócio automaticamente. Se o usuário era o dono principal e você quiser apagar também, marque abaixo.')}</p>
+          {sharedBusinesses.length > 1 ? (
+            <div className="mt-3 flex items-center gap-3 border-b border-slate-100 pb-2 text-sm">
+              <TableCheckbox
+                checked={allMarked}
+                disabled={busy}
+                label={tx('Apagar todos os negócios')}
+                onChange={(checked) => sharedBusinesses.forEach((business) => {
+                  if (deleteBusinessIds.includes(business.id) !== checked) onToggleBusiness(business.id, checked);
+                })}
+              />
+              <span className="font-bold text-slate-800">{tx('Apagar todos os negócios')}</span>
+            </div>
+          ) : null}
+          <ul className="mt-2 space-y-0.5 border-l border-slate-200 pl-4">
             {sharedBusinesses.map((business) => (
-              <li key={business.id} className="flex items-center gap-3 text-sm">
+              <li key={business.id} className="relative flex items-center gap-3 py-1 text-sm before:absolute before:-left-4 before:top-3 before:h-px before:w-3 before:bg-slate-200">
                 <TableCheckbox checked={deleteBusinessIds.includes(business.id)} disabled={busy} label={`${tx('Apagar também')} ${business.name}`} onChange={(checked) => onToggleBusiness(business.id, checked)} />
-                <span className="min-w-0 text-slate-700"><strong>{business.name}</strong> · {deleteBusinessIds.includes(business.id) ? tx('será apagado') : `${tx('fica com')} ${business.owner}`}</span>
+                <span className="min-w-0 text-slate-700"><strong>{business.name}</strong> · {deleteBusinessIds.includes(business.id) ? tx('será apagado') : `${tx('passa para')} ${business.owner}`}</span>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
 
-      {preview.deletedBusinesses.length || preview.deletedGroups.length || preview.preservedGroups.length || preview.deletedAdAccounts.length || preview.keptAdAccounts.length ? (
-        <section className="space-y-1 rounded-2xl bg-slate-50 p-4 text-xs leading-5 text-slate-600">
-          {preview.deletedBusinesses.length ? <p><strong>{tx('Negócios apagados:')}</strong> {preview.deletedBusinesses.map((item) => item.name).join(', ')}</p> : null}
-          {preview.deletedGroups.length ? <p><strong>{tx('Grupos apagados:')}</strong> {preview.deletedGroups.map((item) => item.name).join(', ')}</p> : null}
-          {preview.preservedGroups.length ? <p><strong>{tx('Grupos preservados:')}</strong> {preview.preservedGroups.map((item) => `${item.name} (${tx('fica com')} ${item.heirLabel})`).join(', ')}</p> : null}
-          {preview.deletedAdAccounts.length ? <p><strong>{tx('Contas Ads apagadas:')}</strong> {preview.deletedAdAccounts.map((item) => item.name).join(', ')}</p> : null}
-          {preview.keptAdAccounts.length ? <p><strong>{tx('Contas Ads mantidas:')}</strong> {preview.keptAdAccounts.map((item) => (item.promoteLabel ? `${item.name} (${tx('novo administrador principal:')} ${item.promoteLabel})` : item.name)).join(', ')}</p> : null}
+      {kept.length ? (
+        <section>
+          <SectionTitle>{tx('O que fica com outras pessoas')}</SectionTitle>
+          <p className="mt-1 text-xs leading-5 text-slate-500">{tx('Quando há outro dono, passa para ele automaticamente.')}</p>
+          <Tree branches={kept} />
+        </section>
+      ) : null}
+
+      {others.length || preview.pausedCampaigns || preview.keptAdminReplies ? (
+        <section>
+          <SectionTitle danger>{tx('Impacto em outras pessoas')}</SectionTitle>
+          {others.length ? <Tree branches={others} danger /> : null}
+          {preview.pausedCampaigns ? <p className="mt-2 text-xs leading-5 text-slate-600">{preview.pausedCampaigns} {tx('campanha(s) de outras contas apontam para anúncios apagados e serão pausadas.')}</p> : null}
+          {preview.keptAdminReplies ? <p className="mt-2 text-xs leading-5 text-slate-600">{preview.keptAdminReplies} {tx('resposta(s) de administradores serão mantidas como comentário principal.')}</p> : null}
         </section>
       ) : null}
 
