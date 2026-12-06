@@ -37,6 +37,8 @@ import UserDeletionModal from '../components/admin/UserDeletionModal';
 import BulkUserDeletionModal from '../components/admin/BulkUserDeletionModal';
 import BusinessDeletionModal from '../components/admin/BusinessDeletionModal';
 import PaymentLedgerSection from '../components/admin/PaymentLedgerSection';
+import BulkDeleteModal, { type BulkEntity } from '../components/admin/BulkDeleteModal';
+import BulkSelectBar from '../components/admin/BulkSelectBar';
 import { TableCheckbox } from '../components/admin/AckCheckbox';
 import { Button, Modal } from '../components/ui';
 import { useToast } from '../components/feedback/ToastProvider';
@@ -565,6 +567,10 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
   const [deletingUser, setDeletingUser] = useState<ManagedUser | null>(null);
   const [deletingBusiness, setDeletingBusiness] = useState<{ id: string; name: string } | null>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [selectedBusinessIds, setSelectedBusinessIds] = useState<string[]>([]);
+  const [selectedEventIds, setSelectedEventIds] = useState<string[]>([]);
+  const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<string[]>([]);
+  const [bulkDelete, setBulkDelete] = useState<{ entity: BulkEntity; ids: string[] } | null>(null);
   const [bulkDeletingUsers, setBulkDeletingUsers] = useState(false);
   const [userForm, setUserForm] = useState<UserFormState>(emptyUserForm);
   const [userSearch, setUserSearch] = useState('');
@@ -1860,9 +1866,11 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
             <LoadingCards />
           ) : dashboard && filteredBusinesses.length > 0 ? (
             <div className="space-y-3">
+              <BulkSelectBar visibleIds={visibleBusinesses.map((item) => item.id)} selected={selectedBusinessIds} onChange={setSelectedBusinessIds} onDelete={() => setBulkDelete({ entity: 'business', ids: selectedBusinessIds })} noun={tx('negócios')} />
               {visibleBusinesses.map((business) => (
                 <div key={business.id} className="rounded-3xl border border-slate-100 bg-surface p-4 shadow-sm">
                   <div className="flex items-start gap-4">
+                    <div className="pt-1"><TableCheckbox checked={selectedBusinessIds.includes(business.id)} label={`${tx('Selecionar')} ${business.name}`} onChange={(checked) => setSelectedBusinessIds((current) => (checked ? [...current, business.id] : current.filter((id) => id !== business.id)))} /></div>
                     <img
                       src={business.imageUrl || PLACEHOLDER_IMAGE}
                       alt={business.name}
@@ -2089,9 +2097,11 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
             <LoadingCards />
           ) : dashboard && filteredEvents.length > 0 ? (
             <div className="space-y-3">
+              <BulkSelectBar visibleIds={visibleEvents.map((item) => item.id)} selected={selectedEventIds} onChange={setSelectedEventIds} onDelete={() => setBulkDelete({ entity: 'event', ids: selectedEventIds })} noun={tx('eventos')} />
               {visibleEvents.map((event) => (
                 <div key={event.id} className="rounded-3xl border border-slate-100 bg-surface p-4 shadow-sm">
                   <div className="flex items-start gap-4">
+                    <div className="pt-1"><TableCheckbox checked={selectedEventIds.includes(event.id)} label={`${tx('Selecionar')} ${event.title}`} onChange={(checked) => setSelectedEventIds((current) => (checked ? [...current, event.id] : current.filter((id) => id !== event.id)))} /></div>
                     <img
                       src={event.imageUrl || PLACEHOLDER_IMAGE}
                       alt={event.title}
@@ -2301,9 +2311,11 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
             <LoadingCards />
           ) : dashboard && filteredSuggestions.length > 0 ? (
             <div className="space-y-3">
+              <BulkSelectBar visibleIds={visibleSuggestions.map((item) => item.id)} selected={selectedSuggestionIds} onChange={setSelectedSuggestionIds} onDelete={() => setBulkDelete({ entity: 'suggestion', ids: selectedSuggestionIds })} noun={tx('sugestões')} />
               {visibleSuggestions.map((suggestion) => (
                 <div key={suggestion.id} className="rounded-3xl border border-slate-100 bg-surface p-4 shadow-sm">
                   <div className="flex items-start gap-4">
+                    <div className="pt-1"><TableCheckbox checked={selectedSuggestionIds.includes(suggestion.id)} label={`${tx('Selecionar')} ${suggestion.user.name || tx('sugestão')}`} onChange={(checked) => setSelectedSuggestionIds((current) => (checked ? [...current, suggestion.id] : current.filter((id) => id !== suggestion.id)))} /></div>
                     <Avatar src={suggestion.user.image} name={suggestion.user.name || suggestion.user.email || tx('Usuário')} size="sm" className="!h-10 !w-10" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
@@ -2597,6 +2609,21 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
           onDone={async () => {
             setSelectedUserIds([]);
             resetUserForm();
+            await loadDashboard(true);
+          }}
+        />
+      ) : null}
+      {bulkDelete ? (
+        <BulkDeleteModal
+          entity={bulkDelete.entity}
+          ids={bulkDelete.ids}
+          onClose={() => setBulkDelete(null)}
+          onDone={async (deletedIds) => {
+            const gone = new Set(deletedIds);
+            const keep = (current: string[]) => current.filter((id) => !gone.has(id));
+            setSelectedBusinessIds(keep);
+            setSelectedEventIds(keep);
+            setSelectedSuggestionIds(keep);
             await loadDashboard(true);
           }}
         />

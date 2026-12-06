@@ -14,6 +14,9 @@ import {
   validateRequiredUrlField,
 } from '@/lib/forms/validation';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
+import BulkDeleteModal from '@/components/admin/BulkDeleteModal';
+import BulkSelectBar from '@/components/admin/BulkSelectBar';
+import { TableCheckbox } from '@/components/admin/AckCheckbox';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
 export type ManagedBanner = {
@@ -98,6 +101,8 @@ const BannerManagementSection: React.FC<BannerManagementSectionProps> = ({ banne
   const [processingKey, setProcessingKey] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<BannerField>>({});
   const [showAllBanners, setShowAllBanners] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkIds, setBulkIds] = useState<string[] | null>(null);
   const [bannerModalOpen, setBannerModalOpen] = useState(false);
 
   const visibleBanners = showAllBanners ? banners : banners.slice(0, BANNER_PREVIEW_LIMIT);
@@ -351,8 +356,10 @@ const BannerManagementSection: React.FC<BannerManagementSectionProps> = ({ banne
             <div className="flex justify-end"><Button variant="ghost" size="sm" onClick={() => setShowAllBanners((current) => !current)}>{showAllBanners ? tx('Mostrar menos') : `${tx('Ver todos (')}${banners.length})`}</Button></div>
           ) : null}
 
+          <BulkSelectBar visibleIds={visibleBanners.map((item) => item.id)} selected={selectedIds} onChange={setSelectedIds} onDelete={() => setBulkIds(selectedIds)} noun={tx('banners')} />
           {visibleBanners.map((banner) => (
             <article key={banner.id} className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm shadow-slate-200/40">
+              <div className="mb-3"><TableCheckbox checked={selectedIds.includes(banner.id)} label={`${tx('Selecionar')} ${banner.name}`} onChange={(checked) => setSelectedIds((current) => (checked ? [...current, banner.id] : current.filter((id) => id !== banner.id)))} /></div>
               <div className="grid gap-4 sm:grid-cols-[128px_minmax(0,1fr)]">
                 <img src={banner.imageUrl} alt={banner.name} className="aspect-[4/3] w-full rounded-2xl object-cover" />
                 <div className="min-w-0">
@@ -386,6 +393,17 @@ const BannerManagementSection: React.FC<BannerManagementSectionProps> = ({ banne
           ))}
         </div>
       )}
+      {bulkIds ? (
+        <BulkDeleteModal
+          entity="banner"
+          ids={bulkIds}
+          onClose={() => setBulkIds(null)}
+          onDone={async (deletedIds) => {
+            setSelectedIds((current) => current.filter((id) => !deletedIds.includes(id)));
+            await onRefresh();
+          }}
+        />
+      ) : null}
     </section>
   );
 };

@@ -1,0 +1,61 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { BULK_DELETE_MAX, BULK_ENTITIES, executeBulkDelete, previewBulkDelete } from '@/lib/admin-bulk-delete';
+import { requireAdminSession } from '@/lib/require-admin';
+import { requireModerationSession } from '@/lib/require-moderation';
+
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+/** Frase que o admin digita para executar. */
+const BULK_CONFIRMATION = 'EXCLUIR';
+
+const bodySchema = z.object({
+  entity: z.enum(BULK_ENTITIES),
+  ids: z.array(z.string().cuid()).min(1).max(BULK_DELETE_MAX),
+  dryRun: z.boolean().default(true),
+  confirmation: z.string().optional(),
+  confirmTestPayments: z.boolean().default(false),
+  /** Negócios: o que a prévia listou, por id. */
+  expected: z.record(z.string(), z.record(z.string(), z.array(z.string().cuid()).max(5000))).optional(),
+});
+
+/**
+ * Exclusão em lote de eventos, notícias, banners, sugestões e negócios.
+ *  { entity, ids, dryRun: true }                     -> prévia por item
+ *  { entity, ids, dryRun: false, confirmation: 'EXCLUIR', ... } -> apaga item a item e devolve o resultado de cada um
+ */
+export async function POST(request: Request) {
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: `Selecione de 1 a ${BULK_DELETE_MAX} itens.` }, { status: 400 });
+  const { entity, dryRun } = parsed.data;
+  const ids = Array.from(new Set(parsed.data.ids));
+
+  // Notícias também podem ser moderadas por moderadores; o resto é só do admin.
+  const { session, response } = entity === 'news' ? await requireModerationSession() : await requireAdminSession();
+  if (response) return response;
+
+  if (dryRun) {
+    return NextResponse.json({ ...(await previewBulkDelete(entity, ids)), confirmation: BULK_CONFIRMATION });
+  }
+  if (parsed.data.confirmation !== BULK_CONFIRMATION) {
+    return NextResponse.json({ error: `Digite ${BULK_CONFIRMATION} para confirmar.` }, { status: 400 });
+  }
+
+  const results = await executeBulkDelete({
+    entity,
+    ids,
+    actorUserId: session.user.id,
+    confirmTestPayments: parsed.data.confirmTestPayments,
+    expected: parsed.data.expected,
+  });
+  // Sem dados pessoais: só identificadores e contagens.
+  console.info('Admin bulk delete completed', {
+    actorUserId: session.user.id,
+    entity,
+    requested: ids.length,
+    deleted: results.filter((item) => item.ok).length,
+    failed: results.filter((item) => !item.ok).length,
+  });
+  return NextResponse.json({ results });
+}

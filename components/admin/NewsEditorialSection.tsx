@@ -9,6 +9,9 @@ import { NEWS_CATEGORIES, getNewsCategoryLabel } from '@/lib/news';
 import type { NewsAdminArticleContract } from '@/lib/content-contracts';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
+import BulkDeleteModal from '@/components/admin/BulkDeleteModal';
+import BulkSelectBar from '@/components/admin/BulkSelectBar';
+import { TableCheckbox } from '@/components/admin/AckCheckbox';
 
 type Filters = { status: string; authorId: string; category: string; from: string; to: string; q: string };
 type FormState = {
@@ -57,6 +60,8 @@ export default function NewsEditorialSection() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<NewsAdminArticleContract | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkIds, setBulkIds] = useState<string[] | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -249,10 +254,12 @@ export default function NewsEditorialSection() {
           <div className="mt-5 rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">{tx('Nenhuma notícia encontrada.')}</div>
         ) : (
           <div className="mt-5 divide-y divide-slate-100">
+            <div className="pb-3"><BulkSelectBar visibleIds={items.map((item) => item.id)} selected={selectedIds} onChange={setSelectedIds} onDelete={() => setBulkIds(selectedIds)} noun={tx('notícias')} /></div>
             {items.map((article) => {
               const busy = busyId === article.id;
               return (
-                <article key={article.id} className="grid gap-3 py-4 sm:grid-cols-[96px_1fr_auto]">
+                <article key={article.id} className="grid gap-3 py-4 sm:grid-cols-[auto_96px_1fr_auto]">
+                  <div className="pt-1"><TableCheckbox checked={selectedIds.includes(article.id)} label={`${tx('Selecionar')} ${article.title}`} onChange={(checked) => setSelectedIds((current) => (checked ? [...current, article.id] : current.filter((id) => id !== article.id)))} /></div>
                   <div className="h-20 w-24 overflow-hidden rounded-xl bg-slate-100">
                     {article.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -421,6 +428,17 @@ export default function NewsEditorialSection() {
           </div>
         }
       />
+      {bulkIds ? (
+        <BulkDeleteModal
+          entity="news"
+          ids={bulkIds}
+          onClose={() => setBulkIds(null)}
+          onDone={async (deletedIds) => {
+            setSelectedIds((current) => current.filter((id) => !deletedIds.includes(id)));
+            await load();
+          }}
+        />
+      ) : null}
     </section>
   );
 }
