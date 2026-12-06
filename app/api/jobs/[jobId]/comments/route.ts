@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { commentSchema } from '@/lib/validators';
 import { addMockJobComment, getMockJobComments, USE_MOCKS } from '@/lib/server/mocks';
@@ -49,6 +50,7 @@ export async function GET(_request: Request, context: Context) {
   }
 
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const { jobId } = await context.params;
   const job = await prisma.job.findFirst({
     where: { id: jobId, isActive: true },

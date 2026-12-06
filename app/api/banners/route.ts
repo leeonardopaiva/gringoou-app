@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { scoreDeliveryCandidate, selectWeightedWithDiversity } from '@/lib/ads/delivery';
 import { getAdPlanCatalog } from '@/lib/ads/plans';
@@ -16,6 +17,7 @@ const hasIntersection = (left: string[], right: string[]) => {
 
 export async function GET(request: Request) {
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   // Meta de impressões de cada pacote, cadastrada no admin (nunca valores fixos no código).
   const planTargets = new Map<string, number>((await getAdPlanCatalog().catch(() => [] as Awaited<ReturnType<typeof getAdPlanCatalog>>)).map((item): [string, number] => [item.plan, item.estimatedImpressions]));
   const { searchParams } = new URL(request.url);

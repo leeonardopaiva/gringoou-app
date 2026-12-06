@@ -474,6 +474,11 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
+      // Conta excluída: sessão vazia, que o next-auth trata como não autenticada em toda chamada.
+      if (token.accountDeleted) {
+        return {} as typeof session;
+      }
+
       if (!session.user) {
         return session;
       }

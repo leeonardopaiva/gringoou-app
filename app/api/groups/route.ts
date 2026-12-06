@@ -2,6 +2,7 @@ import { CommunityGroupMemberRole, CommunityGroupMembershipStatus, Prisma } from
 import { resolveRegionScope, regionWhereFor } from '@/lib/region-scope';
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { findRegionByKey } from '@/lib/region-store';
 import { uniqueSlug } from '@/lib/slug';
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
   }
 
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const search = searchParams.get('search')?.trim();
   const requestedRegion = searchParams.get('region')?.trim();
   const regionScope = resolveRegionScope(session, requestedRegion);

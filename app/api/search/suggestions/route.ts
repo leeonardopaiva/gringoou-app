@@ -2,12 +2,14 @@ import { BusinessStatus, CommunityPostStatus, EventStatus, Prisma } from '@prism
 import { resolveRegionScope, regionWhereFor } from '@/lib/region-scope';
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 
 const LIMIT = 5;
 
 export async function GET(request: Request) {
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const { searchParams } = new URL(request.url);
   const query = (searchParams.get('q') || '').trim().slice(0, 60);
   const regionScope = resolveRegionScope(session, null);

@@ -1,6 +1,6 @@
 import { AdCampaignStatus, AdModerationStatus, AdPaymentStatus } from '@prisma/client';
 import { notifyCampaignEvent } from '@/lib/ads/notifications';
-import { confirmStripePayment, markStripePaymentFailed } from '@/lib/ads/payment-confirmation';
+import { campaignExists, confirmStripePayment, ignoreDeletedCampaign, markStripePaymentFailed } from '@/lib/ads/payment-confirmation';
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { getStripe } from '@/lib/ads/server';
@@ -15,9 +15,10 @@ const refundPayment = async (providerPaymentId: string) => {
   // Pagamento reembolsado: o crédito do cupom volta a ficar disponível para a conta.
   await prisma.adCouponRedemption.deleteMany({ where: { bannerId: payment.bannerId } });
   await notifyCampaignEvent(payment.bannerId, 'PAYMENT_REFUNDED');
+  // updateMany: se a campanha for apagada no meio do caminho, não vira erro.
   await prisma.$transaction([
-    prisma.adPayment.update({ where: { id: payment.id }, data: { status: AdPaymentStatus.REFUNDED } }),
-    prisma.banner.update({
+    prisma.adPayment.updateMany({ where: { id: payment.id }, data: { status: AdPaymentStatus.REFUNDED } }),
+    prisma.banner.updateMany({
       where: { id: payment.bannerId },
       data: {
         isActive: false,
@@ -82,7 +83,13 @@ export async function POST(request: Request) {
         where: { id: bannerId },
         select: { contractAmountCents: true },
       });
-      if (!campaign || campaign.contractAmountCents !== amountCents) {
+      // Campanha apagada: responde sucesso para o Stripe não reenviar, sem recriar nada.
+      const received = { livemode: checkout.livemode, amountCents, currency: checkout.currency };
+      if (!campaign) {
+        await ignoreDeletedCampaign(bannerId, checkout.id, received);
+        return NextResponse.json({ received: true });
+      }
+      if (campaign.contractAmountCents !== amountCents) {
         console.error('Stripe amount does not match ad contract snapshot.', { bannerId, amountCents });
         return NextResponse.json({ error: 'Valor do pagamento divergente.' }, { status: 409 });
       }
@@ -121,7 +128,11 @@ export async function POST(request: Request) {
             isActive: false,
           },
         }),
-      ]);
+      ]).catch(async (error) => {
+        // Campanha apagada entre a conferência e a gravação: ignora; qualquer outra falha segue como erro.
+        if (await campaignExists(bannerId)) throw error;
+        await ignoreDeletedCampaign(bannerId, checkout.id, received);
+      });
     }
   }
 

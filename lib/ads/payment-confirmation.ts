@@ -1,6 +1,7 @@
 import { AdModerationStatus, AdPaymentStatus } from '@prisma/client';
 import type Stripe from 'stripe';
 import { notifyCampaignEvent } from '@/lib/ads/notifications';
+import { alertPaymentForDeletedCampaign } from '@/lib/ads/orphan-payment-alert';
 import { getStripe } from '@/lib/ads/server';
 import { prisma } from '@/lib/prisma';
 
@@ -24,44 +25,65 @@ export const confirmStripePayment = async (intent: Stripe.PaymentIntent) => {
     where: { id: bannerId },
     select: { contractAmountCents: true },
   });
-  if (!campaign || campaign.contractAmountCents !== intent.amount_received) {
+  // Campanha apagada (exclusão de usuário ou limpeza de dados): nada é recriado e o webhook não fica reenviando.
+  const received = { livemode: intent.livemode, amountCents: intent.amount_received, currency: intent.currency };
+  if (!campaign) {
+    await ignoreDeletedCampaign(bannerId, intent.id, received);
+    return;
+  }
+  if (campaign.contractAmountCents !== intent.amount_received) {
     throw new Error('Valor do pagamento divergente do contrato.');
   }
 
   const couponId = intent.metadata.couponId;
   const adAccountId = intent.metadata.adAccountId;
-  if (couponId && adAccountId) {
-    await prisma.adCouponRedemption
-      .create({ data: { couponId, adAccountId, bannerId, userId: intent.metadata.userId || 'unknown' } })
-      .catch(() => undefined); // já registrado (reenvio do webhook / reconciliação)
+  let movedCount = 0;
+  try {
+    movedCount = await prisma.$transaction(async (tx) => {
+      // O pagamento vem primeiro: a chave estrangeira garante que a campanha existe até o fim da transação.
+      await tx.adPayment.upsert({
+        where: { providerPaymentId: intent.id },
+        update: { amountCents: intent.amount_received, currency: 'USD', status: AdPaymentStatus.PAID, paidAt: new Date() },
+        create: {
+          bannerId,
+          provider: 'STRIPE',
+          providerPaymentId: intent.id,
+          amountCents: intent.amount_received,
+          currency: 'USD',
+          status: AdPaymentStatus.PAID,
+          paidAt: new Date(),
+        },
+      });
+      if (couponId && adAccountId && (await tx.adCoupon.count({ where: { id: couponId } }))) {
+        // skipDuplicates: já registrado (reenvio do webhook / reconciliação).
+        await tx.adCouponRedemption.createMany({ data: [{ couponId, adAccountId, bannerId, userId: intent.metadata.userId || 'unknown' }], skipDuplicates: true });
+      }
+      const moved = await tx.banner.updateMany({
+        where: { id: bannerId, paymentStatus: AdPaymentStatus.PENDING, moderationStatus: AdModerationStatus.DRAFT },
+        data: {
+          paymentStatus: AdPaymentStatus.PAID,
+          moderationStatus: AdModerationStatus.PENDING_REVIEW,
+          submittedAt: new Date(),
+          isActive: false,
+        },
+      });
+      return moved.count;
+    });
+  } catch (error) {
+    if (await campaignExists(bannerId)) throw error;
+    await ignoreDeletedCampaign(bannerId, intent.id, received);
+    return;
   }
-
-  const [, moved] = await prisma.$transaction([
-    prisma.adPayment.upsert({
-      where: { providerPaymentId: intent.id },
-      update: { amountCents: intent.amount_received, currency: 'USD', status: AdPaymentStatus.PAID, paidAt: new Date() },
-      create: {
-        bannerId,
-        provider: 'STRIPE',
-        providerPaymentId: intent.id,
-        amountCents: intent.amount_received,
-        currency: 'USD',
-        status: AdPaymentStatus.PAID,
-        paidAt: new Date(),
-      },
-    }),
-    prisma.banner.updateMany({
-      where: { id: bannerId, paymentStatus: AdPaymentStatus.PENDING, moderationStatus: AdModerationStatus.DRAFT },
-      data: {
-        paymentStatus: AdPaymentStatus.PAID,
-        moderationStatus: AdModerationStatus.PENDING_REVIEW,
-        submittedAt: new Date(),
-        isActive: false,
-      },
-    }),
-  ]);
   // Só notifica quando esta chamada realmente moveu a campanha (evita e-mail duplicado).
-  if (moved.count > 0) await notifyCampaignEvent(bannerId, 'PAYMENT_CONFIRMED');
+  if (movedCount > 0) await notifyCampaignEvent(bannerId, 'PAYMENT_CONFIRMED');
+};
+
+export const campaignExists = async (bannerId: string) => (await prisma.banner.count({ where: { id: bannerId } })) > 0;
+
+/** Nada é recriado. Se entrou dinheiro de verdade, os administradores são alertados. */
+export const ignoreDeletedCampaign = async (bannerId: string, reference: string, payment: { livemode: boolean; amountCents: number; currency: string }) => {
+  console.warn('Stripe event for a deleted ad campaign ignored.', { bannerId, reference });
+  if (payment.livemode) await alertPaymentForDeletedCampaign({ bannerId, reference, amountCents: payment.amountCents, currency: payment.currency });
 };
 
 /** Marca o pagamento como falho. A campanha continua rascunho, sem avançar. */

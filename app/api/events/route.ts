@@ -2,6 +2,7 @@ import { EventStatus, VisibilityScope } from '@prisma/client';
 import { resolveRegionScope, regionWhereFor } from '@/lib/region-scope';
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 import { findRegionByKey } from '@/lib/region-store';
@@ -11,6 +12,7 @@ import { eventsUseCases } from '@/lib/server/events-usecases';
 
 export async function GET(request: Request) {
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const viewerId = session?.user?.id ?? '';
   const isAdmin = session?.user?.role === 'ADMIN';
   const { searchParams } = new URL(request.url);

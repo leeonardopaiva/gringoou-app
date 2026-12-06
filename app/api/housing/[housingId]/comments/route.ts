@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { commentSchema } from '@/lib/validators';
 import { addMockHousingComment, getMockHousingComments, USE_MOCKS } from '@/lib/server/mocks';
@@ -33,6 +34,7 @@ export async function GET(_request: Request, context: Context) {
   }
 
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const { housingId } = await context.params;
   const housing = await prisma.housing.findFirst({ where: { id: housingId, isActive: true }, select: { id: true, createdById: true } });
   if (!housing) return NextResponse.json({ error: 'Moradia não encontrada.' }, { status: 404 });

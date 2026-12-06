@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { buildPublisher } from '@/lib/publisher';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { isOutsideViewerRegion } from '@/lib/region-scope';
 import { jobSchema } from '@/lib/validators';
@@ -16,6 +17,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const job = await prisma.job.findUnique({
     where: { id: jobId },
     include: {

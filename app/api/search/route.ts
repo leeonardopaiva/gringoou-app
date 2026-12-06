@@ -2,6 +2,7 @@ import { BusinessStatus, CommunityGroupMembershipStatus, CommunityPostStatus, Ev
 import { resolveRegionScope, regionWhereFor } from '@/lib/region-scope';
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { getVisibilityFilter } from '@/lib/visibility';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
@@ -55,6 +56,7 @@ const wantsCategory = (selected: SearchCategory, target: SearchCategory) => sele
 
 export async function GET(request: Request) {
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const { searchParams } = new URL(request.url);
   const query = (searchParams.get('q')?.trim() ?? '').slice(0, 80);
   const requestedCategory = searchParams.get('category');

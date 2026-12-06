@@ -1,6 +1,7 @@
 ﻿import { BusinessStatus, EventStatus } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { getVisibilityFilter } from '@/lib/visibility';
 
@@ -12,6 +13,7 @@ type RouteContext = {
 
 export async function GET(_request: Request, context: RouteContext) {
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const { username } = await context.params;
   const normalizedUsername = username.trim().toLowerCase();
 

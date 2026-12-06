@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isOutsideViewerRegion } from '@/lib/region-scope';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { findRegionByKey } from '@/lib/region-store';
 import { marketplaceUpdateSchema } from '@/lib/validators';
 import { marketplaceUseCases } from '@/lib/server/marketplace-usecases';
@@ -12,6 +13,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 export async function GET(_request: Request, { params }: RouteContext) {
   const { id } = await params;
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const viewerId = session?.user?.id ?? null;
   const role = viewerId ? await getStoredUserRole(viewerId) : null;
   const isAdmin = role === 'ADMIN';

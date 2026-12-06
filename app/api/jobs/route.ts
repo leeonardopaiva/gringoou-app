@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { resolveRegionScope, regionWhereFor } from '@/lib/region-scope';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { jobSchema } from '@/lib/validators';
 import { getMockJobsResponse, USE_MOCKS } from '@/lib/server/mocks';
@@ -15,7 +16,9 @@ export async function GET(request: Request) {
   const requestedRegion = searchParams.get('region')?.trim();
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const pageSize = Math.min(24, Math.max(1, Number(searchParams.get('pageSize')) || 8));
-  const regionScope = resolveRegionScope(await getServerAuthSession(), requestedRegion);
+  const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
+  const regionScope = resolveRegionScope(session, requestedRegion);
   const region = regionScope.enforced ? regionScope.regionKey ?? undefined : requestedRegion;
   if (USE_MOCKS) {
     return NextResponse.json(getMockJobsResponse(page, pageSize, region));

@@ -2,6 +2,7 @@ import { BusinessStatus, CommunityPostStatus, EventStatus, FriendRequestStatus }
 import { isOutsideViewerRegion } from '@/lib/region-scope';
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { getVisibilityFilter } from '@/lib/visibility';
 import { getMockPublicProfile, USE_MOCKS } from '@/lib/server/mocks';
@@ -20,6 +21,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const normalizedUsername = username.trim().toLowerCase();
 
   const user = await prisma.user.findFirst({

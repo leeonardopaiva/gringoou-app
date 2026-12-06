@@ -2,6 +2,7 @@ import { BusinessStatus } from '@prisma/client';
 import { isValidPhone } from '@/lib/forms/phone';
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { isVisibleForRegion } from '@/lib/visibility';
 import { validateBusinessSlug } from '@/lib/business-slug';
@@ -21,6 +22,7 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
 
   const redirected = await prisma.businessSlugRedirect.findUnique({ where: { slug: businessId }, select: { businessId: true } });
   const resolvedBusinessId = redirected?.businessId || businessId;

@@ -3,6 +3,7 @@ import { resolveRegionScope, regionWhereFor } from '@/lib/region-scope';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 import { findRegionByKey } from '@/lib/region-store';
@@ -16,9 +17,9 @@ const createBusinessSchema = businessSchema.extend({
 
 export async function GET(request: Request) {
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const { searchParams } = new URL(request.url);
   if (searchParams.get('mine') === '1') {
-    if (!session?.user?.id) return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
     const businesses = await prisma.business.findMany({
       where: { OR: [{ createdById: session.user.id }, { members: { some: { userId: session.user.id } } }] },
       select: { id: true, slug: true, name: true, imageUrl: true, status: true },

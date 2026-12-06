@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { resolveRegionScope } from '@/lib/region-scope';
 import { listPublishedNews, listPublishedNewsSources } from '@/lib/server/news-articles';
 
@@ -9,6 +10,7 @@ export async function GET(request: Request) {
   const sort = searchParams.get('sort') === 'oldest' ? 'oldest' : 'recent';
   const wantsSources = searchParams.get('sources') === '1';
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
 
   try {
     const [feed, sources] = await Promise.all([

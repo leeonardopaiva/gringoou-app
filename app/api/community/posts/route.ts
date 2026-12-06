@@ -2,6 +2,7 @@ import { CommunityGroupMemberRole, CommunityGroupMembershipStatus, CommunityPost
 import { resolveRegionScope, regionWhereFor } from '@/lib/region-scope';
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 import { communityPostSchema } from '@/lib/validators';
@@ -11,6 +12,7 @@ import { USE_MOCKS } from '@/lib/server/mocks';
 const DAILY_POST_LIMIT = 3;
 export async function GET(request: Request) {
   const session = await getServerAuthSession();
+  if (!session?.user?.id) return sessionEnded();
   const { searchParams } = new URL(request.url);
   const businessId = searchParams.get('businessId');
   const groupId = searchParams.get('groupId');
