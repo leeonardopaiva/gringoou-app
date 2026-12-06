@@ -117,7 +117,23 @@ export const MessagingProvider: React.FC<{ user: User | null; children: React.Re
         isAblyReady.current = true; // Mark as "ready" to prevent retries
         return;
       }
-      const client = new (window as any).Ably.Realtime({ token: payload.token, clientId: user.id, echoMessages: true });
+      // O token só libera as conversas da própria pessoa. Na renovação (e quando abre uma conversa nova, abaixo)
+      // o Ably pede outro pelo mesmo endereço, já com a conversa aberta incluída.
+      const client = new (window as any).Ably.Realtime({
+        clientId: user.id,
+        echoMessages: true,
+        authCallback: (_params: unknown, callback: (error: unknown, details?: unknown) => void) => {
+          const conversation = activeConvRef.current;
+          const query = conversation ? `?conversation=${encodeURIComponent(conversation)}` : '';
+          fetch(`/api/marketplace/messages/token${query}`, { cache: 'no-store' })
+            .then(async (response) => {
+              const details = await response.json().catch(() => null);
+              if (!response.ok || !details?.token) throw new Error('token');
+              callback(null, details);
+            })
+            .catch((error) => callback(error, undefined));
+        },
+      });
       ablyClientRef.current = client;
       isAblyReady.current = true;
     } catch { /* */ }
@@ -134,8 +150,17 @@ export const MessagingProvider: React.FC<{ user: User | null; children: React.Re
 
   useEffect(() => {
     if (!activeConversationId || !ablyClientRef.current) return;
-    const channel = ablyClientRef.current.channels.get(`marketplace:conversation:${activeConversationId}`);
+    const client = ablyClientRef.current;
+    const channel = client.channels.get(`marketplace:conversation:${activeConversationId}`);
     ablyChannelRef.current = channel;
+    // Conversa que não estava na permissão do token (criada depois dele): renova o token e tenta de novo, uma vez.
+    let retried = false;
+    const onState = (change: { current: string }) => {
+      if (change.current !== 'failed' || retried) return;
+      retried = true;
+      void Promise.resolve(client.auth.authorize()).then(() => channel.attach()).catch(() => undefined);
+    };
+    channel.on('failed', onState);
     const onMessage = (event: { name: string; data?: ChatMessage }) => {
       if (event.name === 'message-deleted' && event.data) {
         setMessages((prev) => prev.map((m) => (m.id === event.data!.id ? { ...m, content: '', deleted: true } : m)));
@@ -146,7 +171,7 @@ export const MessagingProvider: React.FC<{ user: User | null; children: React.Re
       void refreshConversations();
     };
     channel.subscribe(onMessage);
-    return () => { channel.unsubscribe(onMessage); ablyChannelRef.current = null; };
+    return () => { channel.unsubscribe(onMessage); channel.off('failed', onState); ablyChannelRef.current = null; };
   }, [activeConversationId, refreshConversations]);
 
   useEffect(() => {

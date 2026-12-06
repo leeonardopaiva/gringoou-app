@@ -127,8 +127,16 @@ export async function getUserDeletionImpact(userId: string) {
   };
 }
 
-type DeleteOptions = { userId: string; transferToUserId?: string; deleteOwnedContent: boolean };
+type DeleteOptions = {
+  userId: string;
+  transferToUserId?: string;
+  deleteOwnedContent: boolean;
+};
 
+/**
+ * Usada só pela exclusão da própria conta (app/api/me/account). A exclusão feita por administradores
+ * (com ou sem transferência) fica em lib/user-purge.ts, com prévia, conferência de pagamentos e do que será apagado.
+ */
 export async function deleteUserSafely({ userId, transferToUserId, deleteOwnedContent }: DeleteOptions) {
   const impact = await getUserDeletionImpact(userId);
   if (!impact) throw new Error('USER_NOT_FOUND');
