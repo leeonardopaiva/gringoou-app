@@ -100,6 +100,7 @@ const ptBR = {
   'landing.hero.2': 'brasileira',
   'landing.hero.3a': 'pelo',
   'landing.hero.3b': 'mundo.',
+  'landing.hero.brandLine': '1',
 } as const;
 
 const enUS: Record<keyof typeof ptBR, string> = {
@@ -195,6 +196,7 @@ const enUS: Record<keyof typeof ptBR, string> = {
   'landing.hero.2': 'Community',
   'landing.hero.3a': 'around the',
   'landing.hero.3b': 'world.',
+  'landing.hero.brandLine': '2',
 };
 
 const es: Record<keyof typeof ptBR, string> = {
@@ -290,6 +292,7 @@ const es: Record<keyof typeof ptBR, string> = {
   'landing.hero.2': 'brasileña',
   'landing.hero.3a': 'por el',
   'landing.hero.3b': 'mundo.',
+  'landing.hero.brandLine': '1',
 };
 
 // Português de Portugal: parte do português do Brasil e troca só o que muda (vocabulário e tratamento).

@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import { CommunityMetrics } from './CommunityMetrics';
-import { WaitlistSection } from './WaitlistSection';
+import { WaitlistForm } from './WaitlistForm';
 
 function ActivityBadge({ kind }: { kind: 'member' | 'job' }) {
   const { tx } = useLanguage();
@@ -34,15 +34,18 @@ export function LandingHero() {
       ? 'text-[clamp(2.2rem,8.5vw,3rem)] lg:text-[clamp(2.2rem,3.2vw,3.4rem)]'
       : 'text-[clamp(2.75rem,10vw,3.4rem)] lg:text-[clamp(2.6rem,3.9vw,4.2rem)]';
 
+  // "A Comunidade" fica na cor de marca; em inglês ela é a segunda linha ("The Brazilian / Community").
+  const brandLine = t('landing.hero.brandLine');
+
   return (
     <main
       id="comunidade"
       className="relative isolate mx-auto grid w-full max-w-[1440px] px-5 pb-10 pt-2 sm:px-8 lg:grid-cols-[minmax(300px,1.05fr)_minmax(400px,1.1fr)_minmax(170px,.6fr)] lg:auto-rows-[minmax(clamp(520px,calc(100dvh-230px),720px),auto)] lg:px-16 lg:pb-6 lg:pt-8"
     >
       <section className="relative z-10 flex flex-col items-center text-center lg:items-start lg:justify-between lg:gap-8 lg:pt-4 lg:text-left">
-        <h1 className={`font-extrabold leading-[0.92] tracking-[-0.045em] text-[#0f2b63] ${titleSize}`}>
-          <span className="block">{t('landing.hero.1')}</span>
-          <span className="block">{t('landing.hero.2')}</span>
+        <h1 className={`font-semibold leading-[0.92] tracking-[-0.045em] text-ink-3 ${titleSize}`}>
+          <span className="block"><span className={brandLine === '1' ? 'text-brand-500' : ''}>{t('landing.hero.1')}</span></span>
+          <span className="block"><span className={brandLine === '2' ? 'text-brand-500' : ''}>{t('landing.hero.2')}</span></span>
           <span className="block">
             {t('landing.hero.3a')}{' '}
             <span className="bg-[linear-gradient(to_top,#f5f6b0_0,#f5f6b0_20%,transparent_20%)]">{t('landing.hero.3b')}</span>
@@ -51,7 +54,7 @@ export function LandingHero() {
 
         {/* No celular o espaço abaixo do título deixa o rosto da foto aparecer antes do formulário. */}
         <div className="mt-[270px] w-full lg:mt-0 lg:max-w-[420px]">
-          <WaitlistSection />
+          <WaitlistForm />
         </div>
       </section>
 
