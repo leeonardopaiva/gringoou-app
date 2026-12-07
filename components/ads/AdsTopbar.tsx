@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { signOut, useSession } from 'next-auth/react';
-import { Bell, BriefcaseBusiness, Check, ChevronDown, ExternalLink, LogOut, Menu, Plus, Settings, Users } from 'lucide-react';
+import { Bell, BriefcaseBusiness, Check, ChevronDown, ExternalLink, LogOut, Menu, Plus, Settings, UsersRound } from 'lucide-react';
 import { Avatar } from '@/components/ui';
 import { useAdAccount } from '@/components/ads/AdAccountProvider';
 import { AdsAlertsBell } from '@/components/ads/AdsAlertsBell';
@@ -62,8 +62,8 @@ export function AdsTopbar({ onMenuToggle, collapsed = false }: AdsTopbarProps) {
                 </div>
                 <div className="border-t border-slate-100 p-2">
                   <Link href="/ads/settings" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><Settings size={17} />{tx('Configurações do negócio')}</Link>
-                  <Link href="/home" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><Users size={17} />{tx('Voltar à comunidade')}</Link>
-                  <button type="button" onClick={() => void signOut({ callbackUrl: '/login' })} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut size={17} />{tx('Sair')}</button>
+                  <Link href="/home" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><UsersRound size={17} />{tx('Voltar à comunidade')}</Link>
+                  <button type="button" onClick={() => void signOut({ callbackUrl: '/login?switchAccount=1' })} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut size={17} />{tx('Sair')}</button>
                 </div>
               </div>
             </Popover>

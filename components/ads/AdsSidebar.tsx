@@ -2,18 +2,16 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { signOut } from 'next-auth/react';
-import { BarChart3, ChevronLeft, ChevronRight, CircleHelp, CirclePlus, LayoutDashboard, LogOut, MessageCircle, Settings, Store, Users } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, CircleHelp, CirclePlus, LayoutDashboard, MessageCircle, Settings, Store } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem } from '@/components/navigation/SidebarMenu';
 import { cn } from '@/lib/cn';
 import { useAdAccount } from '@/components/ads/AdAccountProvider';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
-import { Button } from '@/components/ui/Button';
 
 const items = [
   { href: '/ads/overview', label: 'Visão geral', icon: LayoutDashboard },
   { href: '/ads/inbox', label: 'Mensagens', icon: MessageCircle },
-  { href: '/ads/wizard', label: 'Promover', icon: CirclePlus, ads: true },
+  { href: '/ads/wizard', label: 'Criar campanha', icon: CirclePlus, ads: true },
   { href: '/ads/reports', label: 'Relatórios', icon: BarChart3 },
 ];
 
@@ -117,32 +115,6 @@ export function AdsSidebar({ mobileOpen, onMobileClose, collapsed, onToggleColla
             </SidebarMenu>
           </div>
 
-          {/* Mesmo padrão do rodapé da barra da comunidade: botões arredondados, Sair em destaque. */}
-          <div className={cn('space-y-2', collapsed && 'flex flex-col items-center')}>
-            <Button
-              variant="ghost"
-              fullWidth={!collapsed}
-              iconOnly={collapsed}
-              aria-label={collapsed ? tx('Voltar à comunidade') : undefined}
-              title={collapsed ? tx('Voltar à comunidade') : undefined}
-              className="border-2 border-white/20 text-white hover:bg-white/10"
-              iconLeft={<Users size={16} />}
-              onClick={() => go('/home')}
-            >
-              {tx('Voltar à comunidade')}
-            </Button>
-            <Button
-              variant="primary"
-              fullWidth={!collapsed}
-              iconOnly={collapsed}
-              aria-label={collapsed ? tx('Sair') : undefined}
-              title={collapsed ? tx('Sair') : undefined}
-              iconLeft={<LogOut size={16} />}
-              onClick={() => void signOut({ callbackUrl: '/login' })}
-            >
-              {tx('Sair')}
-            </Button>
-          </div>
         </div>
       </aside>
     </>

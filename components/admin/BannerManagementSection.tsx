@@ -284,13 +284,13 @@ const BannerManagementSection: React.FC<BannerManagementSectionProps> = ({ banne
               </div>
             </div>
 
-            <CloudinaryImageField
+            <CloudinaryImageField role="banner"
               value={bannerForm.imageUrl}
               onChange={(value) => setBannerForm((current) => ({ ...current, imageUrl: value }))}
               onClearError={() => clearFieldError('imageUrl')}
               error={fieldErrors.imageUrl}
               folder="banners" cropAspect={BANNER_ASPECT.HOME}
-              placeholder={tx('Link da imagem do banner')}
+              placeholder={tx('Imagem do banner')}
               hint={tx('Envie a imagem do banner do seu computador ou celular. O recorte segue o formato da Home (16:7).')}
             />
             {bannerForm.imageUrl ? (

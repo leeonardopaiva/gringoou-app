@@ -2027,13 +2027,13 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
                           placeholder={tx('Instagram')}
                         />
                       </div>
-                      <CloudinaryImageField
+                      <CloudinaryImageField role="cover"
                         value={businessForm.imageUrl}
                         onChange={(value) =>
                           setBusinessForm((current) => ({ ...current, imageUrl: value }))
                         }
                         folder="businesses" cropAspect={2}
-                        placeholder={tx('Link da imagem')}
+                        placeholder={tx('Imagem')}
                         hint={tx('Envie uma imagem do seu computador ou celular.')}
                       />
                       <ImageGalleryField cropAspect={1}
@@ -2241,13 +2241,13 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
                         }
                         placeholder={tx('Link externo')}
                       />
-                      <CloudinaryImageField
+                      <CloudinaryImageField role="cover"
                         value={eventForm.imageUrl}
                         onChange={(value) =>
                           setEventForm((current) => ({ ...current, imageUrl: value }))
                         }
                         folder="events" cropAspect={2}
-                        placeholder={tx('Link da imagem')}
+                        placeholder={tx('Imagem')}
                         hint={tx('Envie uma imagem do seu computador ou celular.')}
                       />
                       <ImageGalleryField
@@ -2517,13 +2517,13 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
                         placeholder={tx('Telefone')}
                       />
                     </div>
-                    <CloudinaryImageField
+                    <CloudinaryImageField role="avatar"
                       value={userForm.image}
                       onChange={(value) =>
                         setUserForm((current) => ({ ...current, image: value }))
                       }
                       folder="profiles" cropAspect={1}
-                      placeholder={tx('Link da foto do usuário')}
+                      placeholder={tx('Foto do usuário')}
                       hint={tx('Envie uma foto do seu computador ou celular.')}
                     />
                     <div className="grid grid-cols-2 gap-3">
