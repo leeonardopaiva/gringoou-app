@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronRight, XCircle } from 'lucide-react';
-import { Button, Modal } from '@/components/ui';
+import { Button, Modal, Textarea } from '@/components/ui';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
@@ -10,7 +10,7 @@ import { PurgeLeftovers, hasLeftovers } from '@/components/admin/PurgeLeftovers'
 import { AckCheckbox } from '@/components/admin/AckCheckbox';
 import { PaymentsPanel, type PurgePreview } from '@/components/admin/UserPurgeSummary';
 
-export type BulkEntity = 'event' | 'news' | 'banner' | 'suggestion' | 'business';
+export type BulkEntity = 'event' | 'news' | 'banner' | 'suggestion' | 'business' | 'post' | 'comment';
 
 type Item = {
   id: string;
@@ -31,6 +31,8 @@ const ENTITY_TEXT: Record<BulkEntity, { title: string; plural: string; root: str
   banner: { title: 'Excluir banners', plural: 'banners', root: ['banner'] },
   suggestion: { title: 'Excluir sugestões', plural: 'sugestões', root: ['suggestion'] },
   business: { title: 'Excluir negócios', plural: 'negócios', root: ['business'] },
+  post: { title: 'Excluir posts', plural: 'posts', root: ['communityPost'] },
+  comment: { title: 'Excluir comentários', plural: 'comentários', root: [] },
 };
 
 const LABELS: Record<string, string> = {
@@ -60,6 +62,7 @@ export default function BulkDeleteModal({ entity, ids, onClose, onDone }: Props)
   const [acknowledged, setAcknowledged] = useState(false);
   const [paymentsConfirmed, setPaymentsConfirmed] = useState(false);
   const [confirmation, setConfirmation] = useState('');
+  const [reason, setReason] = useState('');
   const [results, setResults] = useState<Result[] | null>(null);
 
   useEffect(() => {
@@ -95,7 +98,7 @@ export default function BulkDeleteModal({ entity, ids, onClose, onDone }: Props)
       const expected = entity === 'business' ? Object.fromEntries(items.map((item) => [item.id, item.manifest ?? {}])) : undefined;
       const response = await fetch('/api/admin/bulk-delete', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entity, ids: items.map((item) => item.id), dryRun: false, confirmation, confirmTestPayments: paymentsConfirmed, expected }),
+        body: JSON.stringify({ entity, ids: items.map((item) => item.id), dryRun: false, confirmation, confirmTestPayments: paymentsConfirmed, expected, ...(reason.trim() ? { reason: reason.trim() } : {}) }),
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(sanitizeUserMessage(payload?.error, 'Não foi possível excluir.'));
@@ -172,6 +175,7 @@ export default function BulkDeleteModal({ entity, ids, onClose, onDone }: Props)
 
           <AckCheckbox checked={acknowledged} onChange={setAcknowledged} title={tx('Estou ciente de que a exclusão é permanente')} description={tx('Revisei a lista acima.')} />
           <label className="block"><span className="text-sm font-bold text-slate-700">{tx('Digite')} <code className="rounded bg-slate-100 px-1.5 py-0.5">{CONFIRM}</code> {tx('para confirmar')}</span><input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" className="mt-2 h-11 w-full rounded-xl border border-slate-300 bg-surface px-3 text-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100" /></label>
+          <label className="block"><span className="text-sm font-bold text-slate-700">{tx('Motivo (opcional, fica no registro da equipe)')}</span><Textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={300} rows={2} className="mt-2 min-h-0" /></label>
 
           <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end"><Button variant="secondary" onClick={onClose} disabled={deleting}>{tx('Cancelar')}</Button><Button className="!bg-red-600 hover:!bg-red-700" onClick={() => void submit()} disabled={!canDelete} loading={deleting}>{tx('Excluir')} {items.length}</Button></div>
         </div>

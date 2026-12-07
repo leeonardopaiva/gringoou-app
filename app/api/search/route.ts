@@ -182,6 +182,8 @@ export async function GET(request: Request) {
   }
   const peopleWhere: Prisma.UserWhereInput = {
     onboardingCompleted: true,
+    // Conta suspensa pela moderação não aparece na busca.
+    suspendedAt: null,
     username: { not: null },
     NOT: session?.user?.id ? { id: session.user.id } : undefined,
     ...(query ? isEmailQuery
@@ -255,7 +257,7 @@ export async function GET(request: Request) {
       prisma.event.count({ where: eventWhere }),
     ]) : emptyPage<never>(),
     wantsCategory(category, 'posts') ? Promise.all([
-      prisma.communityPost.findMany({ where: postWhere, orderBy: [{ createdAt: 'desc' }], skip, take: limit, select: { id: true, content: true, imageUrl: true, createdAt: true, locationLabel: true, author: { select: { id: true, name: true, username: true, image: true } }, businessAuthor: { select: { id: true, name: true, slug: true, imageUrl: true } }, _count: { select: { comments: true, reactions: true } } } }),
+      prisma.communityPost.findMany({ where: postWhere, orderBy: [{ createdAt: 'desc' }], skip, take: limit, select: { id: true, content: true, imageUrl: true, createdAt: true, locationLabel: true, author: { select: { id: true, name: true, username: true, image: true } }, businessAuthor: { select: { id: true, name: true, slug: true, imageUrl: true } }, _count: { select: { comments: { where: { isHidden: false } }, reactions: true } } } }),
       prisma.communityPost.count({ where: postWhere }),
     ]) : emptyPage<never>(),
     wantsCategory(category, 'people') ? Promise.all([

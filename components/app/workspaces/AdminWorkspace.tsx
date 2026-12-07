@@ -54,11 +54,11 @@ const AdminWorkspaceContent: React.FC<AdminWorkspaceProps> = ({ currentUser, pat
 
   const segment = pathname.split('/')[2] || '';
   if (segment === 'news') {
-    return <AdminShell user={currentUser}><NewsEditorialSection /></AdminShell>;
+    return <AdminShell user={currentUser}><NewsEditorialSection canDelete={!isModerator} /></AdminShell>;
   }
 
   if (segment === 'content') {
-    return <AdminShell user={currentUser}><ContentModerationSection /></AdminShell>;
+    return <AdminShell user={currentUser}><ContentModerationSection canDelete={!isModerator} /></AdminShell>;
   }
 
   if (isModerator) {
@@ -101,6 +101,6 @@ const AdminWorkspaceContent: React.FC<AdminWorkspaceProps> = ({ currentUser, pat
 
 // Administradores passam pela segunda etapa por SMS (quando ligada no servidor) antes de ver o painel.
 const AdminWorkspace: React.FC<AdminWorkspaceProps> = (props) =>
-  props.currentUser.role === UserRole.ADMIN ? <AdminMfaGate><AdminWorkspaceContent {...props} /></AdminMfaGate> : <AdminWorkspaceContent {...props} />;
+  props.currentUser.role === UserRole.ADMIN || props.currentUser.role === UserRole.MODERATOR ? <AdminMfaGate><AdminWorkspaceContent {...props} /></AdminMfaGate> : <AdminWorkspaceContent {...props} />;
 
 export default AdminWorkspace;

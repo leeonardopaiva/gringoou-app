@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ExternalLink, Newspaper, Pencil, Plus, RefreshCcw, Trash2 } from 'lucide-react';
 import CloudinaryImageField from '@/components/forms/CloudinaryImageField';
 import { useToast } from '@/components/feedback/ToastProvider';
-import { Badge, Button, Modal, Skeleton } from '@/components/ui';
+import { Badge, Button, Modal, Skeleton, Textarea } from '@/components/ui';
 import { NEWS_CATEGORIES, getNewsCategoryLabel } from '@/lib/news';
 import type { NewsAdminArticleContract } from '@/lib/content-contracts';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
@@ -12,6 +12,7 @@ import { useLanguage } from '@/components/i18n/LanguageProvider';
 import BulkDeleteModal from '@/components/admin/BulkDeleteModal';
 import BulkSelectBar from '@/components/admin/BulkSelectBar';
 import { TableCheckbox } from '@/components/admin/AckCheckbox';
+import { BULK_DELETE_MAX } from '@/lib/admin-bulk-limits';
 
 type Filters = { status: string; authorId: string; category: string; from: string; to: string; q: string };
 type FormState = {
@@ -44,7 +45,7 @@ const formatDate = (iso: string) =>
   new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 
 /** Gestão editorial de Notícias (MODERATOR/ADMIN; autorização validada nas APIs /api/admin/news). */
-export default function NewsEditorialSection() {
+export default function NewsEditorialSection({ canDelete = true }: { canDelete?: boolean } = {}) {
   const { tx } = useLanguage();
   const { showToast } = useToast();
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -62,6 +63,10 @@ export default function NewsEditorialSection() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkIds, setBulkIds] = useState<string[] | null>(null);
+  const [unpublishing, setUnpublishing] = useState(false);
+  const [unpublishReason, setUnpublishReason] = useState('');
+  const [unpublishBusy, setUnpublishBusy] = useState(false);
+  const [unpublishFailures, setUnpublishFailures] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -142,6 +147,28 @@ export default function NewsEditorialSection() {
       showToast(getUserErrorMessage(error, 'Não foi possível salvar a notícia.'), 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  /** Despublicar em lote (reversível; admin e moderador). Falhas ficam selecionadas e explicadas. */
+  const confirmBulkUnpublish = async () => {
+    setUnpublishBusy(true);
+    try {
+      const response = await fetch('/api/admin/news/bulk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'unpublish', ids: selectedIds, reason: unpublishReason }) });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(sanitizeUserMessage(payload?.error, 'Não foi possível despublicar as notícias.'));
+      const results: Array<{ id: string; ok: boolean; error?: string }> = payload.results ?? [];
+      const failed = results.filter((item) => !item.ok);
+      setSelectedIds(failed.map((item) => item.id));
+      setUnpublishFailures(failed.map((item) => item.error ?? 'Falha ao processar.'));
+      setUnpublishing(false);
+      setUnpublishReason('');
+      showToast(`${results.length - failed.length} ${tx('notícia(s) despublicada(s)')}${failed.length ? `, ${failed.length} ${tx('com erro')}` : ''}.`, failed.length ? 'info' : 'success');
+      await load();
+    } catch (error) {
+      showToast(getUserErrorMessage(error, 'Não foi possível despublicar as notícias.'), 'error');
+    } finally {
+      setUnpublishBusy(false);
     }
   };
 
@@ -254,7 +281,17 @@ export default function NewsEditorialSection() {
           <div className="mt-5 rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">{tx('Nenhuma notícia encontrada.')}</div>
         ) : (
           <div className="mt-5 divide-y divide-slate-100">
-            <div className="pb-3"><BulkSelectBar visibleIds={items.map((item) => item.id)} selected={selectedIds} onChange={setSelectedIds} onDelete={() => setBulkIds(selectedIds)} noun={tx('notícias')} /></div>
+            <div className="pb-3"><BulkSelectBar visibleIds={items.map((item) => item.id)} selected={selectedIds} onChange={setSelectedIds} onDelete={canDelete ? () => setBulkIds(selectedIds) : undefined} noun={tx('notícias')}>
+              <Button size="xs" variant="secondary" disabled={selectedIds.length > BULK_DELETE_MAX} onClick={() => { setUnpublishReason(''); setUnpublishing(true); }}>{tx('Despublicar')} {selectedIds.length}</Button>
+            </BulkSelectBar>
+            {unpublishFailures.length ? (
+              <div role="alert" className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <p className="font-bold">{unpublishFailures.length} {tx('item(ns) não foram processados e continuam selecionados:')}</p>
+                <ul className="mt-1 list-disc pl-5">{unpublishFailures.slice(0, 5).map((message, index) => <li key={index}>{message}</li>)}</ul>
+                <button type="button" onClick={() => setUnpublishFailures([])} className="mt-2 font-bold underline underline-offset-4">{tx('Dispensar aviso')}</button>
+              </div>
+            ) : null}
+          </div>
             {items.map((article) => {
               const busy = busyId === article.id;
               return (
@@ -299,9 +336,9 @@ export default function NewsEditorialSection() {
                     <Button size="xs" variant="ghost" iconLeft={<Pencil size={14} />} disabled={busy} onClick={() => openEditor(article)}>
                       {tx('Editar')}
                     </Button>
-                    <Button size="xs" variant="ghost" iconLeft={<Trash2 size={14} />} disabled={busy} onClick={() => setDeleting(article)}>
+                    {canDelete ? (<Button size="xs" variant="ghost" iconLeft={<Trash2 size={14} />} disabled={busy} onClick={() => setDeleting(article)}>
                       {tx('Excluir')}
-                    </Button>
+                    </Button>) : null}
                   </div>
                 </article>
               );
@@ -428,6 +465,18 @@ export default function NewsEditorialSection() {
           </div>
         }
       />
+      {unpublishing ? (
+        <Modal open onClose={() => (unpublishBusy ? undefined : setUnpublishing(false))} title={`${tx('Despublicar')} ${selectedIds.length} ${tx('notícias')}?`} className="max-w-md">
+          <p className="text-sm text-slate-600">{tx('As notícias voltam para rascunho e saem do ar. É reversível: dá para publicar de novo. Nada é excluído.')}</p>
+          <label className="mt-4 block text-sm font-semibold text-slate-700">{tx('Motivo (só para a equipe)')}
+            <Textarea value={unpublishReason} onChange={(event) => setUnpublishReason(event.target.value)} maxLength={300} rows={3} />
+          </label>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setUnpublishing(false)} disabled={unpublishBusy}>{tx('Cancelar')}</Button>
+            <Button size="sm" loading={unpublishBusy} onClick={() => void confirmBulkUnpublish()}>{tx('Confirmar')}</Button>
+          </div>
+        </Modal>
+      ) : null}
       {bulkIds ? (
         <BulkDeleteModal
           entity="news"

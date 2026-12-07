@@ -1,3 +1,4 @@
+import { logAdminAction } from '@/lib/admin-audit';
 import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -173,6 +174,15 @@ export async function PUT(request: Request, context: RouteContext) {
       },
     });
 
+    if (targetUser.role !== user.role) {
+      logAdminAction({
+        actor: { id: session.user.id, role: session.user.role },
+        action: 'user.role_change',
+        targetType: 'user',
+        targetIds: [userId],
+        meta: { from: targetUser.role, to: user.role },
+      });
+    }
     return NextResponse.json({ user });
   } catch (error) {
     if (
@@ -253,6 +263,13 @@ export async function DELETE(request: Request, context: RouteContext) {
       stripeClosed: deletion.stripe.closed,
       imagesDeleted: deletion.images.deleted,
       imagesLeft: deletion.images.leftover.length,
+    });
+    logAdminAction({
+      actor: { id: session.user.id, role: session.user.role },
+      action: 'user.purge',
+      targetType: 'user',
+      targetIds: [userId],
+      meta: { transferred: Boolean(parsed.data.transferToUserId) },
     });
     return NextResponse.json({ success: true, deletion });
   } catch (error) {

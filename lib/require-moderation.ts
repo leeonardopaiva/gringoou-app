@@ -9,7 +9,7 @@ export async function requireModerationSession() {
   if (!session?.user?.id) return { session: null, response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
   const role = await getStoredUserRole(session.user.id);
   if (role !== UserRole.ADMIN && role !== UserRole.MODERATOR) return { session: null, response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
-  // Administradores precisam da segunda etapa por SMS (quando ligada); moderadores não.
-  if (role === UserRole.ADMIN && !(await hasAdminMfa(session.user.id))) return { session: null, response: NextResponse.json({ error: 'Confirme sua identidade por SMS para usar o painel.', code: 'ADMIN_MFA_REQUIRED' }, { status: 403 }) };
+  // Administradores e moderadores precisam da segunda etapa por SMS (quando ligada).
+  if (!(await hasAdminMfa(session.user.id))) return { session: null, response: NextResponse.json({ error: 'Confirme sua identidade por SMS para usar o painel.', code: 'ADMIN_MFA_REQUIRED' }, { status: 403 }) };
   return { session: { ...session, user: { ...session.user, role } }, response: null };
 }

@@ -1,10 +1,16 @@
 export const PASSWORD_MIN_LENGTH = 8;
+/** Teto contra senhas gigantes, que só gastariam processamento no cálculo do hash. */
+export const PASSWORD_MAX_LENGTH = 128;
 
 export const getPasswordValidationIssues = (password: string) => {
   const issues: string[] = [];
 
   if (password.length < PASSWORD_MIN_LENGTH) {
     issues.push(`Use no mínimo ${PASSWORD_MIN_LENGTH} caracteres.`);
+  }
+
+  if (password.length > PASSWORD_MAX_LENGTH) {
+    issues.push(`Use no máximo ${PASSWORD_MAX_LENGTH} caracteres.`);
   }
 
   if (!/[a-z]/.test(password)) {

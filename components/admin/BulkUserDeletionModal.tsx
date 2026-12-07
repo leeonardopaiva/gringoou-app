@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowRightLeft, CheckCircle2, ShieldAlert, XCircle } from 'lucide-react';
-import { Button, Modal, Select } from '@/components/ui';
+import { Button, Modal, Select, Textarea } from '@/components/ui';
 import { AckCheckbox } from '@/components/admin/AckCheckbox';
 import { UserPurgeSummary, type PurgePreview } from '@/components/admin/UserPurgeSummary';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
@@ -27,6 +27,7 @@ export default function BulkUserDeletionModal({ userIds, onClose, onDone }: { us
   const [paymentsConfirmed, setPaymentsConfirmed] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [confirmation, setConfirmation] = useState('');
+  const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -92,6 +93,7 @@ export default function BulkUserDeletionModal({ userIds, onClose, onDone }: { us
           deleteBusinessIds: hasTransfer ? [] : deleteBusinessIds,
           deleteOwnedContent: acknowledged,
           confirmTestPayments: paymentsConfirmed,
+          ...(reason.trim() ? { reason: reason.trim() } : {}),
           // O que a prévia mostrou: a exclusão recusa apagar qualquer coisa fora desta lista.
           expected: preview.manifest,
         });
@@ -207,6 +209,11 @@ export default function BulkUserDeletionModal({ userIds, onClose, onDone }: { us
               <label className="block">
                 <span className="text-sm font-bold text-slate-700">{tx('Digite')} <code className="rounded bg-slate-100 px-1.5 py-0.5">{phrase}</code> {tx('para confirmar')}</span>
                 <input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" className="mt-2 h-11 w-full rounded-2xl border border-slate-200 bg-surface px-4 text-sm focus:border-red-400 focus:outline-none" />
+              </label>
+
+              <label className="block">
+                <span className="text-sm font-bold text-slate-700">{tx('Motivo (opcional, fica no registro da equipe)')}</span>
+                <Textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={300} rows={2} className="mt-2 min-h-0" />
               </label>
             </>
           ) : null}

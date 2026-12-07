@@ -22,6 +22,8 @@ import { STATIC_HOUSING, STATIC_JOBS } from '../lib/static-catalog';
 import { BannerAd, Business, EventItem, User } from '../types';
 import type { HomeInitialData } from '../lib/content-contracts';
 import { ViewableAdSlot } from '../components/ads/ViewableAdSlot';
+import { BannerImage } from '../components/ads/BannerImage';
+import { BANNER_MIN_WIDTH_PX } from '@/lib/banner-format';
 import { ContentColumn } from '../components/ui/ContentColumn';
 import { ServiceCard } from '../components/ui/ServiceCard';
 import { useActiveRegion } from '../components/RegionContext';
@@ -207,11 +209,11 @@ const Home: React.FC<{ user: User; initialData?: HomeInitialData }> = ({ user, i
                   placement="HOME"
                   className="w-full flex-none"
                 >
-                  <div className="relative overflow-hidden rounded-2xl bg-surface shadow-sm">
+                  <div className="relative overflow-hidden rounded-2xl bg-surface shadow-sm" style={{ minWidth: BANNER_MIN_WIDTH_PX }}>
                     {banner.type === 'REGISTRATION' ? (
                       <>
-                        <img src={banner.imageUrl} alt={banner.name} className="aspect-[16/7] w-full object-cover" />
-                        <div className="flex items-center justify-between gap-3 px-4 py-3">
+                        <BannerImage src={banner.imageUrl} alt={banner.name} placement="HOME" />
+                        <div className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2">
                           <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t('home.advertising')}</span>
                           <Button
                             size="sm"
@@ -224,10 +226,12 @@ const Home: React.FC<{ user: User; initialData?: HomeInitialData }> = ({ user, i
                         </div>
                       </>
                     ) : (
-                      <button type="button" onClick={() => handleBannerLinkClick(banner)} className="group relative block w-full text-left">
-                        <img src={banner.imageUrl} alt={banner.name} className="aspect-[16/7] w-full object-cover transition duration-300 group-hover:scale-[1.01]" />
-                        <span className="absolute bottom-3 left-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">{t('home.advertising')}</span>
-                        <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-surface/90 text-foreground shadow-sm"><ExternalLink size={15} /></span>
+                      <button type="button" onClick={() => handleBannerLinkClick(banner)} className="block w-full text-left">
+                        <BannerImage src={banner.imageUrl} alt={banner.name} placement="HOME" />
+                        <span className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t('home.advertising')}</span>
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-foreground"><ExternalLink size={15} /></span>
+                        </span>
                       </button>
                     )}
                   </div>

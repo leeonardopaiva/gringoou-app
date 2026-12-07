@@ -30,7 +30,6 @@ const authorWhere = (query: ContentQuery): Prisma.UserWhereInput | undefined => 
   return { OR: [
     { name: { contains: term, mode: 'insensitive' } },
     { username: { contains: term, mode: 'insensitive' } },
-    { email: { contains: term, mode: 'insensitive' } },
   ] };
 };
 
@@ -112,8 +111,17 @@ export async function applyContentAction(kind: ContentKind, id: string, action: 
       return { found: true as const, images };
     }
     if (action !== 'remove' && action !== 'restore') return { found: false as const };
-    const done = await prisma.communityPost.updateMany({ where: { id }, data: { status: action === 'remove' ? CommunityPostStatus.REMOVED : CommunityPostStatus.PUBLISHED } });
-    return { found: done.count > 0 };
+    if (action === 'remove') {
+      const done = await prisma.communityPost.updateMany({ where: { id }, data: { status: CommunityPostStatus.REMOVED } });
+      return { found: done.count > 0, status: CommunityPostStatus.REMOVED };
+    }
+    // Restaurar não pula a revisão: o status anterior não é guardado, então post com link externo (que só
+    // é publicado depois de aprovado) volta para a revisão; os demais voltam publicados.
+    const post = await prisma.communityPost.findUnique({ where: { id }, select: { externalUrl: true } });
+    if (!post) return { found: false as const };
+    const status = post.externalUrl ? CommunityPostStatus.PENDING_REVIEW : CommunityPostStatus.PUBLISHED;
+    await prisma.communityPost.update({ where: { id }, data: { status } });
+    return { found: true as const, status };
   }
   if (action === 'delete') {
     const done = await prisma.postComment.deleteMany({ where: { id } });

@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 
   const [people, businesses, items] = await Promise.all([
     prisma.user.findMany({
-      where: { onboardingCompleted: true, username: { not: null }, ...region, ...(query ? { OR: [{ name: contains(query) }, { username: contains(query) }] } : {}) },
+      where: { onboardingCompleted: true, suspendedAt: null, username: { not: null }, ...region, ...(query ? { OR: [{ name: contains(query) }, { username: contains(query) }] } : {}) },
       take: LIMIT, orderBy: { name: 'asc' }, select: { name: true, username: true, image: true },
     }),
     prisma.business.findMany({

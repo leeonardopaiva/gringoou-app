@@ -27,6 +27,7 @@ export async function GET(_request: Request, context: RouteContext) {
   const user = await prisma.user.findFirst({
     where: {
       username: normalizedUsername,
+      suspendedAt: null,
     },
     select: {
       id: true,
@@ -83,7 +84,7 @@ export async function GET(_request: Request, context: RouteContext) {
             _count: {
               select: {
                 reactions: true,
-                comments: true,
+                comments: { where: { isHidden: false } },
               },
             },
           },

@@ -15,11 +15,12 @@ const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('check'), code: z.string().trim().regex(/^\d{6}$/) }),
 ]);
 
-/** Só administradores: esta rota não passa por requireAdminSession justamente para poder concluir a segunda etapa. */
+/** Administradores e moderadores: esta rota não passa por requireAdminSession justamente para poder concluir a segunda etapa. */
 const getAdmin = async () => {
   const session = await getServerAuthSession();
   if (!session?.user?.id) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) } as const;
-  if ((await getStoredUserRole(session.user.id)) !== 'ADMIN') return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) } as const;
+  const role = await getStoredUserRole(session.user.id);
+  if (role !== 'ADMIN' && role !== 'MODERATOR') return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) } as const;
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { id: true, phone: true, phoneVerifiedAt: true } });
   return { userId: session.user.id, phone: user?.phoneVerifiedAt && user.phone ? user.phone : null } as const;
 };

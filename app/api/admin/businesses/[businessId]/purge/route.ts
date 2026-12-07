@@ -1,3 +1,4 @@
+import { logAdminAction } from '@/lib/admin-audit';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { purgeErrorResponse } from '@/lib/admin-purge-request';
@@ -54,6 +55,7 @@ export async function DELETE(request: Request, context: RouteContext) {
       imagesDeleted: deletion.images.deleted,
       imagesLeft: deletion.images.leftover.length,
     });
+    logAdminAction({ actor: { id: session.user.id, role: session.user.role }, action: 'business.purge', targetType: 'business', targetIds: [businessId] });
     return NextResponse.json({ success: true, deletion });
   } catch (error) {
     const mapped = purgeErrorResponse(error, BUSINESS_PURGE_ERRORS);

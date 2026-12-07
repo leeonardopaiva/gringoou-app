@@ -6,13 +6,13 @@ import { createPasswordResetToken, hashPasswordResetToken, PASSWORD_RESET_MAX_AG
 import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 
-const schema = z.object({ email: z.string().trim().email() });
+const schema = z.object({ email: z.string().trim().max(254).email() });
 const genericMessage = 'Se existir uma conta com senha para este e-mail, enviaremos as instruções de recuperação.';
 
 export async function POST(request: Request) {
   const rateLimit = await consumeRateLimit({ scope: 'auth:password-reset-request', key: getRateLimitKey(request), max: 5, windowMs: 15 * 60 * 1000 });
   if (!rateLimit.allowed) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429, headers: buildRateLimitHeaders(rateLimit) });
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Informe um e-mail válido.' }, { status: 400 });
   const email = normalizeAuthEmail(parsed.data.email);
   const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, passwordHash: true } });

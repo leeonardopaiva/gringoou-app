@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { BULK_DELETE_MAX, BULK_ENTITIES, executeBulkDelete, previewBulkDelete } from '@/lib/admin-bulk-delete';
 import { requireAdminSession } from '@/lib/require-admin';
-import { requireModerationSession } from '@/lib/require-moderation';
+import { logAdminAction } from '@/lib/admin-audit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -16,6 +16,8 @@ const bodySchema = z.object({
   dryRun: z.boolean().default(true),
   confirmation: z.string().optional(),
   confirmTestPayments: z.boolean().default(false),
+  /** Motivo digitado por quem exclui; vai para o registro de auditoria (sem dados pessoais). */
+  reason: z.string().trim().max(300).optional(),
   /** Negócios: o que a prévia listou, por id. */
   expected: z.record(z.string(), z.record(z.string(), z.array(z.string().cuid()).max(5000))).optional(),
 });
@@ -31,8 +33,8 @@ export async function POST(request: Request) {
   const { entity, dryRun } = parsed.data;
   const ids = Array.from(new Set(parsed.data.ids));
 
-  // Notícias também podem ser moderadas por moderadores; o resto é só do admin.
-  const { session, response } = entity === 'news' ? await requireModerationSession() : await requireAdminSession();
+  // Exclusão definitiva é só do administrador (moderadores usam as ações reversíveis da moderação).
+  const { session, response } = await requireAdminSession();
   if (response) return response;
 
   if (dryRun) {
@@ -50,12 +52,13 @@ export async function POST(request: Request) {
     expected: parsed.data.expected,
   });
   // Sem dados pessoais: só identificadores e contagens.
-  console.info('Admin bulk delete completed', {
-    actorUserId: session.user.id,
-    entity,
-    requested: ids.length,
-    deleted: results.filter((item) => item.ok).length,
-    failed: results.filter((item) => !item.ok).length,
+  logAdminAction({
+    actor: { id: session.user.id, role: session.user.role },
+    action: 'bulk.delete',
+    targetType: entity,
+    targetIds: results.filter((item) => item.ok).map((item) => item.id),
+    reason: parsed.data.reason,
+    meta: { requested: ids.length, deleted: results.filter((item) => item.ok).length, failed: results.filter((item) => !item.ok).length },
   });
   return NextResponse.json({ results });
 }

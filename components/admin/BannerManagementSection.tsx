@@ -15,6 +15,8 @@ import {
 } from '@/lib/forms/validation';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 import BulkDeleteModal from '@/components/admin/BulkDeleteModal';
+import { BannerImage } from '@/components/ads/BannerImage';
+import { BANNER_ASPECT } from '@/lib/banner-format';
 import BulkSelectBar from '@/components/admin/BulkSelectBar';
 import { TableCheckbox } from '@/components/admin/AckCheckbox';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
@@ -287,10 +289,16 @@ const BannerManagementSection: React.FC<BannerManagementSectionProps> = ({ banne
               onChange={(value) => setBannerForm((current) => ({ ...current, imageUrl: value }))}
               onClearError={() => clearFieldError('imageUrl')}
               error={fieldErrors.imageUrl}
-              folder="banners" cropAspect={4 / 3}
+              folder="banners" cropAspect={BANNER_ASPECT.HOME}
               placeholder={tx('Link da imagem do banner')}
-              hint={tx('Envie a imagem do banner do seu computador ou celular.')}
+              hint={tx('Envie a imagem do banner do seu computador ou celular. O recorte segue o formato da Home (16:7).')}
             />
+            {bannerForm.imageUrl ? (
+              <div className="max-w-md space-y-1">
+                <span className="text-xs font-bold text-slate-600">{tx('Prévia na Home')}</span>
+                <div className="overflow-hidden rounded-2xl border border-slate-200"><BannerImage src={bannerForm.imageUrl} alt={tx('Prévia do banner')} placement="HOME" /></div>
+              </div>
+            ) : null}
 
             {bannerForm.type === 'LINK' ? (
               <label className="block max-w-xl space-y-2">
@@ -361,7 +369,7 @@ const BannerManagementSection: React.FC<BannerManagementSectionProps> = ({ banne
             <article key={banner.id} className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm shadow-slate-200/40">
               <div className="mb-3"><TableCheckbox checked={selectedIds.includes(banner.id)} label={`${tx('Selecionar')} ${banner.name}`} onChange={(checked) => setSelectedIds((current) => (checked ? [...current, banner.id] : current.filter((id) => id !== banner.id)))} /></div>
               <div className="grid gap-4 sm:grid-cols-[128px_minmax(0,1fr)]">
-                <img src={banner.imageUrl} alt={banner.name} className="aspect-[4/3] w-full rounded-2xl object-cover" />
+                <div className="self-start overflow-hidden rounded-2xl"><BannerImage src={banner.imageUrl} alt={banner.name} placement={banner.placement === 'FEED' ? 'FEED' : 'HOME'} /></div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">

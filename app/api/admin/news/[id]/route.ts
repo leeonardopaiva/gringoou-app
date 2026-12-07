@@ -20,8 +20,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 }
 
 export async function DELETE(_request: Request, { params }: RouteContext) {
-  const { response } = await requireModerationSession();
-  if (response) return response;
+  const { session, response } = await requireModerationSession();
+  if (response || !session) return response;
+  // Exclusão definitiva é só do administrador (moderador despublica, que é reversível).
+  if (session.user.role !== 'ADMIN') return NextResponse.json({ error: 'A exclusão definitiva é só do administrador.' }, { status: 403 });
 
   const { id } = await params;
   const removed = await deleteNewsArticle(id);

@@ -11,6 +11,7 @@ import {
   isEmailAuthConfigured,
   sendMagicLinkVerification,
 } from '@/lib/email-auth';
+import { confirmEmailOwnership, hasProvenEmail } from '@/lib/email-ownership';
 import { normalizeAuthEmail, verifyPassword } from '@/lib/password-auth';
 import { prisma } from '@/lib/prisma';
 import { isOperationalFeatureEnabled } from '@/lib/operational-flags';
@@ -118,7 +119,8 @@ export const authOptions: NextAuthOptions = {
               const email = credentials?.email ? normalizeAuthEmail(credentials.email) : '';
               const password = credentials?.password || '';
 
-              if (!email || !password) {
+              // Senha acima do teto nunca é válida (senhas novas têm no máximo 128): nem calcula o hash.
+              if (!email || !password || password.length > 512) {
                 return null;
               }
 
@@ -312,10 +314,8 @@ export const authOptions: NextAuthOptions = {
               },
               update: {},
             });
-            await prisma.user.update({
-              where: { id: existingUser.id },
-              data: { emailVerified: new Date(), emailVerificationRequired: false },
-            });
+            // Confirma o e-mail; se a conta foi criada por senha sem confirmação, a senha é apagada.
+            await confirmEmailOwnership(existingUser.id);
           } else if (isInviteOnlyRegistration()) {
             // Novo cadastro via Google: exige convite válido.
             const consumed = await consumeInviteFromCookie(verifiedEmail, user.id || '');
@@ -327,13 +327,7 @@ export const authOptions: NextAuthOptions = {
       }
 
       if (account?.provider === 'email' && user.id) {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            emailVerified: new Date(),
-            emailVerificationRequired: false,
-          },
-        });
+        await confirmEmailOwnership(user.id);
 
         // Novo cadastro via magic link: consome o convite apenas se houver
         // cookie válido (usuários existentes não possuem cookie e seguem livres).
@@ -355,7 +349,11 @@ export const authOptions: NextAuthOptions = {
       if (user.id && isConfiguredAdminEmail(user.email)) {
         // Admin role sync is a convenience step; never let it break sign-in.
         try {
-          await syncAdminRole(user.id, user.email);
+          // A promoção a ADMIN por ADMIN_EMAILS só vale com o e-mail comprovado (nunca por cadastro de senha sem confirmação).
+          const googleProfile = profile as { email_verified?: boolean } | undefined;
+          if (await hasProvenEmail({ provider: account?.provider, userId: user.id, googleEmailVerified: googleProfile?.email_verified === true })) {
+            await syncAdminRole(user.id, user.email);
+          }
         } catch (error) {
           console.error('[auth] syncAdminRole failed during signIn:', error);
         }

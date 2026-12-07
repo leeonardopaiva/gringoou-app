@@ -17,7 +17,7 @@ import { PURGE_ERRORS, describePaidPayments, stripeOrNull, type PaidPaymentSumma
  * Banners com pagamento confirmado gravam o registro financeiro permanente antes de apagar.
  */
 
-export const BULK_ENTITIES = ['event', 'news', 'banner', 'suggestion', 'business'] as const;
+export const BULK_ENTITIES = ['event', 'news', 'banner', 'suggestion', 'business', 'post', 'comment'] as const;
 export type BulkEntity = (typeof BULK_ENTITIES)[number];
 export { BULK_DELETE_MAX } from '@/lib/admin-bulk-limits';
 /** Tempo máximo de uma chamada: o que não couber é devolvido como "não processado" (a rota roda no máximo 60 s). */
@@ -58,6 +58,21 @@ async function loadSimplePlan(db: Db, entity: Exclude<BulkEntity, 'business'>, i
       steps: [['newsCommentReport', { comment: { articleId: id } }], ['newsComment', { articleId: id }], ['newsArticleLike', { articleId: id }], ['newsArticle', { id }]],
       imageUrls: article.imageUrl ? [article.imageUrl] : [],
     };
+  }
+  if (entity === 'post') {
+    // Mesma exclusão do botão "Excluir de vez" da página de moderação: o post e o que depende dele (o banco já apaga em cascata).
+    const post = await db.communityPost.findUnique({ where: { id }, select: { content: true, imageUrl: true } });
+    if (!post) return null;
+    return {
+      label: clip(post.content), ...noPayments,
+      steps: [['postReport', { postId: id }], ['postReaction', { postId: id }], ['communityPostPreference', { postId: id }], ['postComment', { postId: id, parentId: { not: null } }], ['postComment', { postId: id, parentId: null }], ['communityPost', { id }]],
+      imageUrls: post.imageUrl ? [post.imageUrl] : [],
+    };
+  }
+  if (entity === 'comment') {
+    const comment = await db.postComment.findUnique({ where: { id }, select: { content: true } });
+    if (!comment) return null;
+    return { label: clip(comment.content), ...noPayments, steps: [['postComment', { parentId: id }], ['postComment', { id }]], imageUrls: [] };
   }
   if (entity === 'suggestion') {
     const suggestion = await db.suggestion.findUnique({ where: { id }, select: { message: true } });
@@ -112,7 +127,7 @@ export async function previewBulkDelete(entity: BulkEntity, ids: string[]) {
     const totals: Record<string, number> = {};
     for (const [model, where] of plan.steps) {
       const count = await delegate(prisma, model).count({ where });
-      if (count) totals[model] = count;
+      if (count) totals[model] = (totals[model] ?? 0) + count;
     }
     items.push({ id, label: plan.label, totals, imageCount: plan.imageUrls.length, paidPayments: await describePaidPayments(plan.paidPayments), openCheckouts: plan.openPayments.length });
   }
@@ -152,7 +167,7 @@ async function purgeSimple(entity: Exclude<BulkEntity, 'business'>, id: string, 
           const totals: Record<string, number> = {};
           for (const [model, where] of plan.steps) {
             const { count } = await delegate(tx, model).deleteMany({ where });
-            if (count) totals[model] = count;
+            if (count) totals[model] = (totals[model] ?? 0) + count;
           }
           return { totals, imageUrls: plan.imageUrls, label: plan.label };
         }, TRANSACTION);
@@ -189,7 +204,8 @@ export async function executeBulkDelete(options: {
 }) {
   const started = Date.now();
   const results: BulkResult[] = [];
-  const roles = options.entity === 'news' ? [UserRole.ADMIN, UserRole.MODERATOR] : [UserRole.ADMIN];
+  // Exclusão definitiva é só do administrador (moderação usa as ações reversíveis).
+  const roles = [UserRole.ADMIN];
   for (const id of options.ids) {
     if (Date.now() - started > TIME_BUDGET_MS) {
       results.push({ id, ok: false, label: null, error: 'Não processado: o tempo da operação acabou. Selecione de novo e continue.' });

@@ -48,7 +48,7 @@ describe('exclusão em lote (banco local)', () => {
     assert.equal(await prisma.event.findUnique({ where: { id: real.id } }), null);
   });
 
-  test('notícias: leva comentários, denúncias e curtidas; moderador pode, mas só em notícias', async () => {
+  test('notícias: leva comentários, denúncias e curtidas; exclusão definitiva é só do admin (moderador é recusado)', async () => {
     const admin = await makeAdmin();
     const moderator = await makeUser({ role: 'MODERATOR' });
     const reader = await makeUser();
@@ -57,7 +57,11 @@ describe('exclusão em lote (banco local)', () => {
     await prisma.newsCommentReport.create({ data: { commentId: comment.id, reporterId: admin.id } });
     await prisma.newsArticleLike.create({ data: { articleId: article.id, userId: reader.id } });
 
-    const [done] = await executeBulkDelete({ entity: 'news', ids: [article.id], actorUserId: moderator.id, confirmTestPayments: false });
+    const [refused] = await executeBulkDelete({ entity: 'news', ids: [article.id], actorUserId: moderator.id, confirmTestPayments: false });
+    assert.equal(refused.ok, false, 'moderador não exclui notícia de vez');
+    assert.equal(await prisma.newsArticle.count(), 1);
+
+    const [done] = await executeBulkDelete({ entity: 'news', ids: [article.id], actorUserId: admin.id, confirmTestPayments: false });
     assert.equal(done.ok, true);
     assert.equal(await prisma.newsArticle.count(), 0);
     assert.equal(await prisma.newsComment.count(), 0);
@@ -65,7 +69,7 @@ describe('exclusão em lote (banco local)', () => {
     assert.equal(await prisma.newsArticleLike.count(), 0);
     assert.ok(await prisma.user.findUnique({ where: { id: reader.id } }));
 
-    // Moderador não exclui eventos.
+    // Moderador também não exclui eventos.
     const owner = await makeUser();
     const event = await makeEvent(owner.id);
     const [denied] = await executeBulkDelete({ entity: 'event', ids: [event.id], actorUserId: moderator.id, confirmTestPayments: false });

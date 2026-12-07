@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { hasAdminMfa } from '@/lib/admin-mfa';
 import { prisma } from '@/lib/prisma';
 
 type RouteContext = { params: Promise<{ id: string; commentId: string }> };
 
 const isModerator = (role?: string | null) => role === 'ADMIN' || role === 'MODERATOR';
+
+/** Moderar comentário alheio exige o papel e, quando ligada, a segunda etapa por SMS (a mesma do painel). */
+const canModerate = async (session: { user: { id: string; role?: string | null } }) =>
+  isModerator(session.user.role) && (await hasAdminMfa(session.user.id));
 
 /** Quem escreveu ou a moderação pode excluir o comentário. */
 export async function DELETE(_request: Request, { params }: RouteContext) {
@@ -21,7 +26,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
   if (!comment) {
     return NextResponse.json({ error: 'Comentário não encontrado.' }, { status: 404 });
   }
-  if (comment.authorId !== session.user.id && !isModerator(session.user.role)) {
+  if (comment.authorId !== session.user.id && !(await canModerate(session as { user: { id: string; role?: string | null } }))) {
     return NextResponse.json({ error: 'Sem permissão.' }, { status: 403 });
   }
 
@@ -32,7 +37,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
 /** Moderação oculta ou reexibe o comentário. */
 export async function PATCH(request: Request, { params }: RouteContext) {
   const session = await getServerAuthSession();
-  if (!session?.user?.id || !isModerator(session.user.role)) {
+  if (!session?.user?.id || !(await canModerate(session as { user: { id: string; role?: string | null } }))) {
     return NextResponse.json({ error: 'Sem permissão.' }, { status: 403 });
   }
   const { id, commentId } = await params;

@@ -6,12 +6,12 @@ import { hashPasswordResetToken } from '@/lib/password-reset';
 import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 
-const schema = z.object({ token: z.string().min(32), password: z.string().min(8) });
+const schema = z.object({ token: z.string().min(32).max(256), password: z.string().min(8).max(128) });
 
 export async function POST(request: Request) {
   const rateLimit = await consumeRateLimit({ scope: 'auth:password-reset-confirm', key: getRateLimitKey(request), max: 8, windowMs: 15 * 60 * 1000 });
   if (!rateLimit.allowed) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429, headers: buildRateLimitHeaders(rateLimit) });
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Link ou senha inválidos.' }, { status: 400 });
   const issues = getPasswordValidationIssues(parsed.data.password);
   if (issues.length) return NextResponse.json({ error: issues[0] }, { status: 400 });

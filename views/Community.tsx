@@ -19,6 +19,8 @@ import { trackAnalyticsEvent } from '@/lib/analytics';
 import type { BannerAd, PersonaMode, Post, ProfessionalProfileIdentity, ReferralSummary, User } from '@/types';
 import type { CommunityInitialData } from '@/lib/content-contracts';
 import { ViewableAdSlot } from '@/components/ads/ViewableAdSlot';
+import { BannerImage } from '@/components/ads/BannerImage';
+import { BANNER_MIN_WIDTH_PX } from '@/lib/banner-format';
 import { ContentColumn } from '@/components/ui/ContentColumn';
 import { CompactActionCard } from '@/components/ui/CompactActionCard';
 import { FeedCard } from '@/components/ui/FeedCard';
@@ -1097,7 +1099,7 @@ const FeedBannerCard: React.FC<{
   const { tx } = useLanguage();
   return (
   <ViewableAdSlot banner={banner} placement="FEED">
-    <FeedCard.Root variant="sponsored">
+    <FeedCard.Root variant="sponsored" style={{ minWidth: BANNER_MIN_WIDTH_PX }}>
       <FeedCard.Header
         avatarUrl={banner.advertiserLogoUrl || DEFAULT_AVATAR_URL}
         avatarAlt={banner.advertiserName || banner.name}
@@ -1107,7 +1109,7 @@ const FeedBannerCard: React.FC<{
         onAvatarError={handleAvatarError}
       />
       {banner.description ? <FeedCard.Content text={banner.description} /> : null}
-      <FeedCard.Media src={banner.imageUrl} alt={banner.headline || banner.name} />
+      <BannerImage src={banner.imageUrl} alt={banner.headline || banner.name} placement="FEED" />
       <FeedCard.Headline>{banner.headline || banner.name}</FeedCard.Headline>
       <div className="px-5 pb-4 pt-3">
         {banner.type === 'REGISTRATION' ? (

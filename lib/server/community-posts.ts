@@ -88,17 +88,17 @@ export async function getCommunityPostsPage({
       author: { select: { id: true, name: true, username: true, image: true, locationLabel: true } },
       businessAuthor: { select: { id: true, name: true, slug: true, imageUrl: true, locationLabel: true } },
       comments: {
-        where: { parentId: null },
+        where: { parentId: null, isHidden: false },
         orderBy: [{ createdAt: 'desc' }],
         take: 3,
-        include: { author: { select: { id: true, name: true, username: true, image: true } }, replies: { orderBy: { createdAt: 'asc' }, take: 20, include: { author: { select: { id: true, name: true, username: true, image: true } } } } },
+        include: { author: { select: { id: true, name: true, username: true, image: true } }, replies: { where: { isHidden: false }, orderBy: { createdAt: 'asc' }, take: 20, include: { author: { select: { id: true, name: true, username: true, image: true } } } } },
       },
       reactions: {
         orderBy: [{ createdAt: 'desc' }],
         select: { authorId: true, author: { select: { id: true, name: true, username: true, image: true } } },
       },
       preferences: viewerId ? { where: { userId: viewerId }, select: { isSaved: true, isInterested: true } } : false,
-      _count: { select: { comments: true, reactions: true } },
+      _count: { select: { comments: { where: { isHidden: false } }, reactions: true } },
     },
   });
 

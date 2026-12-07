@@ -45,10 +45,9 @@ export async function POST(request: Request) {
   try {
     event = getStripe().webhooks.constructEvent(await request.text(), signature, webhookSecret);
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Assinatura Stripe inválida.' },
-      { status: 400 },
-    );
+    // Mensagem fixa: o detalhe da biblioteca fica só no log do servidor.
+    console.warn('Stripe webhook signature rejected:', error instanceof Error ? error.message : 'unknown');
+    return NextResponse.json({ error: 'Assinatura Stripe inválida.' }, { status: 400 });
   }
 
   if (event.type === 'payment_intent.succeeded') {
@@ -56,7 +55,7 @@ export async function POST(request: Request) {
       await confirmStripePayment(event.data.object);
     } catch (error) {
       console.error('Failed to confirm Stripe PaymentIntent:', error);
-      return NextResponse.json({ error: error instanceof Error ? error.message : 'Pagamento inválido.' }, { status: 409 });
+      return NextResponse.json({ error: 'Pagamento inválido.' }, { status: 409 });
     }
   }
 

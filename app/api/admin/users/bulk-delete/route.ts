@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { PurgeBlockedError } from '@/lib/ads/checkout-closing';
+import { logAdminAction } from '@/lib/admin-audit';
 import { prisma } from '@/lib/prisma';
 import { requireAdminSession } from '@/lib/require-admin';
 import { BULK_DELETE_MAX_USERS } from '@/lib/admin-purge-limits';
@@ -29,6 +30,8 @@ const bulkSchema = z.object({
   expected: purgeManifestSchema.optional(),
   /** Texto digitado pelo admin: "EXCLUIR <quantidade>". */
   confirmation: z.string().trim().optional(),
+  /** Motivo digitado por quem exclui; vai para o registro de auditoria (sem dados pessoais). */
+  reason: z.string().trim().max(300).optional(),
   /** Só analisa o impacto, sem excluir nada. */
   dryRun: z.boolean().optional(),
 });
@@ -147,6 +150,15 @@ export async function POST(request: Request) {
       results.push({ id: user.id, label: label(user), ok: false, error: ERRORS[code] ?? 'Não foi possível excluir este usuário.', references });
     }
   }
+
+  logAdminAction({
+    actor: { id: session.user.id, role: session.user.role },
+    action: 'user.bulk_purge',
+    targetType: 'user',
+    targetIds: results.filter((item) => item.ok).map((item) => item.id),
+    reason: input.reason,
+    meta: { requested: ids.length, deleted: results.filter((item) => item.ok).length, failed: results.filter((item) => !item.ok).length, remaining: remaining.length },
+  });
 
   return NextResponse.json({
     results,

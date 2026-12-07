@@ -3,9 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Ban, EyeOff, RefreshCcw, RotateCcw, Search, ShieldCheck, Trash2, UserRound, X } from 'lucide-react';
-import { Avatar, Button, Modal, Skeleton } from '@/components/ui';
+import { Avatar, Button, Modal, Skeleton, Textarea } from '@/components/ui';
+import { TableCheckbox } from '@/components/admin/AckCheckbox';
+import BulkSelectBar from '@/components/admin/BulkSelectBar';
+import BulkDeleteModal from '@/components/admin/BulkDeleteModal';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
+import { BULK_DELETE_MAX } from '@/lib/admin-bulk-limits';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 
 type Kind = 'posts' | 'comments';
@@ -31,7 +35,7 @@ type Pending =
 const field = 'h-10 rounded-xl border border-slate-200 bg-surface px-3 text-sm text-slate-700 outline-none focus:border-[#2B5DF5]';
 
 /** Posts e comentários da comunidade: filtrar, apagar (reversível), excluir de vez e bloquear o autor. Admin e moderadores. */
-export default function ContentModerationSection() {
+export default function ContentModerationSection({ canDelete = true }: { canDelete?: boolean } = {}) {
   const { tx } = useLanguage();
   const { showToast } = useToast();
   const [kind, setKind] = useState<Kind>('posts');
@@ -46,6 +50,11 @@ export default function ContentModerationSection() {
   const [reason, setReason] = useState('');
   const [removeContent, setRemoveContent] = useState(true);
   const requestId = useRef(0);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDelete, setBulkDelete] = useState(false);
+  const [bulkReversible, setBulkReversible] = useState<'off' | 'on' | null>(null);
+  const [bulkReason, setBulkReason] = useState('');
+  const [bulkFailures, setBulkFailures] = useState<Array<{ id: string; error?: string }>>([]);
 
   const buildUrl = useCallback((cursor?: string) => {
     const params = new URLSearchParams({ kind });
@@ -61,7 +70,7 @@ export default function ContentModerationSection() {
 
   const load = useCallback(async (more = false) => {
     const current = ++requestId.current;
-    if (more) setLoadingMore(true); else setLoading(true);
+    if (more) setLoadingMore(true); else { setLoading(true); setSelectedIds([]); }
     try {
       const cursor = more ? items[items.length - 1]?.id : undefined;
       const response = await fetch(buildUrl(cursor), { cache: 'no-store' });
@@ -128,11 +137,43 @@ export default function ContentModerationSection() {
     if (payload?.images?.leftover?.length) showToast('A imagem do post continua no serviço de imagens: apague por lá, se quiser.', 'info');
   };
 
+  /** Apagar/restaurar posts ou ocultar/reexibir comentários em lote (reversível; admin e moderador). */
+  const confirmBulkReversible = async () => {
+    if (!bulkReversible) return;
+    const turnOff = bulkReversible === 'off';
+    const action = kind === 'posts' ? (turnOff ? 'remove' : 'restore') : (turnOff ? 'hide' : 'unhide');
+    const ids = selectedIds;
+    setBusy('bulk');
+    try {
+      const response = await fetch('/api/admin/content/bulk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ids, action, reason: bulkReason }) });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(sanitizeUserMessage(payload?.error, 'Não foi possível concluir a ação em lote.'));
+      const results: Array<{ id: string; ok: boolean; error?: string; status?: string }> = payload.results ?? [];
+      const okIds = new Set(results.filter((item) => item.ok).map((item) => item.id));
+      const statusById = new Map(results.map((item) => [item.id, item.status]));
+      setItems((current) => current.map((item) => {
+        if (!okIds.has(item.id)) return item;
+        if (kind === 'posts') return { ...(item as PostItem), status: turnOff ? 'REMOVED' : (statusById.get(item.id) === 'PENDING_REVIEW' ? 'PENDING_REVIEW' : 'PUBLISHED') };
+        return { ...(item as CommentItem), isHidden: turnOff };
+      }));
+      const failed = results.filter((item) => !item.ok);
+      setSelectedIds(failed.map((item) => item.id));
+      setBulkFailures(failed);
+      setBulkReason('');
+      setBulkReversible(null);
+      showToast(`${okIds.size} ${tx('concluído(s)')}${failed.length ? `, ${failed.length} ${tx('com erro')}` : ''}.`, failed.length ? 'info' : 'success');
+    } catch (error) {
+      showToast(getUserErrorMessage(error, 'Não foi possível concluir a ação em lote.'), 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const confirmBlock = async () => {
     if (pending?.type !== 'block') return;
     const { author } = pending;
     const payload = await request(`${author.id}:block`, () => fetch(`/api/admin/users/${author.id}/suspension`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason, removeContent }) }),
-      'Não foi possível bloquear o usuário.',
+      'Não foi possível suspender o acesso.',
       () => {
         const blockedAt = new Date().toISOString();
         setItems((current) => current.map((item) => {
@@ -143,12 +184,12 @@ export default function ContentModerationSection() {
         }));
         setPending(null);
         setReason('');
-      }, 'Usuário bloqueado.');
+      }, 'Acesso suspenso.');
     if (payload?.removed && removeContent) showToast(`${payload.removed.posts} post(s) e ${payload.removed.comments} comentário(s) removidos.`, 'info');
   };
 
-  const unblock = (author: Author) => void request(`${author.id}:unblock`, () => fetch(`/api/admin/users/${author.id}/suspension`, { method: 'DELETE' }), 'Não foi possível desbloquear.',
-    () => setItems((current) => current.map((item) => (item.author.id === author.id ? { ...item, author: { ...item.author, suspendedAt: null } } : item))), 'Usuário desbloqueado.');
+  const unblock = (author: Author) => void request(`${author.id}:unblock`, () => fetch(`/api/admin/users/${author.id}/suspension`, { method: 'DELETE' }), 'Não foi possível reativar o acesso.',
+    () => setItems((current) => current.map((item) => (item.author.id === author.id ? { ...item, author: { ...item.author, suspendedAt: null } } : item))), 'Acesso reativado.');
 
   const statusOptions = kind === 'posts'
     ? [['', 'Todos'], ['PUBLISHED', 'Publicados'], ['PENDING_REVIEW', 'Em revisão'], ['REMOVED', 'Apagados']]
@@ -161,7 +202,7 @@ export default function ContentModerationSection() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">{tx('Posts e comentários')}</h1>
-          <p className="mt-1 text-sm text-slate-500">{tx('Filtre o que os usuários publicaram. Apagar é reversível; excluir é definitivo. Bloquear impede o usuário de entrar na plataforma.')}</p>
+          <p className="mt-1 text-sm text-slate-500">{tx('Filtre o que os usuários publicaram. Apagar é reversível; excluir é definitivo. Suspender o acesso impede a pessoa de entrar na plataforma.')}</p>
         </div>
         <button type="button" onClick={() => void load(false)} aria-label={tx('Atualizar')} title={tx('Atualizar')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-surface text-slate-500 hover:bg-slate-50"><RefreshCcw size={16} className={loading ? 'animate-spin' : ''} /></button>
       </div>
@@ -190,6 +231,23 @@ export default function ContentModerationSection() {
         <div className="rounded-2xl bg-slate-50 px-4 py-10 text-center text-sm text-slate-500">{tx('Nada encontrado com estes filtros.')}</div>
       ) : (
         <div className="space-y-3">
+          <BulkSelectBar
+            visibleIds={items.map((item) => item.id)}
+            selected={selectedIds}
+            onChange={setSelectedIds}
+            onDelete={canDelete ? () => setBulkDelete(true) : undefined}
+            noun={kind === 'posts' ? tx('posts') : tx('comentários')}
+          >
+            <Button size="xs" variant="secondary" disabled={selectedIds.length > BULK_DELETE_MAX} onClick={() => { setBulkReason(''); setBulkReversible('off'); }}>{kind === 'posts' ? tx('Apagar') : tx('Ocultar')} {selectedIds.length}</Button>
+            <Button size="xs" variant="ghost" disabled={selectedIds.length > BULK_DELETE_MAX} onClick={() => { setBulkReason(''); setBulkReversible('on'); }}>{tx('Restaurar')} {selectedIds.length}</Button>
+          </BulkSelectBar>
+          {bulkFailures.length ? (
+            <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <p className="font-bold">{bulkFailures.length} {tx('item(ns) não foram processados e continuam selecionados:')}</p>
+              <ul className="mt-1 list-disc pl-5">{bulkFailures.slice(0, 5).map((failure) => <li key={failure.id}>{failure.error ?? tx('Falha ao processar.')}</li>)}</ul>
+              <button type="button" onClick={() => setBulkFailures([])} className="mt-2 font-bold underline underline-offset-4">{tx('Dispensar aviso')}</button>
+            </div>
+          ) : null}
           {items.map((item) => {
             const post = kind === 'posts' ? item as PostItem : null;
             const comment = kind === 'comments' ? item as CommentItem : null;
@@ -200,10 +258,11 @@ export default function ContentModerationSection() {
             return (
               <article key={item.id} className={`rounded-2xl border bg-surface p-4 shadow-sm ${off ? 'border-slate-200 opacity-80' : 'border-slate-200'}`}>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                  <TableCheckbox checked={selectedIds.includes(item.id)} label={`${tx('Selecionar')} ${item.content.slice(0, 40)}`} onChange={(checked) => setSelectedIds((current) => (checked ? [...current, item.id] : current.filter((id) => id !== item.id)))} />
                   <Avatar src={item.author.image} name={personName(item.author)} size="xs" />
                   {item.author.username ? <Link href={`/${item.author.username}`} className="font-semibold text-slate-800 hover:underline">{personName(item.author)}</Link> : <span className="font-semibold text-slate-800">{personName(item.author)}</span>}
                   {item.author.role !== 'USER' ? <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#2B5DF5]">{item.author.role === 'ADMIN' ? tx('Admin') : tx('Moderador')}</span> : null}
-                  {blocked ? <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-600">{tx('Bloqueado')}</span> : null}
+                  {blocked ? <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-600">{tx('Acesso suspenso')}</span> : null}
                   <span>· {formatDate(item.createdAt)}</span>
                   {post?.asBusiness ? <span>· {tx('como')} {post.asBusiness}</span> : null}
                   {post?.group ? <span>· {tx('grupo')} {post.group}</span> : null}
@@ -224,10 +283,10 @@ export default function ContentModerationSection() {
                   <button type="button" disabled={Boolean(working)} onClick={() => toggleVisibility(item)} className={`${btn} ${off ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
                     {off ? <><RotateCcw size={14} />{tx('Restaurar')}</> : <><EyeOff size={14} />{post ? tx('Apagar') : tx('Ocultar')}</>}
                   </button>
-                  <button type="button" disabled={Boolean(working)} onClick={() => setPending({ type: 'delete', kind, item })} className={`${btn} bg-red-50 text-red-600 hover:bg-red-100`}><Trash2 size={14} />{tx('Excluir de vez')}</button>
+                  {canDelete ? <button type="button" disabled={Boolean(working)} onClick={() => setPending({ type: 'delete', kind, item })} className={`${btn} bg-red-50 text-red-600 hover:bg-red-100`}><Trash2 size={14} />{tx('Excluir de vez')}</button> : null}
                   {canBlock ? (blocked
-                    ? <button type="button" disabled={Boolean(working)} onClick={() => unblock(item.author)} className={`${btn} bg-emerald-50 text-emerald-700 hover:bg-emerald-100`}><ShieldCheck size={14} />{tx('Desbloquear autor')}</button>
-                    : <button type="button" disabled={Boolean(working)} onClick={() => { setReason(''); setRemoveContent(true); setPending({ type: 'block', author: item.author }); }} className={`${btn} bg-red-600 text-white hover:bg-red-700`}><Ban size={14} />{tx('Bloquear autor')}</button>) : null}
+                    ? <button type="button" disabled={Boolean(working)} onClick={() => unblock(item.author)} className={`${btn} bg-emerald-50 text-emerald-700 hover:bg-emerald-100`}><ShieldCheck size={14} />{tx('Reativar acesso do autor')}</button>
+                    : <button type="button" disabled={Boolean(working)} onClick={() => { setReason(''); setRemoveContent(true); setPending({ type: 'block', author: item.author }); }} className={`${btn} bg-red-600 text-white hover:bg-red-700`}><Ban size={14} />{tx('Suspender acesso do autor')}</button>) : null}
                   {filters.authorId !== item.author.id ? <button type="button" onClick={() => onlyFromAuthor(item.author)} className={`${btn} ml-auto text-slate-500 hover:bg-slate-100`}><UserRound size={14} />{tx('Ver só deste autor')}</button> : null}
                 </div>
               </article>
@@ -236,6 +295,32 @@ export default function ContentModerationSection() {
           {hasMore ? <div className="flex justify-center pt-2"><Button variant="ghost" size="sm" loading={loadingMore} onClick={() => void load(true)}>{tx('Carregar mais')}</Button></div> : null}
         </div>
       )}
+
+      {bulkReversible ? (
+        <Modal open onClose={() => busy ? undefined : setBulkReversible(null)} title={`${bulkReversible === 'off' ? (kind === 'posts' ? tx('Apagar') : tx('Ocultar')) : tx('Restaurar')} ${selectedIds.length} ${kind === 'posts' ? tx('posts') : tx('comentários')}?`} className="max-w-md">
+          <p className="text-sm text-slate-600">{tx('É reversível: dá para restaurar depois, item a item ou em lote. Nada é excluído definitivamente.')}</p>
+          <label className="mt-4 block text-sm font-semibold text-slate-700">{tx('Motivo (só para a equipe)')}
+            <Textarea value={bulkReason} onChange={(event) => setBulkReason(event.target.value)} maxLength={300} rows={3} />
+          </label>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setBulkReversible(null)} disabled={busy === 'bulk'}>{tx('Cancelar')}</Button>
+            <Button size="sm" loading={busy === 'bulk'} onClick={() => void confirmBulkReversible()}>{tx('Confirmar')}</Button>
+          </div>
+        </Modal>
+      ) : null}
+
+      {bulkDelete ? (
+        <BulkDeleteModal
+          entity={kind === 'posts' ? 'post' : 'comment'}
+          ids={selectedIds}
+          onClose={() => setBulkDelete(false)}
+          onDone={(deletedIds) => {
+            setItems((current) => current.filter((item) => !deletedIds.includes(item.id)));
+            setSelectedIds((current) => current.filter((id) => !deletedIds.includes(id)));
+            setBulkDelete(false);
+          }}
+        />
+      ) : null}
 
       {pending?.type === 'delete' ? (
         <Modal open onClose={() => busy ? undefined : setPending(null)} title={tx('Excluir definitivamente?')} className="max-w-md">
@@ -249,15 +334,15 @@ export default function ContentModerationSection() {
       ) : null}
 
       {pending?.type === 'block' ? (
-        <Modal open onClose={() => busy ? undefined : setPending(null)} title={`${tx('Bloquear')} ${personName(pending.author)}?`} className="max-w-md">
-          <p className="text-sm text-slate-600">{tx('O usuário será desconectado e não conseguirá entrar enquanto estiver bloqueado. Você pode desbloquear depois.')}</p>
+        <Modal open onClose={() => busy ? undefined : setPending(null)} title={`${tx('Suspender o acesso de')} ${personName(pending.author)}?`} className="max-w-md">
+          <p className="text-sm text-slate-600">{tx('A pessoa será desconectada e não conseguirá entrar enquanto o acesso estiver suspenso. Ela deixa de aparecer na busca e no perfil público. Negócios, eventos, anúncios e demais conteúdos não são alterados. Você pode reativar o acesso depois.')}</p>
           <label className="mt-4 block text-sm font-semibold text-slate-700">{tx('Motivo (só para a equipe)')}
             <textarea value={reason} onChange={(event) => setReason(event.target.value)} maxLength={300} rows={3} className="mt-1 w-full rounded-xl border border-slate-200 bg-surface p-3 text-sm font-normal outline-none focus:border-[#2B5DF5]" />
           </label>
           <label className="mt-3 flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" checked={removeContent} onChange={(event) => setRemoveContent(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300" />{tx('Apagar também todos os posts e ocultar todos os comentários deste usuário (reversível)')}</label>
           <div className="mt-5 flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setPending(null)} disabled={Boolean(busy)}>{tx('Cancelar')}</Button>
-            <Button variant="destructive" size="sm" loading={Boolean(busy)} onClick={() => void confirmBlock()}>{tx('Bloquear usuário')}</Button>
+            <Button variant="destructive" size="sm" loading={Boolean(busy)} onClick={() => void confirmBlock()}>{tx('Suspender acesso')}</Button>
           </div>
         </Modal>
       ) : null}

@@ -1,5 +1,6 @@
 'use client';
 
+import type React from 'react';
 import { Trash2 } from 'lucide-react';
 import { TableCheckbox } from '@/components/admin/AckCheckbox';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
@@ -9,13 +10,16 @@ import { BULK_DELETE_MAX } from '@/lib/admin-bulk-limits';
  * Barra de seleção em lote para as listas do admin: marca/desmarca todos os visíveis e abre a exclusão.
  * `visibleIds` são os itens que aparecem agora (já filtrados pela busca).
  */
-export default function BulkSelectBar({ visibleIds, selected, onChange, onDelete, noun }: {
+export default function BulkSelectBar({ visibleIds, selected, onChange, onDelete, noun, children }: {
   visibleIds: string[];
   selected: string[];
   onChange: (ids: string[]) => void;
-  onDelete: () => void;
+  /** Sem esta função não há botão de exclusão definitiva (ex.: moderador, que só usa ações reversíveis). */
+  onDelete?: () => void;
   /** Substantivo no plural, já traduzido ("eventos"). */
   noun: string;
+  /** Outras ações em lote (ex.: ações reversíveis), mostradas ao lado do contador quando há seleção. */
+  children?: React.ReactNode;
 }) {
   const { tx } = useLanguage();
   if (!visibleIds.length) return null;
@@ -37,15 +41,16 @@ export default function BulkSelectBar({ visibleIds, selected, onChange, onDelete
       {selected.length ? (
         <>
           <button type="button" onClick={() => onChange([])} className="text-xs font-bold text-slate-500 underline underline-offset-4 hover:text-slate-700">{tx('Limpar seleção')}</button>
-          <button
+          {children ? <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div> : null}
+          {onDelete ? <button
             type="button"
             disabled={overLimit}
             onClick={onDelete}
             title={overLimit ? `${tx('No máximo')} ${BULK_DELETE_MAX} ${noun} ${tx('por vez')}` : undefined}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-red-50 px-4 py-1.5 text-sm font-bold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className={`${children ? '' : 'ml-auto '}inline-flex items-center gap-1.5 rounded-full bg-red-50 px-4 py-1.5 text-sm font-bold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50`}
           >
             <Trash2 size={14} />{tx('Excluir')} {selected.length}
-          </button>
+          </button> : null}
           {overLimit ? <span className="w-full text-xs font-semibold text-red-600">{tx('No máximo')} {BULK_DELETE_MAX} {noun} {tx('por vez')}.</span> : null}
         </>
       ) : null}

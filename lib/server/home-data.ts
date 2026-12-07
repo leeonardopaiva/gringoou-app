@@ -29,7 +29,7 @@ export async function getHomeInitialData(regionKey?: string | null): Promise<Hom
           createdAt: true,
           locationLabel: true,
           author: { select: { id: true, name: true, username: true, image: true, locationLabel: true } },
-          _count: { select: { comments: true, reactions: true } },
+          _count: { select: { comments: { where: { isHidden: false } }, reactions: true } },
         },
       }),
       prisma.business.findFirst({

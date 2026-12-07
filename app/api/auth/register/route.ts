@@ -14,8 +14,8 @@ import { isOperationalFeatureEnabled } from '@/lib/operational-flags';
 import { consumeInviteInTx, isInviteOnlyRegistration } from '@/lib/invites';
 
 const registerSchema = z.object({
-  email: z.string().trim().email('Informe um email valido.'),
-  password: z.string().min(8, 'Use uma senha mais forte.'),
+  email: z.string().trim().max(254).email('Informe um email valido.'),
+  password: z.string().min(8, 'Use uma senha mais forte.').max(128, 'Use no máximo 128 caracteres.'),
   // Com a verificação por telefone ativa, o captcha foi resolvido no passo do telefone e a prova do SMS o substitui.
   captchaToken: z.string().optional(),
   captchaAnswer: z.string().trim().optional(),
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
   const parsed = registerSchema.safeParse(body);
 
   if (!parsed.success) {
