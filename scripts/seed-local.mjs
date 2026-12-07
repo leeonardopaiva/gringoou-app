@@ -1,7 +1,7 @@
 /**
  * Seed de dados FICTÍCIOS para desenvolvimento local.
  *
- * Trava de segurança: só executa se DATABASE_URL apontar para localhost/127.0.0.1.
+ * Trava de segurança: só executa se DATABASE_URL for localhost/127.0.0.1, porta local (LOCAL_DB_PORT, padrão 54329), banco gringoou ou gringoou_test, sem parâmetro "host".
  * É idempotente: se já existir usuário, não faz nada (use `npm run db:local:reset` para recriar).
  */
 import { randomBytes, scrypt as nodeScrypt } from 'node:crypto';
@@ -11,14 +11,28 @@ import { PrismaClient } from '@prisma/client';
 const scrypt = promisify(nodeScrypt);
 
 const url = process.env.DATABASE_URL ?? '';
-let host = '';
-try {
-  host = new URL(url).hostname;
-} catch {
-  /* url inválida */
-}
-if (host !== 'localhost' && host !== '127.0.0.1') {
-  console.error(`[seed] RECUSADO: DATABASE_URL aponta para "${host || 'desconhecido'}", não para localhost.`);
+// Mesma porta que scripts/local-db.mjs usa (LOCAL_DB_PORT, padrão 54329).
+const localPort = String(process.env.LOCAL_DB_PORT ?? 54329);
+
+/** Devolve o motivo da recusa, ou null se a URL é do banco local de desenvolvimento/teste. */
+const seedRefusalReason = (databaseUrl) => {
+  let parsed;
+  try {
+    parsed = new URL(databaseUrl);
+  } catch {
+    return 'DATABASE_URL ausente ou inválida';
+  }
+  if (parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') return `host "${parsed.hostname}" não é localhost`;
+  if (parsed.port !== localPort) return `porta "${parsed.port || 'padrão'}" diferente de ${localPort}`;
+  const dbName = decodeURIComponent(parsed.pathname.slice(1));
+  if (dbName !== 'gringoou' && dbName !== 'gringoou_test') return `banco "${dbName}" não é gringoou nem gringoou_test`;
+  if (parsed.searchParams.has('host')) return 'a URL tem o parâmetro "host", que pode redirecionar a conexão';
+  return null;
+};
+
+const refusal = seedRefusalReason(url);
+if (refusal) {
+  console.error(`[seed] RECUSADO: ${refusal}.`);
   console.error('[seed] Este seed só roda em banco local. Use "npm run db:local".');
   process.exit(1);
 }

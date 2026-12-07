@@ -6,6 +6,7 @@ import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { getVisibilityFilter } from '@/lib/visibility';
 import { getMockPublicProfile, USE_MOCKS } from '@/lib/server/mocks';
+import { restoreCityAccents } from '@/lib/server/cities';
 
 type RouteContext = {
   params: Promise<{
@@ -263,7 +264,7 @@ export async function GET(_request: Request, context: RouteContext) {
       interests: user.interests,
       galleryUrls: user.galleryUrls,
       locationLabel: user.locationLabel,
-      birthCity: user.birthCity,
+      birthCity: restoreCityAccents(user.birthCity) ?? null,
       joinedAt: user.createdAt,
       publicPath: `/${user.username}`,
       acceptsMessages: user.messagePolicy !== 'NOBODY',

@@ -2,6 +2,7 @@ import 'server-only';
 
 import { prisma } from '@/lib/prisma';
 import type { ProfileInitialData } from '@/lib/content-contracts';
+import { restoreCityAccents } from '@/lib/server/cities';
 
 export async function getProfileData(userId: string): Promise<ProfileInitialData | null> {
   const user = await prisma.user.findUnique({
@@ -28,7 +29,7 @@ export async function getProfileData(userId: string): Promise<ProfileInitialData
   ]);
 
   return {
-    user: { ...user, updatedAt: user.updatedAt.toISOString() },
+    user: { ...user, birthCity: restoreCityAccents(user.birthCity) ?? null, updatedAt: user.updatedAt.toISOString() },
     professionalProfile: {
       businessCount: businesses.length,
       eventCount: events.length,

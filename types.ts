@@ -266,6 +266,8 @@ export interface Business {
   canRate?: boolean;
   canEdit?: boolean;
   isPendingReview?: boolean;
+  /** Propriedade verificada pela equipe (ownershipVerifiedAt preenchido). */
+  isVerified?: boolean;
   publicPath?: string;
 }
 
