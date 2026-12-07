@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
-const navigation = ['Para Você', 'Para Empresas', 'A Comunidade', 'Fale Conosco'];
+const navigation = ['Para você', 'A comunidade', 'Para empresas', 'Fale conosco'];
 
 export function LandingHeader() {
   const { tx } = useLanguage();
@@ -25,7 +25,7 @@ export function LandingHeader() {
         {navigation.map((item, index) => (
           <a
             key={item}
-            href={item === 'Fale Conosco' ? 'mailto:contato@gringoou.com' : '#comunidade'}
+            href={item === 'Fale conosco' ? 'mailto:contato@gringoou.com' : '#comunidade'}
             className={`px-4 text-sm text-[#0f2b63] transition-opacity hover:opacity-65 xl:px-6 ${index === 0 ? 'font-extrabold' : 'font-normal'} ${index > 0 ? 'border-l border-[#dde3ef]' : ''}`}
           >
             {tx(item)}

@@ -21,6 +21,7 @@ import {
   Plus,
   Search as SearchIcon,
   ShieldCheck,
+  UserRoundCog,
   ShoppingBag,
   Store,
   User as UserIcon,
@@ -34,7 +35,7 @@ import { Button } from './ui/Button';
 import { Avatar } from './ui/Avatar';
 import { trackAnalyticsEvent } from '../lib/analytics';
 import { GringoouLogo } from './icons/GringoouLogo';
-import { SidebarMenu, SidebarMenuItem } from './navigation/SidebarMenu';
+import { SidebarMenu, SidebarMenuItem, SidebarTooltip } from './navigation/SidebarMenu';
 import { PersonaMode, ProfessionalProfileBusiness, ProfessionalProfileIdentity, User, UserRole } from '../types';
 import { CommunityAccountMenu } from './account/CommunityAccountMenu';
 import UnifiedSearchInput from './search/UnifiedSearchInput';
@@ -157,9 +158,11 @@ const SidebarContent: React.FC<{
         <div className="mb-5 space-y-4">
           <div className={`flex items-center gap-1 ${collapsed ? 'justify-center' : 'justify-start'}`}>
           {collapsed ? (
-            <Link href="/home" aria-label={t('menu.goHome')} title={t('menu.home')} className="flex h-9 w-9 items-center justify-center">
-              <img src="/assets/logo_simbolo.svg" alt={tx('Gringoou')} className="h-8 w-8 object-contain" />
-            </Link>
+            <SidebarTooltip label={t('menu.home')}>
+              <Link href="/home" aria-label={t('menu.goHome')} className="flex h-9 w-9 items-center justify-center">
+                <img src="/assets/logo_simbolo.svg" alt={tx('Gringoou')} className="h-8 w-8 object-contain" />
+              </Link>
+            </SidebarTooltip>
           ) : (
             <Logo size="lg" href="/home" />
           )}
@@ -203,7 +206,7 @@ const SidebarContent: React.FC<{
             <>
               <SidebarMenuItem
                 label={user.role === UserRole.MODERATOR ? t('menu.moderation') : t('menu.admin')}
-                icon={<ShieldCheck size={18} />}
+                icon={user.role === UserRole.MODERATOR ? <ShieldCheck size={18} /> : <UserRoundCog size={18} />}
                 active={isActive('/admin')}
                 collapsed={collapsed}
                 onClick={() => onNavigate(user.role === UserRole.MODERATOR ? '/admin/moderation' : '/admin')}
@@ -250,18 +253,6 @@ const SidebarContent: React.FC<{
           >
             {tx('Enviar sugestão')}
           </Button>
-          {onSignOut ? (
-            <Button
-              variant="primary"
-              fullWidth
-              onClick={() => {
-                onItemClick?.();
-                onSignOut();
-              }}
-            >
-              {tx('Sair')}
-            </Button>
-          ) : null}
         </div>
       ) : null}
     </div>
@@ -311,6 +302,13 @@ const Layout: React.FC<LayoutWithUserProps> = ({
   const activeName = user.name;
   const activeAvatar = user.avatar;
   const shortRegionLabel = activeRegion.label?.split(',')[0]?.trim() || 'Região';
+  // A dica animada da busca acompanha a seção aberta (ex.: em Eventos mostra só "Eventos"); nas demais páginas alterna os exemplos.
+  const SEARCH_CONTEXT_TERMS: Array<[string, Parameters<typeof t>[0]]> = [
+    ['/businesses', 'menu.businesses'], ['/events', 'menu.events'], ['/jobs', 'menu.jobs'], ['/housing', 'menu.housing'],
+    ['/marketplace', 'menu.marketplace'], ['/news', 'menu.news'], ['/community', 'menu.community'], ['/groups', 'menu.groups'],
+  ];
+  const contextTermKey = SEARCH_CONTEXT_TERMS.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.[1];
+  const searchTerms = contextTermKey ? [t(contextTermKey)] : [t('menu.businesses'), t('menu.events'), t('menu.jobs')];
 
   useUtmRules();
 
@@ -493,8 +491,8 @@ const Layout: React.FC<LayoutWithUserProps> = ({
                       startNavigation(() => router.push(`/search?q=${encodeURIComponent(query)}`));
                     }}
                     onVoiceError={(message) => showToast(message, 'error')}
-                    animatedTerms={[t('menu.businesses'), t('menu.events'), t('menu.jobs')]}
-                    animatedIndex={searchTermIndex}
+                    animatedTerms={searchTerms}
+                    animatedIndex={searchTermIndex % searchTerms.length}
                     className="h-12 shadow-none"
                   />
                 </div>

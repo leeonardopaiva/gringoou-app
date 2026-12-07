@@ -225,7 +225,7 @@ export function CommunityAccountMenu({ user, profileHref, knownBusinesses = NO_K
           </div>
           <div className="border-t border-slate-100 p-2">
             <button type="button" onClick={() => { setOpen(false); router.push(hasAdAccounts ? '/ads/overview' : businesses.length ? '/ads/accounts/new' : '/businesses?create=1'); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><Megaphone size={17} />{hasAdAccounts ? tx('Gerenciar anúncios') : businesses.length ? tx('Criar campanha') : tx('Como anunciar')}</button>
-            <button type="button" onClick={() => void signOut({ callbackUrl: '/login' })} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut size={17} />{t('account.signOut')}</button>
+            <button type="button" onClick={() => void signOut({ callbackUrl: '/login?switchAccount=1' })} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut size={17} />{t('account.signOut')}</button>
           </div>
         </div>
       </Popover>

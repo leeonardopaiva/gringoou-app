@@ -15,7 +15,7 @@ export function PhoneVerificationGate({ onVerified }: { onVerified: () => void }
         <VerifyPhoneForm onVerified={() => onVerified()} />
         <button
           type="button"
-          onClick={() => void signOut({ callbackUrl: '/login' })}
+          onClick={() => void signOut({ callbackUrl: '/login?switchAccount=1' })}
           className="self-center text-sm font-semibold text-ink-6 underline-offset-4 hover:underline"
         >
           {tx('Sair da conta')}
