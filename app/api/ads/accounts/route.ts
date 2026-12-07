@@ -6,14 +6,14 @@ import { getServerAuthSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { AD_BUSINESS_CATEGORY_VALUES } from '@/lib/ads/categories';
 import { normalizeInternationalPhone } from '@/lib/phone';
-import { normalizeHttpUrlInput } from '@/lib/url';
+import { isValidHttpUrl, normalizeHttpUrlInput } from '@/lib/url';
 
 const accountSchema = z.object({
   businessId: z.string().cuid(),
   name: z.string().trim().min(2).max(120),
   websiteUrl: z.preprocess(
     (value) => typeof value === 'string' && value.trim() ? normalizeHttpUrlInput(value) : undefined,
-    z.string().url().optional(),
+    z.string().url().refine((value) => isValidHttpUrl(value), 'Informe um endereço http ou https.').optional(),
   ),
   phone: z.string().trim().min(8).max(30),
   businessAddress: z.string().trim().max(300).optional(),
@@ -23,7 +23,7 @@ const accountSchema = z.object({
   currency: z.literal('USD'),
   timezone: z.string().trim().min(2).max(80),
   isAgency: z.boolean().default(false),
-  logoUrl: z.preprocess((value) => (value === '' ? undefined : value), z.string().url().optional()),
+  logoUrl: z.preprocess((value) => (value === '' ? undefined : value), z.string().url().refine((value) => isValidHttpUrl(value), 'Informe um endereço http ou https.').optional()),
   useWebsitePhotos: z.boolean().default(true),
 });
 

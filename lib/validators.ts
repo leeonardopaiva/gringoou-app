@@ -31,7 +31,7 @@ const optionalEmail = z
     message: 'Use um email valido',
   });
 
-const optionalUrl = z
+export const optionalUrl = z
   .string()
   .optional()
   .transform((value) => (typeof value === 'string' ? normalizeHttpUrlInput(value) : undefined))
@@ -50,7 +50,7 @@ const requiredUrl = z
     message: 'Use uma URL valida iniciando com http:// ou https://',
   });
 
-const optionalUrlArray = z
+export const optionalUrlArray = z
   .array(z.string())
   .max(12, 'Use no máximo 12 imagens na galeria')
   .transform((values) =>
@@ -144,7 +144,7 @@ export const jobSchema = z.object({
   salary: optionalString,
   contactUrl: optionalContact,
   imageUrl: optionalUrl,
-  galleryUrls: z.array(z.string().url()).max(6, 'Adicione no máximo 6 fotos.').default([]),
+  galleryUrls: optionalUrlArray.refine((values) => values.length <= 6, { message: 'Adicione no máximo 6 fotos.' }),
   businessId: z.string().trim().min(1).optional(),
   isActive: z.boolean().optional(),
 });
@@ -157,7 +157,7 @@ export const housingSchema = z.object({
   regionKey: z.string().trim().min(2).max(80).optional(),
   price: z.string().trim().min(1).max(80),
   imageUrl: optionalUrl,
-  galleryUrls: z.array(z.string().url()).max(6, 'Adicione no máximo 6 fotos.').default([]),
+  galleryUrls: optionalUrlArray.refine((values) => values.length <= 6, { message: 'Adicione no máximo 6 fotos.' }),
   contactUrl: optionalContact,
   isActive: z.boolean().optional(),
 });

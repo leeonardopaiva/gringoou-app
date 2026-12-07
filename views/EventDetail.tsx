@@ -37,6 +37,7 @@ import type { Publisher } from '../lib/publisher';
 import RegionSelector from '../components/RegionSelector';
 import { withUtm } from '@/lib/utm-client';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
+import { isValidHttpUrl } from '@/lib/url';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
 interface EventDetailProps {
@@ -580,7 +581,7 @@ const EventDetail: React.FC<EventDetailProps> = ({ eventId, user, initialEvent }
                 {tx('Falar com o organizador')}
               </button>
             ) : null}
-            {event.externalUrl ? (
+            {event.externalUrl && isValidHttpUrl(event.externalUrl) ? (
               <a href={event.externalUrl} target="_blank" rel="noreferrer" aria-label={tx('Abrir link do evento')} title={tx('Link do evento')} className="inline-flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-surface text-slate-700 transition hover:bg-slate-50">
                 <Globe2 size={18} />
               </a>

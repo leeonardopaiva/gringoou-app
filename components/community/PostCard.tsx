@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import CloudinaryImageField from '@/components/forms/CloudinaryImageField';
 import { handleAvatarError } from '@/lib/avatar';
+import { isValidHttpUrl } from '@/lib/url';
 import {
   buildYoutubeEmbedUrl,
   formatRelativeTime,
@@ -226,7 +227,7 @@ const Body: React.FC<BodyProps> = ({ postId, content, imageUrl, externalUrl }) =
         </div>
       ) : null}
 
-      {externalUrl && !youtubeEmbedUrl ? (
+      {externalUrl && isValidHttpUrl(externalUrl) && !youtubeEmbedUrl ? (
         <a
           href={externalUrl}
           target="_blank"

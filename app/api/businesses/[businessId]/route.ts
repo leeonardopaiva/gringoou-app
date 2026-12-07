@@ -1,4 +1,5 @@
 import { BusinessStatus } from '@prisma/client';
+import { z } from 'zod';
 import { isValidPhone } from '@/lib/forms/phone';
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
@@ -6,6 +7,7 @@ import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { isVisibleForRegion } from '@/lib/visibility';
 import { validateBusinessSlug } from '@/lib/business-slug';
+import { optionalUrl, optionalUrlArray } from '@/lib/validators';
 import { getMockBusinessDetail, USE_MOCKS } from '@/lib/server/mocks';
 
 type RouteContext = {
@@ -13,6 +15,12 @@ type RouteContext = {
     businessId: string;
   }>;
 };
+
+const urlFieldsSchema = z.object({
+  website: optionalUrl,
+  imageUrl: optionalUrl,
+  galleryUrls: optionalUrlArray.optional(),
+});
 
 export async function GET(_request: Request, context: RouteContext) {
   const { businessId } = await context.params;
@@ -136,7 +144,16 @@ export async function PUT(request: Request, context: RouteContext) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
   }
 
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Dados inválidos.' }, { status: 400 });
+  }
+  // Endereços (site, imagem, galeria): só http(s), com os mesmos validadores do cadastro (POST).
+  // Campo ausente não muda nada; texto vazio limpa o campo.
+  const urlFields = urlFieldsSchema.safeParse({ website: body.website ?? undefined, imageUrl: body.imageUrl ?? undefined, galleryUrls: body.galleryUrls ?? undefined });
+  if (!urlFields.success) {
+    return NextResponse.json({ error: urlFields.error.issues[0]?.message ?? 'Endereço inválido.' }, { status: 400 });
+  }
   const { businessId } = await context.params;
 
   const existingBusiness = await prisma.business.findFirst({
@@ -188,7 +205,7 @@ export async function PUT(request: Request, context: RouteContext) {
     if (usedBusiness || usedRedirect) return NextResponse.json({ error: 'Esta URL já está em uso.' }, { status: 409 });
   }
 
-  const normalizedImageUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() || null : undefined;
+  const normalizedImageUrl = typeof body.imageUrl === 'string' ? urlFields.data.imageUrl ?? null : undefined;
   const business = await prisma.$transaction(async (tx) => {
     const updatedBusiness = await tx.business.update({
       where: { id: existingBusiness.id },
@@ -201,10 +218,11 @@ export async function PUT(request: Request, context: RouteContext) {
         address: typeof body.address === 'string' ? body.address.trim() : undefined,
         phone: typeof body.phone === 'string' ? body.phone.trim() || null : undefined,
         whatsapp: typeof body.whatsapp === 'string' ? body.whatsapp.trim() || null : undefined,
-        website: typeof body.website === 'string' ? body.website.trim() || null : undefined,
+        website: typeof body.website === 'string' ? urlFields.data.website ?? null : undefined,
         instagram: typeof body.instagram === 'string' ? body.instagram.trim() || null : undefined,
         imageUrl: normalizedImageUrl,
-        galleryUrls: Array.isArray(body.galleryUrls) ? body.galleryUrls : undefined,
+        // Galeria ausente não muda (o validador devolve lista vazia por padrão, o que apagaria as fotos).
+        galleryUrls: body.galleryUrls === undefined || body.galleryUrls === null ? undefined : urlFields.data.galleryUrls,
       },
       select: {
         id: true,

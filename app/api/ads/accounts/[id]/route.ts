@@ -5,14 +5,14 @@ import { AD_BUSINESS_CATEGORY_VALUES } from '@/lib/ads/categories';
 import { getServerAuthSession } from '@/lib/auth';
 import { normalizeInternationalPhone } from '@/lib/phone';
 import { prisma } from '@/lib/prisma';
-import { normalizeHttpUrlInput } from '@/lib/url';
+import { isValidHttpUrl, normalizeHttpUrlInput } from '@/lib/url';
 
 type RouteContext = { params: Promise<{ id: string }> };
 const updateSchema = z.object({
   name: z.string().trim().min(2).max(120),
   websiteUrl: z.preprocess(
     (value) => typeof value === 'string' && value.trim() ? normalizeHttpUrlInput(value) : null,
-    z.string().url().nullable(),
+    z.string().url().refine((value) => isValidHttpUrl(value), 'Informe um endereço http ou https.').nullable(),
   ),
   phone: z.string().trim().min(8).max(30),
   businessAddress: z.string().trim().max(300).nullable(),
@@ -20,7 +20,7 @@ const updateSchema = z.object({
   subcategories: z.array(z.string().trim().min(1).max(80)).max(20),
   country: z.string().trim().length(2),
   timezone: z.string().trim().min(2).max(80),
-  logoUrl: z.string().url().nullable(),
+  logoUrl: z.string().url().refine((value) => isValidHttpUrl(value), 'Informe um endereço http ou https.').nullable(),
   useWebsitePhotos: z.boolean(),
 });
 
