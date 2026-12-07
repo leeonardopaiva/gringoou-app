@@ -109,13 +109,6 @@ export default function AdminShell({ user, children }: { user: User; children: R
           })}
         </nav>
       </div>
-      <div className="border-t border-slate-200 p-4">
-        <div className="flex items-center gap-3 px-2 py-2">
-          <Avatar src={user.avatar} name={user.name} size="sm" />
-          <div className="min-w-0"><p className="truncate text-xs font-bold text-slate-900">{user.name}</p><p className="text-[10px] text-slate-400">{user.role === UserRole.MODERATOR ? tx('Moderador(a)') : tx('Administrador(a)')}</p></div>
-        </div>
-        <button type="button" onClick={() => signOut({ callbackUrl: '/login?switchAccount=1' })} className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-xs font-bold text-red-600 hover:bg-red-50"><LogOut size={14} />{tx('Sair')}</button>
-      </div>
     </div>
   );
 
