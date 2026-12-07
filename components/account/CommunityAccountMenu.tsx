@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import { BriefcaseBusiness, Check, ChevronDown, ExternalLink, LogOut, Megaphone, Settings, ShieldCheck, Store } from 'lucide-react';
+import { BriefcaseBusiness, Check, ChevronDown, ExternalLink, LogOut, Settings, ShieldCheck, Store } from 'lucide-react';
 import { Avatar } from '@/components/ui';
 import { Popover } from '@/components/ui/Popover';
 import { Modal } from '@/components/ui/Modal';
@@ -62,8 +62,9 @@ export function CommunityAccountMenu({ user, profileHref, knownBusinesses = NO_K
   const [activating, setActivating] = useState<ManagedBusiness | null>(null);
   const [activatingBusy, setActivatingBusy] = useState(false);
   const [businesses, setBusinesses] = useState<ManagedBusiness[]>(() => mapKnownBusinesses(knownBusinesses));
-  const [hasAdAccounts, setHasAdAccounts] = useState(false);
   const [isLoadingBusinesses, setIsLoadingBusinesses] = useState(true);
+  /** Depois da primeira resposta do servidor, só ele diz quais negócios existem (a lista inicial pode estar velha). */
+  const serverLoadedRef = useRef(false);
 
   const loadBusinesses = useCallback(async () => {
     setIsLoadingBusinesses(true);
@@ -87,7 +88,9 @@ export function CommunityAccountMenu({ user, profileHref, knownBusinesses = NO_K
       // Older deployments of the Ads endpoint do not expose `businesses`, but
       // every Ads account already contains its linked business id and public URL.
       // This keeps the community header in sync with the Ads account selector.
+      // Conta de anúncios sem negócio (businessId nulo) é o que sobra quando o negócio é apagado: não listar.
       const businessesFromAccounts: ManagedBusiness[] = accounts
+        .filter((account: { businessId?: string | null }) => Boolean(account.businessId))
         .map((account: { id: string; businessId?: string | null; name: string; logoUrl?: string | null; publicPath?: string | null }) => {
           const publicPath = account.publicPath || (account.businessId ? `/businesses/${account.businessId}` : null);
           return {
@@ -101,7 +104,8 @@ export function CommunityAccountMenu({ user, profileHref, knownBusinesses = NO_K
           };
         });
       const businessesFromAds = Array.isArray(adsPayload?.businesses) ? adsPayload.businesses : [];
-      const mergedBusinesses = [...mapKnownBusinesses(knownBusinesses), ...businessesFromProfile, ...businessesFromAccounts, ...businessesFromAds]
+      const serverOk = Boolean(businessesPayload) && Boolean(adsPayload);
+      const mergedBusinesses = [...(serverOk ? [] : mapKnownBusinesses(knownBusinesses)), ...businessesFromProfile, ...businessesFromAccounts, ...businessesFromAds]
         .filter((business): business is ManagedBusiness => Boolean(business?.id && business?.name))
         .reduce<ManagedBusiness[]>((merged, business) => {
           const existing = merged.find((candidate) => candidate.id === business.id);
@@ -110,17 +114,17 @@ export function CommunityAccountMenu({ user, profileHref, knownBusinesses = NO_K
             ? { ...candidate, adAccountId: candidate.adAccountId || business.adAccountId, adsOnly: candidate.adsOnly ?? business.adsOnly, imageUrl: candidate.imageUrl || business.imageUrl, publicPath: candidate.publicPath || business.publicPath }
             : candidate));
         }, []);
+      if (serverOk) serverLoadedRef.current = true;
       setBusinesses(mergedBusinesses);
-      setHasAdAccounts(accounts.length > 0);
     } catch {
-      setBusinesses(mapKnownBusinesses(knownBusinesses));
-      setHasAdAccounts(false);
+      if (!serverLoadedRef.current) setBusinesses(mapKnownBusinesses(knownBusinesses));
     } finally {
       setIsLoadingBusinesses(false);
     }
   }, [knownBusinesses]);
 
   useEffect(() => {
+    if (serverLoadedRef.current) return;
     const availableBusinesses = mapKnownBusinesses(knownBusinesses);
     if (!availableBusinesses.length) return;
     setBusinesses((current) => {
@@ -224,7 +228,7 @@ export function CommunityAccountMenu({ user, profileHref, knownBusinesses = NO_K
             )}
           </div>
           <div className="border-t border-slate-100 p-2">
-            <button type="button" onClick={() => { setOpen(false); router.push(hasAdAccounts ? '/ads/overview' : businesses.length ? '/ads/accounts/new' : '/businesses?create=1'); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><Megaphone size={17} />{hasAdAccounts ? tx('Gerenciar anúncios') : businesses.length ? tx('Criar campanha') : tx('Como anunciar')}</button>
+            {/* "Gerenciar anúncios" oculto por enquanto (não é o primeiro momento do lançamento). */}
             <button type="button" onClick={() => void signOut({ callbackUrl: '/login?switchAccount=1' })} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut size={17} />{t('account.signOut')}</button>
           </div>
         </div>
