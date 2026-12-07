@@ -12,6 +12,8 @@ type ImageGalleryFieldProps = {
   folder: CloudinaryFolder;
   maxItems?: number;
   hint?: string;
+  /** Título do bloco (padrão: "Galeria de imagens"). */
+  title?: string;
   disabled?: boolean;
   /** Proporção (largura/altura) para o usuário enquadrar cada imagem antes de enviar. */
   cropAspect?: number;
@@ -23,6 +25,7 @@ const ImageGalleryField: React.FC<ImageGalleryFieldProps> = ({
   folder,
   maxItems = 8,
   hint,
+  title,
   disabled = false,
   cropAspect = 4 / 3,
 }) => {
@@ -53,9 +56,9 @@ const ImageGalleryField: React.FC<ImageGalleryFieldProps> = ({
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 text-sm font-bold text-brand-500">
-            <Images size={16} />
-            {tx('Galeria de imagens')}
+          <div className="inline-flex items-center gap-2 text-sm font-bold text-foreground">
+            <Images size={16} className="text-brand-600" aria-hidden="true" />
+            {title ?? tx('Galeria de imagens')}
           </div>
           <p className="mt-1 text-xs text-slate-500">
             {hint || `${tx('Adicione até')} ${maxItems} ${tx('imagens extras para destacar o negócio.')}`}
@@ -73,6 +76,7 @@ const ImageGalleryField: React.FC<ImageGalleryFieldProps> = ({
               value={imageUrl}
               onChange={(nextValue) => updateItem(index, nextValue)}
               folder={folder}
+              role="gallery"
               placeholder={`${tx('Imagem')} ${index + 1} ${tx('da galeria')}`}
               disabled={disabled}
               cropAspect={cropAspect}

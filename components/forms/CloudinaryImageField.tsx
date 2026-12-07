@@ -3,7 +3,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ImageCropper, type ImageCropperHandle } from '@/components/ui/ImageCropper';
+import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
+import type { ImageRole } from '@/lib/image-roles';
 import { ImagePlus, LoaderCircle, Pencil, Trash2 } from 'lucide-react';
 import { cloudinaryConfig, getCloudinaryFolderPath, isCloudinaryEnabled, type CloudinaryFolder } from '@/lib/cloudinary';
 import { isValidHttpUrl } from '@/lib/url';
@@ -32,6 +34,10 @@ type CloudinaryImageFieldProps = {
   onClearError?: () => void;
   /** Se informado (largura/altura), permite ao usuário enquadrar a imagem antes de enviar. */
   cropAspect?: number;
+  /** Título visível acima do campo (ex.: "Capa"). */
+  label?: string;
+  /** Papel da imagem (capa, galeria, foto de perfil…): aparece como selo sobre a área de envio. */
+  role: ImageRole;
 };
 
 const CloudinaryImageField: React.FC<CloudinaryImageFieldProps> = ({
@@ -46,8 +52,21 @@ const CloudinaryImageField: React.FC<CloudinaryImageFieldProps> = ({
   error,
   onClearError,
   cropAspect,
+  label,
+  role,
 }) => {
   const { tx } = useLanguage();
+  const roleLabels: Record<ImageRole, string> = {
+    cover: tx('Capa'),
+    gallery: tx('Galeria'),
+    avatar: tx('Foto de perfil'),
+    logo: tx('Logo'),
+    adPhoto: tx('Foto do anúncio'),
+    banner: tx('Banner'),
+    postPhoto: tx('Foto da publicação'),
+    newsImage: tx('Imagem da notícia'),
+    groupAvatar: tx('Avatar do grupo'),
+  };
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -154,6 +173,7 @@ const CloudinaryImageField: React.FC<CloudinaryImageFieldProps> = ({
 
   return (
     <div className="space-y-2">
+      {label ? <p className="px-1 text-sm font-bold text-foreground">{label}</p> : null}
       <input
         ref={fileInputRef}
         type="file"
@@ -195,6 +215,8 @@ const CloudinaryImageField: React.FC<CloudinaryImageFieldProps> = ({
               {tx('Escolher imagem')}
             </span>
           )}
+
+          <Badge tone="neutro" className="absolute left-2 top-2 px-2.5 py-1 text-[11px] font-bold shadow-sm">{roleLabels[role]}</Badge>
 
           {currentImageUrl || uploading ? (
             <span className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition group-hover:bg-black/70">

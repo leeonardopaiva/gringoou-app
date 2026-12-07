@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Download, Share, Smartphone, X } from 'lucide-react';
+import { Download, Share, Smartphone } from 'lucide-react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
 type InstallPromptEvent = Event & {
@@ -77,7 +78,7 @@ export default function AddToHomeScreenPrompt() {
 
   return (
     <aside className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[80] mx-auto max-w-sm rounded-2xl border border-brand-100 bg-surface p-4 shadow-[0_18px_55px_rgba(15,23,42,0.18)] md:hidden" aria-label={tx('Adicionar Gringoou à tela inicial')}>
-      <button type="button" onClick={dismiss} className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" aria-label={tx('Fechar instrução')}><X size={17} /></button>
+      <CloseButton onClick={dismiss} className="absolute right-2 top-2" />
       <div className="flex gap-3 pr-7">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Smartphone size={22} /></span>
         <div className="min-w-0">

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { Popover } from './Popover';
 import { cn } from '@/lib/cn';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
@@ -229,9 +230,7 @@ export const SubHeaderFilter: React.FC<{ filters: SubHeaderFilters }> = ({ filte
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" aria-hidden />
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-base font-bold text-slate-900">{title}</h2>
-                <button type="button" aria-label={tx('Fechar')} onClick={() => setOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
-                  <X size={20} aria-hidden />
-                </button>
+                <CloseButton onClick={() => setOpen(false)} />
               </div>
               <FilterForm filters={filters} onDone={() => setOpen(false)} />
             </div>

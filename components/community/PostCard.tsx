@@ -280,11 +280,11 @@ const Editor: React.FC<EditorProps> = ({
     <div className="flex justify-end">
       <CharacterCounter current={content.length} max={POST_CONTENT_MAX_LENGTH} />
     </div>
-    <CloudinaryImageField
+    <CloudinaryImageField role="postPhoto"
       value={imageUrl}
       onChange={onImageChange}
       folder="community" cropAspect={4 / 3}
-      placeholder={tx('Link da imagem do post')}
+      placeholder={tx('Imagem da publicação')}
       hint={tx('Atualize a imagem da publicação quando precisar.')}
     />
     <input
@@ -420,7 +420,13 @@ const CommentComposer: React.FC<CommentComposerProps> = ({
   return (
   <div className="flex items-center gap-2">
     <MentionInput value={value} onChange={onChange} onKeyDown={onKeyDown} placeholder={tx('Escreva um comentário... (use @ para marcar)')} />
-    <Button type="button" onClick={onSubmit} size="xs">
+    <Button
+      type="button"
+      onClick={onSubmit}
+      size="xs"
+      disabled={!value.trim()}
+      className="disabled:bg-slate-200 disabled:text-slate-600 disabled:opacity-100"
+    >
       {tx('Responder')}
     </Button>
   </div>

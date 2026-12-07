@@ -33,11 +33,11 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
     <>
       <div
         className={cn(
-          'flex h-11 w-11 items-center justify-center rounded-full',
-          disabled ? 'bg-slate-100 text-slate-400' : 'theme-icon-surface',
+          'flex h-14 w-14 items-center justify-center rounded-full',
+          disabled ? 'bg-slate-100 text-slate-400' : 'bg-brand-100 text-brand-600',
         )}
       >
-        <Icon size={20} strokeWidth={2.2} />
+        <Icon size={24} strokeWidth={2.2} />
       </div>
       <span
         className={cn(

@@ -81,7 +81,7 @@ const UnifiedSearchInput: React.FC<UnifiedSearchInputProps> = ({
       className={`relative flex items-center rounded-full border border-slate-200 bg-surface shadow-sm transition-all theme-outline-ring ${className}`}
     >
       {!value && animatedTerms && animatedTerms.length > 0 ? (
-        <div className={`pointer-events-none absolute inset-y-0 left-12 flex min-w-0 items-center overflow-hidden whitespace-nowrap text-sm text-slate-400 ${onFilterClick ? (voiceSupported && onVoiceResult ? 'right-24' : 'right-14') : 'right-4'}`}>
+        <div className={`pointer-events-none absolute inset-y-0 left-12 flex min-w-0 items-center overflow-hidden whitespace-nowrap text-sm text-slate-400 ${onFilterClick ? (voiceSupported && onVoiceResult ? 'right-32' : 'right-20') : 'right-4'}`}>
           <span>{t('header.find')}&nbsp;</span>
           <span key={animatedTerms[animatedIndex]} className="theme-text animate-in font-bold fade-in duration-300">
             {animatedTerms[animatedIndex]}
@@ -95,7 +95,7 @@ const UnifiedSearchInput: React.FC<UnifiedSearchInputProps> = ({
         onFocus={() => setFocused(true)}
         onBlur={() => window.setTimeout(() => setFocused(false), 150)}
         placeholder={listening ? t('search.listeningNow') : !animatedTerms ? staticPlaceholder : ''}
-        className={`h-full w-full bg-transparent pl-12 text-base text-slate-700 outline-none ${onFilterClick ? (voiceSupported && onVoiceResult ? 'pr-24' : 'pr-14') : 'pr-4'}`}
+        className={`h-full w-full bg-transparent pl-12 text-base text-slate-700 outline-none ${onFilterClick ? (voiceSupported && onVoiceResult ? 'pr-32' : 'pr-20') : 'pr-4'}`}
       />
       <button
         type="submit"
@@ -121,9 +121,9 @@ const UnifiedSearchInput: React.FC<UnifiedSearchInputProps> = ({
             type="button"
             onClick={onFilterClick}
             disabled={filterLoading}
-            aria-label={t('search.openAi')}
+            aria-label={`${tx('IA')}: ${t('search.openAi')}`}
             title={t('search.ai')}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-500 text-white transition hover:brightness-105 disabled:cursor-wait disabled:opacity-70"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-strong text-white transition hover:bg-brand-strong-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
           >
             <Sparkles size={16} aria-hidden="true" className={filterLoading ? 'animate-pulse' : ''} />
           </button>

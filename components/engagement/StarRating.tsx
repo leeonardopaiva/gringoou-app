@@ -1,5 +1,6 @@
 import React from 'react';
 import { Star } from 'lucide-react';
+import { useLanguage } from '@/components/i18n/LanguageProvider';
 
 type StarRatingProps = {
   average: number;
@@ -11,6 +12,8 @@ type StarRatingProps = {
   onRate?: (stars: number) => void;
   /** Quando as estrelas nao sao clicaveis, clicar nelas chama isto (ex.: mostrar aviso). */
   onBlockedClick?: () => void;
+  /** Sem avaliações: `invite` troca as estrelas vazias pelo convite "Seja o primeiro a avaliar". */
+  emptyMode?: 'stars' | 'invite';
 };
 
 const StarRating: React.FC<StarRatingProps> = ({
@@ -22,9 +25,20 @@ const StarRating: React.FC<StarRatingProps> = ({
   compact = false,
   onRate,
   onBlockedClick,
+  emptyMode = 'stars',
 }) => {
+  const { tx } = useLanguage();
   const displayValue = viewerRating ?? average;
   const filledStars = Math.round(displayValue);
+
+  if (emptyMode === 'invite' && count === 0 && viewerRating == null && !interactive) {
+    return (
+      <p className={`${compact ? 'text-caption' : 'text-sm'} flex items-center gap-1 font-medium text-slate-500`}>
+        <Star size={compact ? 14 : 18} className="text-amber-500" aria-hidden="true" />
+        {tx('Seja o primeiro a avaliar')}
+      </p>
+    );
+  }
 
   return (
     <div className={compact ? 'space-y-1' : 'space-y-2'}>

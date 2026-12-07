@@ -5,6 +5,7 @@ import { Camera, Eye, ImagePlus, LoaderCircle, Save } from 'lucide-react';
 import { cloudinaryConfig, getCloudinaryFolderPath, isCloudinaryEnabled, type CloudinaryFolder } from '@/lib/cloudinary';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { ImageLightbox } from '@/components/community/ImageLightbox';
+import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { ImageCropper, type ImageCropperHandle } from '@/components/ui/ImageCropper';
 import { cn } from '@/lib/cn';
@@ -15,7 +16,8 @@ type ImageEditMenuProps = {
   folder: CloudinaryFolder;
   /** Imagem atual (para "Ver" e para a prévia). */
   src?: string | null;
-  kind?: 'cover' | 'avatar';
+  /** Papel da imagem: "cover" (Capa) ou "avatar" (Foto de perfil). Aparece como selo na janela de edição. */
+  kind: 'cover' | 'avatar';
   /** Recebe o endereço da nova imagem; devolva um texto para mostrar erro. */
   onUploaded: (url: string) => Promise<string | null | void> | string | null | void;
   className?: string;
@@ -28,7 +30,7 @@ const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp'];
  * (Ver / Alterar). "Alterar" abre uma janela com título, área para escolher a imagem (no celular
  * oferece galeria/câmera) e botão Salvar.
  */
-export const ImageEditMenu: React.FC<ImageEditMenuProps> = ({ folder, src, kind = 'cover', onUploaded, className }) => {
+export const ImageEditMenu: React.FC<ImageEditMenuProps> = ({ folder, src, kind, onUploaded, className }) => {
   const { tx } = useLanguage();
   const { showToast } = useToast();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -191,9 +193,9 @@ export const ImageEditMenu: React.FC<ImageEditMenuProps> = ({ folder, src, kind 
               <ImagePlus size={34} className="relative text-slate-500" />
               <span className="relative text-sm font-semibold text-slate-600">{tx('Escolher imagem')}</span>
             </button>
-            <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
-              {isCover ? tx('Editar capa') : tx('Editar foto')}
-            </span>
+            <Badge tone="neutro" className="pointer-events-none absolute left-3 top-3 shadow-sm">
+              {isCover ? tx('Capa') : tx('Foto de perfil')}
+            </Badge>
           </div>
         )}
       </Modal>

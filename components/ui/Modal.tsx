@@ -2,9 +2,9 @@
 
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Button } from './Button';
+import { CloseButton } from './CloseButton';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
 export interface ModalProps {
@@ -90,14 +90,7 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, description,
           className,
         )}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={tx('Fechar')}
-          className="absolute right-4 top-4 z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-black/5 hover:text-text"
-        >
-          <X size={18} />
-        </button>
+        <CloseButton onClick={onClose} className="absolute right-3 top-3 z-10 sm:right-4 sm:top-4" />
         {title ? (
           <div className="mb-3 shrink-0 pr-10">
             <h2 id={titleId} className="text-h3 font-bold text-text">{title}</h2>
