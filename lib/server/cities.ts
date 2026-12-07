@@ -188,3 +188,25 @@ export function searchCities(rawQuery: string, scope: CityScope, limit = 8): Cit
     lng: city.lng,
   }));
 }
+
+/**
+ * O campo de cidade aceita texto livre, então quem digita "Sao Paulo, SP" grava sem acento.
+ * Devolve o texto com o nome da cidade acentuado ("São Paulo, SP") quando a base de cidades tem
+ * uma única grafia para esse nome. Não muda texto que já tem acento, nome que existe sem acento
+ * na base (ex.: "Orlando") nem nome ambíguo. O restante do texto (UF, país) fica como foi digitado.
+ */
+export function restoreCityAccents(value: string | null | undefined): string | null | undefined {
+  if (!value) return value;
+  const parts = value.split(',').map((part) => part.trim());
+  const cityPart = parts[0];
+  if (!cityPart || /[^\u0000-\u007f]/.test(cityPart)) return value;
+  const key = normalize(cityPart);
+  const names = new Set<string>();
+  for (const city of getIndex().all) {
+    if (city.search === key) names.add(city.name);
+  }
+  if (names.size !== 1) return value;
+  const [restored] = [...names];
+  if (restored === cityPart) return value;
+  return [restored, ...parts.slice(1)].filter(Boolean).join(', ');
+}

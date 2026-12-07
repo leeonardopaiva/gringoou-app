@@ -7,5 +7,6 @@ export type AdGoalValue = (typeof AD_GOALS)[number];
 export type AdPlanValue = (typeof AD_PLANS)[number];
 export type AdDuration = (typeof AD_DURATIONS)[number];
 
-export const formatAdCurrency = (amountCents: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD' }).format(amountCents / 100);
+/** Dólar formatado no idioma da tela: pt-BR "US$ 50,00", en-US "$50.00". O padrão (pt-BR) mantém o que o painel de anúncios já exibia. */
+export const formatAdCurrency = (amountCents: number, locale: string = 'pt-BR') =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(amountCents / 100);

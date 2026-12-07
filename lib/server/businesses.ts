@@ -51,15 +51,16 @@ export async function getBusinessesPage({
     select: {
       id: true, slug: true, name: true, category: true, address: true, imageUrl: true,
       locationLabel: true, ratingAverage: true, ratingCount: true, visibilityScope: true,
-      status: true, createdById: true,
+      status: true, createdById: true, ownershipVerifiedAt: true,
       members: { where: { userId: viewerId || '__no-user__' }, select: { id: true }, take: 1 },
       favorites: { where: { userId: viewerId || '__no-user__' }, select: { id: true }, take: 1 },
     },
   });
 
   return {
-    businesses: businesses.map(({ createdById, favorites, members, visibilityScope: _visibilityScope, ...business }) => ({
+    businesses: businesses.map(({ createdById, favorites, members, ownershipVerifiedAt, visibilityScope: _visibilityScope, ...business }) => ({
       ...business,
+      isVerified: ownershipVerifiedAt != null,
       isFavorite: favorites.length > 0,
       canEdit: isAdmin || createdById === viewerId || members.length > 0,
       isPendingReview: business.status === BusinessStatus.PENDING_REVIEW,

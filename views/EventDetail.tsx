@@ -16,8 +16,8 @@ import {
   PencilLine,
   Share2,
   ShieldCheck,
-  X,
 } from 'lucide-react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import StarRating from '../components/engagement/StarRating';
 import { useToast } from '../components/feedback/ToastProvider';
 import CloudinaryImageField from '../components/forms/CloudinaryImageField';
@@ -646,7 +646,7 @@ const EventDetail: React.FC<EventDetailProps> = ({ eventId, user, initialEvent }
           <div className="animate-in max-h-[92dvh] w-full max-w-xl overflow-hidden rounded-[28px] bg-surface shadow-2xl fade-in zoom-in duration-200">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
               <div><p className="theme-text text-sm font-bold">{tx('Editar evento')}</p><p className="mt-1 text-xs text-slate-500">{tx('Atualize as informações exibidas na página pública.')}</p></div>
-              <button type="button" disabled={savingDetails} onClick={() => setEditingDetails(false)} className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-label={tx('Fechar modal')}><X size={18} /></button>
+              <CloseButton disabled={savingDetails} onClick={() => setEditingDetails(false)} />
             </div>
             <div className="max-h-[70dvh] space-y-3 overflow-y-auto px-5 py-5">
               <input value={detailsDraft.title} onChange={(input) => setDetailsDraft((current) => ({ ...current, title: input.target.value }))} placeholder={tx('Título do evento')} className="theme-outline-ring w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none" />
@@ -656,7 +656,7 @@ const EventDetail: React.FC<EventDetailProps> = ({ eventId, user, initialEvent }
                 {['Cultural', 'Networking', 'Esporte', 'Gastronomia', 'Família', 'Outros'].map((category) => <option key={category}>{category}</option>)}
               </select>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-xs font-bold text-slate-500">{tx('Início')}<input type="datetime-local" value={detailsDraft.startsAt} onChange={(input) => setDetailsDraft((current) => ({ ...current, startsAt: input.target.value }))} className="theme-outline-ring block w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm font-normal text-slate-800 outline-none" /></label>
+                <label className="space-y-1 text-xs font-bold text-slate-500">{tx('Início do evento')}<input type="datetime-local" value={detailsDraft.startsAt} onChange={(input) => setDetailsDraft((current) => ({ ...current, startsAt: input.target.value }))} className="theme-outline-ring block w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm font-normal text-slate-800 outline-none" /></label>
                 <label className="space-y-1 text-xs font-bold text-slate-500">{tx('Encerramento')}<input type="datetime-local" value={detailsDraft.endsAt} onChange={(input) => setDetailsDraft((current) => ({ ...current, endsAt: input.target.value }))} className="theme-outline-ring block w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm font-normal text-slate-800 outline-none" /></label>
               </div>
               <RegionSelector value={detailsDraft.regionKey} onChange={(region) => setDetailsDraft((current) => ({ ...current, regionKey: region.key }))} label={tx('Região')} hint={tx('A página será atualizada para a região selecionada.')} />
@@ -695,8 +695,7 @@ const EventDetail: React.FC<EventDetailProps> = ({ eventId, user, initialEvent }
                 </p>
               </div>
 
-              <button
-                type="button"
+              <CloseButton
                 onClick={() => {
                   if (savingMedia) return;
                   setEditingMedia(false);
@@ -704,19 +703,15 @@ const EventDetail: React.FC<EventDetailProps> = ({ eventId, user, initialEvent }
                   setGalleryDraft(event.galleryUrls);
                 }}
                 disabled={savingMedia}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 disabled:opacity-60"
-                aria-label={tx('Fechar modal')}
-              >
-                <X size={18} />
-              </button>
+              />
             </div>
 
             <div className="max-h-[70dvh] space-y-5 overflow-y-auto px-5 py-5">
-              <CloudinaryImageField
+              <CloudinaryImageField role="cover"
                 value={coverDraft}
                 onChange={setCoverDraft}
                 folder="events" cropAspect={2}
-                placeholder={tx('Link da imagem de capa')}
+                placeholder={tx('Imagem de capa')}
                 hint={tx('Essa imagem aparece no topo da página do evento.')}
               />
               <ImageGalleryField

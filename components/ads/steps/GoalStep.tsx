@@ -11,7 +11,7 @@ import { useLanguage } from '@/components/i18n/LanguageProvider';
 const goals = [
   { value: AD_GOALS[0], title: 'Receber mensagens no WhatsApp', description: 'Direcione clientes para uma conversa direta no WhatsApp.', icon: MessageCircle },
   { value: AD_GOALS[1], title: 'Direcionar para site/link', description: 'Envie trafego para seu site, landing page ou portfolio.', icon: ExternalLink },
-  { value: AD_GOALS[2], title: 'Promover no Marketplace/Moradia', description: 'Destaque seu produto ou imóvel na seção certa do app.', icon: ShoppingBag },
+  { value: AD_GOALS[2], title: 'Anunciar no Marketplace/Moradia', description: 'Destaque seu produto ou imóvel na seção certa do app.', icon: ShoppingBag },
 ] as const;
 
 export function GoalStep({ state, errors, patch }: { state: AdWizardData; errors: AdFieldErrors; patch: PatchAdWizard }) {

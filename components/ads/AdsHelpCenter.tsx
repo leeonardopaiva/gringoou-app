@@ -8,7 +8,7 @@ import { useLanguage } from '@/components/i18n/LanguageProvider';
 const sections = [
   { title: 'Top articles', articles: ['Como criar sua conta comercial', 'Especificações de criativos', 'Primeiros passos para anunciar'] },
   { title: 'Gestão de Contas', articles: ['Editar dados da empresa', 'Convidar usuários e definir roles', 'Alternar entre contas comerciais'] },
-  { title: 'Formatos de Anúncios', articles: ['Campanhas para WhatsApp', 'Campanhas para URL externa', 'Promover Marketplace e Moradia'] },
+  { title: 'Formatos de Anúncios', articles: ['Campanhas para WhatsApp', 'Campanhas para URL externa', 'Anunciar no Marketplace e Moradia'] },
   { title: 'Segmentação', articles: ['Selecionar uma região', 'Como funciona a prioridade dos planos', 'Boas práticas de alcance local'] },
   { title: 'Faturamento e Pagamentos', articles: ['Pagamento seguro', 'Status de pagamento e moderação', 'Reembolsos e campanhas pausadas'] },
 ];

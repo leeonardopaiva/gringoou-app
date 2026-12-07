@@ -195,12 +195,11 @@ const MediaField: React.FC<MediaFieldProps> = ({
   const { tx } = useLanguage();
   if (mode === 'photo') {
     return (
-      <CloudinaryImageField
+      <CloudinaryImageField role="postPhoto"
         value={imageUrl}
         onChange={onImageChange}
         folder="community" cropAspect={4 / 3}
-        placeholder={tx('Link da imagem do post')}
-        /* hint="Envie uma imagem pela Cloudinary ou cole uma URL publica." */
+        placeholder={tx('Imagem da publicação')}
       />
     );
   }
@@ -264,7 +263,7 @@ const Actions: React.FC<ActionsProps> = ({ mode, onModeChange, onPublish, showLa
         onClick={() => onModeChange(mode === 'link' ? 'text' : 'link')}
       />
     </div>
-    <Button onClick={onPublish} size="sm" className="min-w-[76px] rounded-full">
+    <Button onClick={onPublish} size="sm" variant="neutral" className="min-w-[76px]">
       {tx('Publicar')}
     </Button>
   </div>

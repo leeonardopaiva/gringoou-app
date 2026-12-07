@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'dark' | 'ghost' | 'yellow' | 'success' | 'destructive';
+export type ButtonVariant = 'primary' | 'secondary' | 'dark' | 'ghost' | 'yellow' | 'success' | 'destructive' | 'neutral';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -16,7 +16,14 @@ const variantClasses: Record<ButtonVariant, string> = {
   yellow: 'bg-secondary text-on-accent shadow-sm hover:brightness-105',
   success: 'bg-success-action text-on-accent shadow-sm hover:brightness-105',
   destructive: 'bg-red-600 text-white shadow-sm hover:bg-red-700',
+  /** Ação discreta, sem fundo: borda cinza; borda e texto ficam azuis só no hover, foco ou clique. */
+  neutral:
+    'border border-slate-300 bg-transparent text-slate-700 hover:border-brand-strong hover:text-brand-strong focus-visible:border-brand-strong focus-visible:text-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 active:border-brand-strong active:text-brand-strong',
 };
+
+/** Classes de um botão para elementos que não são <button> (ex.: <Link>), com as mesmas variantes e tamanhos. */
+export const buttonClassName = (variant: ButtonVariant = 'primary', size: ButtonSize = 'md', extra?: string) =>
+  cn('inline-flex items-center justify-center rounded-full font-semibold transition-all duration-200', variantClasses[variant], sizeClasses[size], extra);
 
 const sizeClasses: Record<ButtonSize, string> = {
   xs: 'h-8 px-3 text-xs gap-1.5',

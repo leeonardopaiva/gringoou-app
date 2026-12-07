@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import type { Post } from '@/types';
 import PostCard from '@/components/community/PostCard';
 import { MentionText } from '@/components/community/MentionText';
@@ -442,14 +442,7 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-scrim/35 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-sheet bg-surface p-5 shadow-lg">
             <div className="mb-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setLikesOpen(false)}
-                className="rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-                aria-label={tx('Fechar lista de curtidas')}
-              >
-                <X size={18} />
-              </button>
+              <CloseButton onClick={() => setLikesOpen(false)} />
             </div>
             {likesPreviewContent}
           </div>

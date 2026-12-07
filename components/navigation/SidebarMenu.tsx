@@ -7,6 +7,19 @@ export const SidebarMenu: React.FC<{ children: React.ReactNode; className?: stri
   <nav aria-label={label} className={cn('space-y-1', className)}>{children}</nav>
 );
 
+/** Dica de texto para ícones da sidebar colapsada: aparece no hover e no foco do teclado (o `title` nativo não aparece no foco). */
+export const SidebarTooltip: React.FC<{ label: string; children: React.ReactNode; className?: string }> = ({ label, children, className }) => (
+  <span className={cn('group/tip relative flex', className)}>
+    {children}
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute left-full top-1/2 z-[200] ml-2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-navy px-2.5 py-1.5 text-caption font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover/tip:opacity-100 group-focus-within/tip:opacity-100"
+    >
+      {label}
+    </span>
+  </span>
+);
+
 export type SidebarMenuItemProps = {
   label: string;
   icon: React.ReactNode;
@@ -22,13 +35,12 @@ export type SidebarMenuItemProps = {
 };
 
 export const SidebarMenuItem: React.FC<SidebarMenuItemProps> = ({ label, icon, active = false, disabled = false, badge, badgeTone = 'default', onClick, collapsed = false, tone = 'light' }) => {
-  return (
+  const button = (
   <button
     type="button"
     disabled={disabled}
     aria-current={active ? 'page' : undefined}
     aria-label={collapsed ? label : undefined}
-    title={collapsed ? label : undefined}
     onClick={onClick}
     className={cn(
       'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors',
@@ -47,5 +59,6 @@ export const SidebarMenuItem: React.FC<SidebarMenuItemProps> = ({ label, icon, a
         : <span className="ml-auto rounded-full bg-bg px-2 py-1 text-caption font-semibold text-muted-foreground">{badge}</span>
     ) : null}
   </button>
-);
+  );
+  return collapsed ? <SidebarTooltip label={label} className="w-full">{button}</SidebarTooltip> : button;
 };

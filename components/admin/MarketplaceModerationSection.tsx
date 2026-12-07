@@ -11,6 +11,7 @@ import type {
 } from '@/domain/marketplace/entities/marketplace.entity';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
+import { formatAdCurrency } from '@/lib/ads/contracts';
 
 type QueueStatus = 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' | 'REMOVED';
 
@@ -31,7 +32,7 @@ const formatDate = (iso: string) =>
   new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
 
 const formatPrice = (item: MarketplaceModerationItem) =>
-  item.isFree ? 'Grátis' : item.priceCents != null ? `R$ ${(item.priceCents / 100).toFixed(2).replace('.', ',')}` : 'Sem preço';
+  item.isFree ? 'Grátis' : item.priceCents != null ? formatAdCurrency(item.priceCents) : 'Sem preço';
 
 /** Fila de moderação de anúncios do Marketplace (MODERATOR/ADMIN; autorização validada na API). */
 export default function MarketplaceModerationSection() {

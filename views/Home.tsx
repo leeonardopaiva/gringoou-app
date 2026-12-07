@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ExternalLink,
+  Plus,
   Building2,
   House,
   Briefcase,
@@ -28,6 +28,7 @@ import { ContentColumn } from '../components/ui/ContentColumn';
 import { ServiceCard } from '../components/ui/ServiceCard';
 import { useActiveRegion } from '../components/RegionContext';
 import { withUtm } from '@/lib/utm-client';
+import { isValidHttpUrl } from '@/lib/url';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 import { useLanguage } from '../components/i18n/LanguageProvider';
 
@@ -120,7 +121,7 @@ const Home: React.FC<{ user: User; initialData?: HomeInitialData }> = ({ user, i
   };
 
   const handleBannerLinkClick = (banner: BannerAd) => {
-    if (!banner.targetUrl) {
+    if (!banner.targetUrl || !isValidHttpUrl(banner.targetUrl)) {
       showToast(tx('Esse banner ainda não tem um link configurado.'), 'error');
       return;
     }
@@ -214,7 +215,7 @@ const Home: React.FC<{ user: User; initialData?: HomeInitialData }> = ({ user, i
                       <>
                         <BannerImage src={banner.imageUrl} alt={banner.name} placement="HOME" />
                         <div className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t('home.advertising')}</span>
+                          <span className="rounded-md bg-navy px-2 py-1 text-caption font-bold uppercase leading-none tracking-wide text-white">{t('home.advertising')}</span>
                           <Button
                             size="sm"
                             iconLeft={<UserPlus size={16} />}
@@ -226,13 +227,22 @@ const Home: React.FC<{ user: User; initialData?: HomeInitialData }> = ({ user, i
                         </div>
                       </>
                     ) : (
-                      <button type="button" onClick={() => handleBannerLinkClick(banner)} className="block w-full text-left">
-                        <BannerImage src={banner.imageUrl} alt={banner.name} placement="HOME" />
-                        <span className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{t('home.advertising')}</span>
-                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-foreground"><ExternalLink size={15} /></span>
-                        </span>
-                      </button>
+                      <>
+                        {/* A imagem inteira também abre o link (conveniência para quem usa mouse/toque); o teclado e o leitor de tela usam o botão "+". */}
+                        <div onClick={() => handleBannerLinkClick(banner)} className="cursor-pointer">
+                          <BannerImage src={banner.imageUrl} alt={banner.name} placement="HOME" fit="cover" />
+                        </div>
+                        <span className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-navy px-2 py-1 text-caption font-bold uppercase leading-none tracking-wide text-white">{t('home.advertising')}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleBannerLinkClick(banner)}
+                          aria-label={tx('Abrir site do anunciante')}
+                          title={tx('Abrir site do anunciante')}
+                          className="absolute bottom-2 right-2 flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white shadow-md backdrop-blur-sm transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/60"
+                        >
+                          <Plus size={22} aria-hidden="true" />
+                        </button>
+                      </>
                     )}
                   </div>
                 </ViewableAdSlot>
@@ -247,10 +257,16 @@ const Home: React.FC<{ user: User; initialData?: HomeInitialData }> = ({ user, i
                   type="button"
                   onClick={() => setActiveBannerIndex(index)}
                   aria-label={`${tx('Ir para banner')} ${index + 1}`}
-                  className={`h-2.5 rounded-full transition-all ${
-                    index === activeBannerIndex ? 'theme-bg w-6' : 'w-2.5 bg-slate-300'
-                  }`}
-                />
+                  aria-current={index === activeBannerIndex ? 'true' : undefined}
+                  className="flex h-6 items-center justify-center rounded-full px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`block h-2.5 rounded-full transition-all ${
+                      index === activeBannerIndex ? 'theme-bg w-7' : 'w-2.5 bg-slate-400'
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           ) : null}

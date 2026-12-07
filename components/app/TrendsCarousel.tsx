@@ -144,11 +144,16 @@ export const TrendsCarousel: React.FC<{ items: TrendItem[]; className?: string }
               onClick={() => slideTo(index)}
               aria-label={`${tx('Ir para')} ${item.category}`}
               aria-current={index === activeIndex ? 'true' : undefined}
-              className={cn(
-                'h-1.5 rounded-full transition-all duration-300',
-                index === activeIndex ? 'theme-bg w-5' : 'w-1.5 bg-slate-300 hover:bg-slate-400',
-              )}
-            />
+              className="flex h-6 items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'block h-2.5 rounded-full transition-all duration-300',
+                  index === activeIndex ? 'theme-bg w-7' : 'w-2.5 bg-slate-400 hover:bg-slate-500',
+                )}
+              />
+            </button>
           ))}
         </div>
       ) : null}

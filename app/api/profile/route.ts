@@ -7,6 +7,7 @@ import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/
 import { validateUsernameValue } from '@/lib/username';
 import { updateProfileSchema } from '@/lib/validators';
 import { getProfileData } from '@/lib/server/profile';
+import { restoreCityAccents } from '@/lib/server/cities';
 
 export async function GET() {
   const session = await getServerAuthSession();
@@ -126,7 +127,7 @@ export async function PUT(request: Request) {
         gender: parsed.data.gender,
         age: parsed.data.age,
         timeAbroad: parsed.data.timeAbroad,
-        birthCity: parsed.data.birthCity,
+        birthCity: restoreCityAccents(parsed.data.birthCity) ?? parsed.data.birthCity,
       },
       select: {
         id: true,

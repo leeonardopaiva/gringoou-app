@@ -302,3 +302,11 @@ select {
 @media (prefers-reduced-motion: reduce) {
   .symbol-loader path { animation: none; opacity: 1; }
 }
+
+/* Texto secundário nunca abaixo de 12px (--text-caption), o mínimo do design system (UI-02).
+   Os componentes ainda usam text-[9px]/[10px]/[11px]; esta regra, fora das camadas do Tailwind, os eleva em um só lugar. */
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\] {
+  font-size: var(--text-caption);
+}

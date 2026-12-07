@@ -4,10 +4,11 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { ChevronLeft, ChevronRight, Heart, MapPin, Maximize2, MessageCircle, MoreHorizontal, Share2, ShoppingBag, Trash2, User as UserIcon, X, RotateCcw, Edit, Map, CheckCircle2, PauseCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, MapPin, Maximize2, MessageCircle, MoreHorizontal, Share2, ShoppingBag, Trash2, User as UserIcon, RotateCcw, Edit, Map, CheckCircle2, PauseCircle } from 'lucide-react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import PageHeader from '../components/navigation/PageHeader';
 import { ApproximateAreaMap } from '../components/ui/ApproximateAreaMap';
-import { MarketplaceCard, formatPrice, formatRelativeTime } from '../components/marketplace/MarketplaceCard';
+import { FREE_PRICE_CLASS, MarketplaceCard, formatPrice, formatRelativeTime } from '../components/marketplace/MarketplaceCard';
 import { ContentColumn } from '../components/ui/ContentColumn';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -38,7 +39,7 @@ type MarketplaceDetailProps = {
 };
 
 const MarketplaceDetail: React.FC<MarketplaceDetailProps> = ({ itemId, user }) => {
-  const { tx } = useLanguage();
+  const { tx, language } = useLanguage();
   const { data: session } = useSession();
   const router = useRouter();
   const { showToast } = useToast();
@@ -336,8 +337,8 @@ const MarketplaceDetail: React.FC<MarketplaceDetailProps> = ({ itemId, user }) =
           <div className="rounded-2xl border border-slate-100 bg-surface p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className={item.isFree ? 'text-2xl font-bold text-emerald-600' : 'text-2xl font-bold text-text'}>
-                {formatPrice(item.priceCents, item.isFree)}
+              <p className={item.isFree ? `text-2xl font-bold ${FREE_PRICE_CLASS}` : 'text-2xl font-bold text-text'}>
+                {formatPrice(item.priceCents, item.isFree, language, tx('Grátis'))}
               </p>
             </div>
             <div className="flex shrink-0 gap-1.5">
@@ -443,27 +444,6 @@ const MarketplaceDetail: React.FC<MarketplaceDetailProps> = ({ itemId, user }) =
                       {tx('Reativar')}
                     </Button>
                     ) : null}
-                    <Dropdown
-                      trigger={
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100">
-                          <MoreHorizontal size={14} />
-                          <span className="sr-only">{tx('Mais opções')}</span>
-                        </span>
-                      }
-                      sections={[
-                        {
-                          items: [
-                            {
-                              label: tx('Excluir anúncio'),
-                              icon: <Trash2 size={14} />,
-                              onClick: () => setShowDeleteConfirm(true),
-                              destructive: true,
-                            },
-                          ],
-                        },
-                      ]}
-                      align="right"
-                    />
                   </div>
                 )}
               </div>
@@ -480,11 +460,11 @@ const MarketplaceDetail: React.FC<MarketplaceDetailProps> = ({ itemId, user }) =
                     loading={contacting}
                     onClick={() => void handleContactSeller()}
                   >
-                    {tx('Enviar Mensagem')}
+                    {tx('Enviar mensagem')}
                   </Button>
                 ) : (
                   <Button size="md" fullWidth disabled>
-                    {tx('Enviar Mensagem')}
+                    {tx('Enviar mensagem')}
                   </Button>
                 )}
                 <p className="mt-2 text-center text-[11px] text-slate-400">
@@ -562,14 +542,7 @@ const MarketplaceDetail: React.FC<MarketplaceDetailProps> = ({ itemId, user }) =
           className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95"
           onClick={(event) => event.target === event.currentTarget && setLightboxOpen(false)}
         >
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(false)}
-            aria-label={tx('Fechar visualização ampliada')}
-            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
-          >
-            <X size={20} />
-          </button>
+          <CloseButton tone="dark" onClick={() => setLightboxOpen(false)} className="absolute right-4 top-4" />
           {gallery.length > 1 ? (
             <button
               type="button"

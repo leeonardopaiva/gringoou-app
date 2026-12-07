@@ -3,7 +3,8 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowUp, BriefcaseBusiness, CalendarDays, Check, ChevronRight, ExternalLink, Home, LoaderCircle, MapPin, Mic, PencilLine, RotateCcw, Share2, Sparkles, ThumbsDown, ThumbsUp, Users, Utensils, X } from 'lucide-react';
+import { ArrowUp, Check, ExternalLink, LoaderCircle, MapPin, Mic, Plus, Share2, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { buildSearchPath } from '@/lib/search-navigation';
 import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { getUserErrorMessage } from '@/lib/user-error';
@@ -31,14 +32,20 @@ type SearchPayload = {
   people?: Array<{ id: string; name?: string | null; username?: string | null; locationLabel?: string | null; interests: string[] }>;
 };
 
-const suggestions = [
-  { title: 'Restaurantes brasileiros perto de mim', category: 'Sabores locais', icon: <Utensils size={18} /> },
-  { title: 'Profissionais recomendados pela comunidade', category: 'Serviços', icon: <Users size={18} /> },
-  { title: 'Eventos para este fim de semana', category: 'Agenda local', icon: <CalendarDays size={18} /> },
-  { title: 'Vagas de emprego publicadas essa semana', category: 'Trabalho', icon: <BriefcaseBusiness size={18} /> },
-  { title: 'Moradias disponíveis na sua região', category: 'Moradia', icon: <Home size={18} /> },
+/** Atalhos da tela inicial: o texto mostrado é curto; a pergunta enviada ao Gringo é a completa. */
+const quickChips = [
+  { label: 'Restaurantes', question: 'Restaurantes brasileiros perto de mim' },
+  { label: 'Profissionais', question: 'Profissionais recomendados pela comunidade' },
+  { label: 'Eventos', question: 'Eventos para este fim de semana' },
+  { label: 'Vagas', question: 'Vagas de emprego publicadas essa semana' },
 ];
-const VISIBLE_SUGGESTIONS_COUNT = 3;
+
+/** Estrela de quatro pontas da marca do Gringo. */
+const GringoStar = ({ size, className }: { size: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+    <path d="M12 1.5c.7 6.2 4.3 9.8 10.5 10.5-6.2.7-9.8 4.3-10.5 10.5C11.3 16.3 7.7 12.7 1.5 12 7.7 11.3 11.3 7.7 12 1.5Z" />
+  </svg>
+);
 
 const loadingSteps = [
   'Entendendo sua pergunta',
@@ -86,7 +93,7 @@ export default function CommunityAssistantModal({ open, initialQuery = '', autoS
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [loadingStepIndex, setLoadingStepIndex] = useState(0);
   const [loadingPreview, setLoadingPreview] = useState<AssistantReference[]>([]);
-  const [showAllSuggestions, setShowAllSuggestions] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const handledAutoSubmitRef = useRef<string | null>(null);
   const { supported: voiceSupported, listening: voiceListening, toggle: toggleVoice } = useVoiceRecognition({
@@ -290,73 +297,42 @@ export default function CommunityAssistantModal({ open, initialQuery = '', autoS
   const latestAssistantSuggestions = [...messages].reverse()
     .find((message) => message.role === 'assistant' && !message.error)?.suggestions || [];
 
+  const cityLabel = regionLabel.split(',')[0].trim();
+  const isEmpty = messages.length === 0;
+
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-surface text-slate-900" role="dialog" aria-modal="true" aria-label={tx('Assistente da comunidade')}>
-      <header className="border-b border-slate-100 bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex min-h-16 w-full max-w-3xl items-center gap-3 px-4 py-2 sm:px-6">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-500 text-white shadow-sm"><Sparkles size={20} /></span>
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-bold text-slate-900">{tx('Fale com o Gringo')}</h2>
-            <p className="flex items-center gap-1 truncate text-xs text-slate-500"><MapPin size={12} /> {tx('Respostas da comunidade em')} {regionLabel}</p>
-          </div>
-          {messages.length ? <button type="button" onClick={startNewQuestion} className="hidden h-9 items-center gap-2 rounded-full bg-slate-100 px-4 text-xs font-bold text-slate-700 transition hover:bg-slate-200 sm:inline-flex"><PencilLine size={14} /> {tx('Nova pergunta')}</button> : null}
-          <button type="button" onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200" aria-label={tx('Fechar assistente')}><X size={20} /></button>
-        </div>
+    <div className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-bg text-text" role="dialog" aria-modal="true" aria-label={tx('Assistente da comunidade')}>
+      {/* Tom azulado suave no fundo e brilho azul na base da tela. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,125,235,0.025),rgba(0,125,235,0.06))]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-[radial-gradient(ellipse_70%_65%_at_50%_100%,rgba(0,125,235,0.14),transparent_72%)]" />
+      <header className="relative z-10 grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-4 sm:px-12 sm:py-6">
+        <span className="flex items-center gap-2 justify-self-start text-lg font-bold tracking-tight text-brand-strong-hover">
+          <GringoStar size={20} className="text-brand-500" />
+          {tx('Gringo')}
+        </span>
+        <span
+          className="inline-flex max-w-[44vw] items-center gap-2 rounded-full bg-surface px-4 py-2.5 text-sm font-semibold text-text shadow-[0_2px_12px_rgba(15,43,99,0.08)]"
+          title={`${tx('Respostas da comunidade em')} ${regionLabel}`}
+        >
+          <MapPin size={15} className="shrink-0 text-brand-500" aria-hidden="true" />
+          <span className="truncate">{cityLabel}</span>
+        </span>
+        <CloseButton tone="raised" onClick={onClose} className="justify-self-end" />
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 pb-40 pt-7 sm:px-6 sm:pt-12">
-          {messages.length === 0 ? (
-            <div className="flex flex-1 flex-col justify-center py-6 sm:py-12">
-              <div className="relative mx-auto flex h-32 w-32 items-center justify-center">
-                <span aria-hidden className="absolute inset-0 rounded-full bg-brand-50" />
-                <span aria-hidden className="absolute inset-5 rounded-full bg-brand-100" />
-                <span aria-hidden className="absolute left-2 top-3 h-1.5 w-1.5 rounded-full bg-brand-200" />
-                <span aria-hidden className="absolute right-2 top-8 h-1.5 w-1.5 rounded-full bg-brand-200" />
-                <span aria-hidden className="absolute bottom-3 left-5 h-1.5 w-1.5 rounded-full bg-brand-200" />
-                <span aria-hidden className="absolute bottom-5 right-3 h-1.5 w-1.5 rounded-full bg-brand-200" />
-                <Sparkles size={36} className="relative text-brand-500" />
-              </div>
-              <h3 className="mx-auto mt-6 max-w-sm text-center text-2xl font-extrabold leading-8 text-slate-900 sm:text-[28px]">
-                {tx('Descubra recomendações e informações da sua região.')}
+        <div className={`mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 sm:px-6 ${isEmpty ? 'pb-56 sm:pb-64' : 'pb-52 pt-4 sm:pt-8'}`}>
+          {isEmpty ? (
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <span className="flex h-[76px] w-[76px] items-center justify-center rounded-[24px] bg-gradient-to-br from-[#4aa9ff] to-[#0a74f0] text-white shadow-[0_18px_44px_rgba(0,125,235,0.32)] sm:h-[88px] sm:w-[88px] sm:rounded-[28px]">
+                <GringoStar size={40} />
+              </span>
+              <h3 className="mt-8 max-w-[22ch] text-[32px] font-medium leading-[1.12] tracking-[-0.03em] text-text sm:mt-10 sm:max-w-[700px] sm:text-[58px]">
+                {tx('Oi, vizinho! O que você procura por aqui?')}
               </h3>
-              <p className="mx-auto mt-3 max-w-sm text-center text-sm leading-6 text-slate-500">
-                {tx('Pesquise negócios, vagas, moradias, eventos e publicações reais da comunidade.')}
+              <p className="mt-4 hidden max-w-md text-[17px] leading-7 text-slate-500 sm:block">
+                {tx('Negócios, vagas, moradias e eventos da comunidade.')}
               </p>
-
-              <div className="mt-9">
-                <div className="mb-2 flex items-center justify-between">
-                  <p className="text-sm font-bold text-slate-800">{tx('Sugestões para começar')}</p>
-                  {!showAllSuggestions && suggestions.length > VISIBLE_SUGGESTIONS_COUNT ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllSuggestions(true)}
-                      className="flex items-center gap-0.5 text-xs font-bold text-brand-600 transition hover:text-brand-700"
-                    >
-                      {tx('Ver mais')} <ChevronRight size={14} />
-                    </button>
-                  ) : null}
-                </div>
-                <div className="divide-y divide-slate-100">
-                  {(showAllSuggestions ? suggestions : suggestions.slice(0, VISIBLE_SUGGESTIONS_COUNT)).map((suggestion) => (
-                    <button
-                      key={suggestion.title}
-                      type="button"
-                      onClick={() => void ask(suggestion.title)}
-                      className="group flex w-full items-center gap-3 py-3 text-left transition hover:bg-slate-50"
-                    >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-500">
-                        {suggestion.icon}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold leading-5 text-slate-800 group-hover:text-brand-700">{suggestion.title}</span>
-                        <span className="mt-1 inline-block text-xs font-semibold text-slate-400">{suggestion.category}</span>
-                      </span>
-                      <ChevronRight size={16} className="shrink-0 text-slate-300 group-hover:text-brand-400" />
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
           ) : (
             <div className="space-y-7">
@@ -413,28 +389,70 @@ export default function CommunityAssistantModal({ open, initialQuery = '', autoS
         </div>
       </main>
 
-      <footer className="fixed inset-x-0 bottom-0 border-t border-slate-100 bg-surface/95 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_35px_rgba(15,23,42,0.04)] backdrop-blur">
-        <div className="mx-auto w-full max-w-2xl">
-          {messages.length ? <button type="button" onClick={startNewQuestion} className="mb-2 inline-flex h-8 items-center gap-1.5 text-xs font-bold text-brand-600 sm:hidden"><RotateCcw size={14} /> {tx('Nova pergunta')}</button> : null}
-          <form onSubmit={submit} className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 p-1.5 pl-5 shadow-inner focus-within:border-brand-300 focus-within:bg-surface focus-within:ring-2 focus-within:ring-brand-100">
-            <input autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={voiceListening ? tx('Ouvindo... fale agora') : messages.length ? tx('Faça outra pergunta...') : tx('Pergunte sobre sua comunidade')} maxLength={300} className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none placeholder:text-slate-400" />
-            {voiceSupported ? (
+      <footer className={`fixed inset-x-0 bottom-0 z-10 px-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:pb-8 ${isEmpty ? '' : 'bg-gradient-to-t from-bg via-bg/95 to-transparent pt-10'}`}>
+        <div className="mx-auto w-full max-w-[900px]">
+          {isEmpty ? (
+            <div className="mb-5 flex flex-wrap justify-center gap-2.5 sm:mb-6 sm:gap-3">
+              {quickChips.map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => void ask(chip.question)}
+                  disabled={loading}
+                  className="rounded-full bg-surface px-4 py-2.5 text-sm font-medium text-text shadow-[0_2px_10px_rgba(15,43,99,0.07)] transition hover:text-brand-strong hover:shadow-[0_4px_16px_rgba(15,43,99,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:opacity-60 sm:px-6 sm:py-3 sm:text-[15px]"
+                >
+                  {tx(chip.label)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <form onSubmit={submit} className="rounded-[28px] bg-surface p-4 shadow-[0_18px_54px_rgba(15,43,99,0.10)] transition focus-within:ring-1 focus-within:ring-brand-200 sm:rounded-[32px] sm:p-5">
+            <input
+              ref={inputRef}
+              autoFocus
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder={voiceListening ? tx('Ouvindo... fale agora') : tx('Pergunte ao Gringo...')}
+              aria-label={tx('Pergunte ao Gringo...')}
+              maxLength={300}
+              className="block w-full bg-transparent px-1 py-2 text-lg text-text outline-none placeholder:text-slate-400 sm:text-xl"
+            />
+            <div className="mt-3 flex items-center gap-2 sm:mt-4">
               <button
                 type="button"
-                onClick={toggleVoice}
-                disabled={loading}
-                aria-label={voiceListening ? tx('Parar pesquisa por voz') : tx('Perguntar por voz')}
-                title={voiceListening ? tx('Ouvindo...') : tx('Perguntar por voz')}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition disabled:opacity-40 ${voiceListening ? 'animate-pulse bg-red-50 text-red-500' : 'text-slate-500 hover:bg-surface hover:text-brand-500'}`}
+                onClick={() => { startNewQuestion(); inputRef.current?.focus(); }}
+                aria-label={tx('Nova pergunta')}
+                title={tx('Nova pergunta')}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 sm:h-12 sm:w-12"
               >
-                <Mic size={17} aria-hidden="true" />
+                <Plus size={20} aria-hidden="true" />
               </button>
-            ) : null}
-            <button type="submit" disabled={!draft.trim() || loading} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white transition hover:brightness-105 disabled:opacity-40" aria-label={tx('Enviar pergunta')}><ArrowUp size={20} /></button>
+              <span className="flex-1" />
+              {voiceSupported ? (
+                <button
+                  type="button"
+                  onClick={toggleVoice}
+                  disabled={loading}
+                  aria-label={voiceListening ? tx('Parar pesquisa por voz') : tx('Perguntar por voz')}
+                  title={voiceListening ? tx('Ouvindo...') : tx('Perguntar por voz')}
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:opacity-40 ${voiceListening ? 'animate-pulse bg-red-50 text-red-500' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-strong'}`}
+                >
+                  <Mic size={20} aria-hidden="true" />
+                </button>
+              ) : null}
+              <button
+                type="submit"
+                disabled={!draft.trim() || loading}
+                aria-label={tx('Enviar pergunta')}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-[#4aa9ff] to-[#1380f2] text-white shadow-[0_6px_16px_rgba(0,125,235,0.30)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 disabled:opacity-70 sm:h-[58px] sm:w-[58px]"
+              >
+                <ArrowUp size={24} aria-hidden="true" />
+              </button>
+            </div>
           </form>
-          <div className="mt-2 flex items-center justify-between px-3 text-[11px] text-slate-400">
-            <span>{tx('Resposta por IA baseada em conteúdo público da comunidade.')}</span>
-            {lastSearchPath ? <button type="button" onClick={() => { onClose(); router.push(lastSearchPath); }} className="font-bold text-brand-600">{tx('Ver resultados')}</button> : null}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-3 text-xs text-slate-500">
+            <span>{tx('O Gringo usa IA e conteúdo público da comunidade.')}</span>
+            {lastSearchPath ? <button type="button" onClick={() => { onClose(); router.push(lastSearchPath); }} className="font-bold text-brand-strong">{tx('Ver resultados')}</button> : null}
           </div>
         </div>
       </footer>

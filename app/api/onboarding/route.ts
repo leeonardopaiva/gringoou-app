@@ -8,6 +8,7 @@ import { findRegionByKey } from '@/lib/region-store';
 import { canUseRegionCountry, REGION_COUNTRY_BLOCKED_MESSAGE } from '@/lib/region-country-access';
 import { validateUsernameValue } from '@/lib/username';
 import { onboardingSchema } from '@/lib/validators';
+import { restoreCityAccents } from '@/lib/server/cities';
 
 export async function POST(request: Request) {
   const session = await getServerAuthSession();
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
       gender: parsed.data.gender,
       age: parsed.data.age,
       timeAbroad: parsed.data.timeAbroad,
-      birthCity: parsed.data.birthCity,
+      birthCity: restoreCityAccents(parsed.data.birthCity) ?? parsed.data.birthCity,
       onboardingCompleted: true,
       // Quem entra por Google não passa pelo cadastro com senha: o aceite é registrado ao concluir o perfil.
       termsAcceptedAt: new Date(),

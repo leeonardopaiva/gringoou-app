@@ -11,11 +11,13 @@ import { SubHeader } from '../components/ui/SubHeader';
 import { MarketplaceCard } from '../components/marketplace/MarketplaceCard';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyNotice } from '../components/ui/EmptyNotice';
 import { Skeleton } from '../components/ui/Skeleton';
 import { Pagination } from '../components/ui/Pagination';
 import { Modal } from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { useToast } from '../components/feedback/ToastProvider';
+import { useMessaging } from '../lib/MessagingProvider';
 import CloudinaryImageField from '../components/forms/CloudinaryImageField';
 import ImageGalleryField from '../components/forms/ImageGalleryField';
 import FieldErrorMessage from '../components/forms/FieldErrorMessage';
@@ -98,6 +100,15 @@ const MarketplaceList: React.FC<MarketplaceListProps> = ({ user, initialData }) 
   const { data: session } = useSession();
   const searchParams = useSearchParams();
   const { showToast } = useToast();
+  const { startConversation } = useMessaging();
+  const [contactingId, setContactingId] = useState<string | null>(null);
+
+  const handleContactSeller = async (target: MarketplaceItemContract) => {
+    setContactingId(target.id);
+    const contactError = await startConversation(target.id, target.sellerUsername, `Olá! Tenho interesse no anúncio "${target.title}".`);
+    if (contactError) showToast(contactError, 'error');
+    setContactingId(null);
+  };
   const contextRegionKey = useActiveRegion();
   const activeRegionKey = contextRegionKey || session?.user?.regionKey || user.regionKey || '';
 
@@ -279,7 +290,7 @@ const MarketplaceList: React.FC<MarketplaceListProps> = ({ user, initialData }) 
             >
               <MessageCircle size={18} />
             </Link>
-            <Button size="sm" iconLeft={<Plus size={16} />} aria-label={tx('Anunciar')} onClick={() => setShowCreate(true)}>
+            <Button size="sm" variant="neutral" iconLeft={<Plus size={16} />} aria-label={tx('Anunciar')} onClick={() => setShowCreate(true)}>
               <span className="hidden sm:inline">{tx('Anunciar')}</span>
             </Button>
           </div>
@@ -341,8 +352,8 @@ const MarketplaceList: React.FC<MarketplaceListProps> = ({ user, initialData }) 
         </div>
       ) : filteredCount === 0 ? (
         <div className="mt-6">
-          <EmptyState
-            icon={<ShoppingBag size={28} />}
+          <EmptyNotice
+            icon="generic"
             title={tx('Nenhum anúncio encontrado')}
             description={tx('Ajuste os filtros ou publique o primeiro anúncio da sua região.')}
             action={
@@ -364,6 +375,8 @@ const MarketplaceList: React.FC<MarketplaceListProps> = ({ user, initialData }) 
                 item={item}
                 onToggleFavorite={() => handleToggleFavorite(item.id)}
                 favoriteToggling={togglingId === item.id}
+                onContactSeller={(target) => void handleContactSeller(target)}
+                contactingSeller={contactingId === item.id}
               />
             ))}
           </ListingGrid>
@@ -497,7 +510,7 @@ const MarketplaceList: React.FC<MarketplaceListProps> = ({ user, initialData }) 
 
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-600">{tx('Imagem principal')}</label>
-            <CloudinaryImageField
+            <CloudinaryImageField role="adPhoto"
               value={form.imageUrl}
               onChange={(value) => {
                 setForm((current) => ({ ...current, imageUrl: value }));

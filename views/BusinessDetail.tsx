@@ -17,9 +17,9 @@ import {
   PencilLine,
   Phone,
   Share2,
-  X,
   Send,
 } from 'lucide-react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import PageHeader from '../components/navigation/PageHeader';
 import StarRating from '../components/engagement/StarRating';
 import { useToast } from '../components/feedback/ToastProvider';
@@ -454,7 +454,7 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
               { label: tx('Editar informações'), icon: <PencilLine size={16} />, onClick: () => handleOpenEditModal('info') },
               { label: tx('Editar imagens'), icon: <Images size={16} />, onClick: () => handleOpenEditModal('media') },
               { label: tx('Editar contato'), icon: <Phone size={16} />, onClick: () => handleOpenEditModal('contact') },
-              ...(business.status === 'PUBLISHED' ? [{ label: tx('Promover com Ads'), icon: <Megaphone size={16} />, onClick: () => window.location.assign(`/ads/promover/${business.id}`) }] : []),
+              ...(business.status === 'PUBLISHED' ? [{ label: tx('Criar campanha'), icon: <Megaphone size={16} />, onClick: () => window.location.assign(`/ads/promover/${business.id}`) }] : []),
             ] }]}
           />
 
@@ -545,7 +545,7 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
         </header>
 
         {/* Ações de contato: a principal ocupa o espaço, as demais são ícones. */}
-        <div className="flex items-stretch gap-2.5">
+        <div className="flex flex-wrap items-stretch gap-2.5">
           {!business.isOwner && business.ownerId ? (
             <button
               type="button"
@@ -554,7 +554,7 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
                 startDirectConversation(business.ownerId, { type: 'business', id: business.id });
               }}
               disabled={contacting}
-              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 text-sm font-bold text-white shadow-sm transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-12 min-w-[12rem] flex-1 items-center justify-center gap-2 rounded-xl bg-brand-strong px-5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-strong-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <MessageCircle size={18} />
               {contacting ? tx('Abrindo conversa...') : tx('Falar com o negócio')}
@@ -571,8 +571,9 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
             </a>
           ) : null}
           {callHref ? (
-            <a href={callHref} aria-label={tx('Ligar')} title={tx('Ligar')} className="inline-flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-surface text-slate-700 transition hover:bg-slate-50">
-              <Phone size={18} />
+            <a href={callHref} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-surface px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
+              <Phone size={18} aria-hidden="true" />
+              {tx('Ligar')}
             </a>
           ) : null}
         </div>
@@ -685,15 +686,7 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={handleCloseEditModal}
-                disabled={savingBusiness}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 disabled:opacity-60"
-                aria-label={tx('Fechar modal')}
-              >
-                <X size={18} />
-              </button>
+              <CloseButton onClick={handleCloseEditModal} disabled={savingBusiness} />
             </div>
 
             <div className="flex gap-2 border-b border-slate-100 px-5 py-3">
@@ -750,7 +743,7 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-400">{tx('URL da página')}</label>
+                    <label className="text-xs font-bold uppercase tracking-wide text-slate-400">{tx('Endereço da página')}</label>
                     <div className="flex overflow-hidden rounded-full border border-input bg-surface text-sm">
                       <span className="shrink-0 px-4 py-3 text-slate-400">{'/businesses/'}</span>
                       <input value={slugDraft} onChange={(event) => setSlugDraft(event.target.value)} className="min-w-0 flex-1 bg-transparent py-3 pr-4 font-medium text-foreground outline-none" placeholder={tx('trustapizzashop')} />
@@ -856,11 +849,11 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
 
               {editModalTab === 'media' ? (
                 <>
-                  <CloudinaryImageField
+                  <CloudinaryImageField role="cover"
                     value={coverDraft}
                     onChange={setCoverDraft}
                     folder="businesses"
-                    placeholder={tx('Link da imagem de capa')}
+                    placeholder={tx('Imagem de capa')}
                     cropAspect={2}
                     hint={tx('Essa imagem aparece no topo da página do negócio.')}
                   />

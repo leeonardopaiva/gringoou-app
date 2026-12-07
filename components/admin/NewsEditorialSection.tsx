@@ -384,13 +384,13 @@ export default function NewsEditorialSection({ canDelete = true }: { canDelete?:
           <div>
             <span className={labelClass}>{tx('Imagem de capa')}</span>
             <div className="mt-1">
-              <CloudinaryImageField value={form.imageUrl} onChange={setField('imageUrl')} folder="news" cropAspect={16 / 9} height={140} hint={tx('Opcional. Sem imagem, o card usa um fallback.')} />
+              <CloudinaryImageField role="newsImage" value={form.imageUrl} onChange={setField('imageUrl')} folder="news" cropAspect={16 / 9} height={140} hint={tx('Opcional. Sem imagem, o card usa um fallback.')} />
             </div>
             <input
               type="url"
               inputMode="url"
               placeholder={tx('ou cole o link da imagem')}
-              aria-label={tx('Link da imagem')}
+              aria-label={tx('Imagem')}
               value={form.imageUrl}
               onChange={(event) => setField('imageUrl')(event.target.value)}
               className={`${fieldClass} mt-2`}

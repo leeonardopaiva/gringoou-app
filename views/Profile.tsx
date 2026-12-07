@@ -5,7 +5,8 @@ import { VerifyPhoneForm } from '../components/app/VerifyPhoneForm';
 import { ImageEditMenu } from '@/components/ui/ImageEditMenu';
 import { MessagePolicyOptions, type MessagePolicy } from '@/components/profile/MessagePrivacySection';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { BadgeCheck, CalendarDays, Copy, Globe, Mail, MapPin, PencilLine, Phone, Plus, UserRound, X } from 'lucide-react';
+import { BadgeCheck, CalendarDays, Copy, Eye, Globe, Mail, MapPin, PencilLine, Phone, Plus, UserRound, X } from 'lucide-react';
+import Link from 'next/link';
 import { useToast } from '../components/feedback/ToastProvider';
 import { getClientAppBaseUrl } from '../lib/client-app-url';
 import CloudinaryImageField from '../components/forms/CloudinaryImageField';
@@ -313,7 +314,7 @@ const Profile: React.FC<{
   }, [profile.username]);
 
   const publicProfileUrl = useMemo(
-    () => `${getClientAppBaseUrl()}/${profile.username || 'seu-perfil'}`,
+    () => `${getClientAppBaseUrl()}/perfil/${encodeURIComponent(profile.username || 'seu-perfil')}`,
     [profile.username],
   );
 
@@ -676,7 +677,13 @@ const Profile: React.FC<{
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.28),_transparent_28%)]" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-scrim/30 via-scrim/5 to-transparent" />
-          <div className="absolute right-4 top-4 flex gap-2">
+          <div className="absolute left-4 right-4 top-4 flex flex-wrap justify-end gap-2">
+            {profile.username ? (
+              <Link href={`/perfil/${encodeURIComponent(profile.username)}`} className="inline-flex items-center gap-2 rounded-2xl border border-white/60 bg-surface/85 px-4 py-3 text-sm font-bold text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
+                <Eye size={16} aria-hidden="true" />
+                {tx('Ver como eles me veem')}
+              </Link>
+            ) : null}
             <button type="button" onClick={openEditProfileModal} className="rounded-2xl border border-white/60 bg-surface/85 px-4 py-3 text-sm font-bold text-slate-600 inline-flex items-center gap-2" aria-label={tx('Editar perfil completo')}>
               <PencilLine size={16} />
               {tx('Editar perfil')}
@@ -733,14 +740,14 @@ const Profile: React.FC<{
                   <div>
                     <h3 className="mb-3 text-sm font-bold text-slate-600">{tx('Capa do perfil')}</h3>
                     <div className="space-y-3">
-                      <CloudinaryImageField value={profileEditDraft.coverImageUrl} onChange={(coverImageUrl) => setProfileEditDraft((c) => c ? { ...c, coverImageUrl } : null)} folder="profiles" cropAspect={2} placeholder={tx('Link da capa')} hint={tx('Use uma imagem horizontal para destacar seu perfil.')} />
+                      <CloudinaryImageField role="cover" value={profileEditDraft.coverImageUrl} onChange={(coverImageUrl) => setProfileEditDraft((c) => c ? { ...c, coverImageUrl } : null)} folder="profiles" cropAspect={2} placeholder={tx('Capa do perfil')} hint={tx('Use uma imagem horizontal para destacar seu perfil.')} />
                     </div>
                   </div>
 
                   <div className="border-t border-slate-200 pt-4">
                     <h3 className="mb-3 text-sm font-bold text-slate-600">{tx('Foto do perfil')}</h3>
                     <div className="space-y-3">
-                      <CloudinaryImageField value={profileEditDraft.image} onChange={(image) => setProfileEditDraft((c) => c ? { ...c, image } : null)} folder="profiles" cropAspect={1} placeholder={tx('Link da foto do perfil')} hint={tx('Envie uma foto quadrada, com o rosto bem visível.')} />
+                      <CloudinaryImageField role="avatar" value={profileEditDraft.image} onChange={(image) => setProfileEditDraft((c) => c ? { ...c, image } : null)} folder="profiles" cropAspect={1} placeholder={tx('Foto do perfil')} hint={tx('Envie uma foto quadrada, com o rosto bem visível.')} />
                     </div>
                   </div>
 
@@ -752,6 +759,18 @@ const Profile: React.FC<{
                       </Field>
                       <Field label={tx('Nome público')} required error={profileErrors.username}>
                         <Input label={tx('Nome público')} required error={profileErrors.username} value={profileEditDraft.username} onChange={(username) => { clearProfileError('username'); setProfileEditDraft((c) => c ? { ...c, username: normalizeUsernameInput(username) } : null); }} placeholder={tx('Como você aparece na comunidade')} icon={<Globe size={16} />} />
+                        <div className="mt-1.5 flex items-center justify-between gap-2 px-1">
+                          <span className="min-w-0 break-all text-caption text-slate-500">{`${getClientAppBaseUrl()}/perfil/${profileEditDraft.username || tx('seu-nome')}`}</span>
+                          <button
+                            type="button"
+                            disabled={!profileEditDraft.username}
+                            onClick={() => navigator.clipboard.writeText(`${getClientAppBaseUrl()}/perfil/${encodeURIComponent(profileEditDraft.username)}`).then(() => showToast(tx('Link do perfil copiado.'), 'success')).catch(() => showToast(`${getClientAppBaseUrl()}/perfil/${profileEditDraft.username}`, 'info', 5000))}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-caption font-bold text-brand-600 transition hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:opacity-50"
+                          >
+                            <Copy size={12} aria-hidden="true" />
+                            {tx('Copiar link')}
+                          </button>
+                        </div>
                       </Field>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <Field label={tx('Telefone')} error={profileErrors.phone}>
@@ -889,7 +908,7 @@ const Profile: React.FC<{
               <Meta label={tx('Telefone')} value={profile.phone || tx('Não informado')} icon={<Phone size={16} />} />
             </div>
             <Meta label={tx('Região atual')} value={profile.locationLabel} icon={<MapPin size={16} />} />
-            <Meta label={tx('URL pública')} value={publicProfileUrl} icon={<Globe size={16} />} />
+            <Meta label={tx('Endereço do perfil')} value={publicProfileUrl} icon={<Globe size={16} />} />
           </div>
       </Section>
 

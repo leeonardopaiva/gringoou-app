@@ -53,7 +53,7 @@ const getErrors = (issues: Array<{ path: PropertyKey[]; message: string }>) =>
   }, {});
 
 export const AdWizard: React.FC = () => {
-  const { tx } = useLanguage();
+  const { tx, language } = useLanguage();
   const router = useRouter();
   const { account, loading: accountLoading, setAccountSwitchLocked } = useAdAccount();
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -318,7 +318,7 @@ export const AdWizard: React.FC = () => {
   if (!account.businessId) {
     return (
       <div className="mx-auto max-w-[720px] rounded-3xl border border-slate-200 bg-surface p-6 shadow-sm sm:p-8">
-        <p className="text-[11px] font-extrabold uppercase tracking-wide text-brand-500">{tx('Antes de promover')}</p>
+        <p className="text-[11px] font-extrabold uppercase tracking-wide text-brand-500">{tx('Antes de anunciar')}</p>
         <h1 className="mt-2 text-2xl font-extrabold text-ink">{tx('Ative a página do seu negócio')}</h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">{tx('Revise os dados públicos de')} <strong>{account.name}</strong>{tx('. A página será vinculada a esta conta Ads e enviada para aprovação.')}</p>
         <Button className="mt-6" onClick={() => router.push(`/businesses?create=1&adAccountId=${encodeURIComponent(account.id)}`)}>{tx('Criar página do negócio')}</Button>
@@ -342,7 +342,12 @@ export const AdWizard: React.FC = () => {
             ) : null}
           </div>
         </div>
-        <WizardStepper currentStep={state.step} steps={STEPS} className="mt-5" />
+        <WizardStepper
+          currentStep={state.step}
+          steps={STEPS}
+          className="mt-5"
+          onStepClick={saving || paymentProcessing || paymentSubmitted ? undefined : (step) => dispatch({ type: 'STEP', payload: step as AdWizardData['step'] })}
+        />
       </header>
 
       <ConfirmModal
@@ -374,7 +379,7 @@ export const AdWizard: React.FC = () => {
         <div className="mx-auto grid max-w-[1080px] grid-cols-3 items-center gap-3">
           <div><Button variant="ghost" disabled={state.step === 1 || saving || paymentProcessing} onClick={() => dispatch({ type: 'STEP', payload: Math.max(1, state.step - 1) as AdWizardData['step'] })}>{tx('Voltar')}</Button></div>
           <div className="flex justify-center">{state.step >= 2 && state.step < 4 ? <Button variant="ghost" loading={saving} onClick={() => void saveDraft(true)}>{tx('Salvar rascunho')}</Button> : null}</div>
-          <div className="flex justify-end">{state.step < 4 ? <Button loading={saving} disabled={state.step === 1 && !state.goal} onClick={() => void nextStep()}>{state.step === 3 && !businessApproved ? tx('Salvar rascunho') : tx('Continuar')}</Button> : <Button type="submit" form={AD_PAYMENT_FORM_ID} loading={paymentProcessing || saving} disabled={!clientSecret || paymentSubmitted}>{tx('Pagar')} {formatAdCurrency(checkoutAmount)} {tx('e Enviar para Analise')}</Button>}</div>
+          <div className="flex justify-end">{state.step < 4 ? <Button loading={saving} disabled={state.step === 1 && !state.goal} onClick={() => void nextStep()}>{state.step === 3 && !businessApproved ? tx('Salvar rascunho') : tx('Continuar')}</Button> : <Button type="submit" form={AD_PAYMENT_FORM_ID} loading={paymentProcessing || saving} disabled={!clientSecret || paymentSubmitted}>{tx('Pagar')} {formatAdCurrency(checkoutAmount, language)}</Button>}</div>
         </div>
       </footer>
     </div>

@@ -12,7 +12,6 @@ import {
   CalendarDays,
   ChevronDown,
   CloudUpload,
-  Flag,
   ImageIcon,
   LayoutGrid,
   LogOut,
@@ -29,12 +28,13 @@ import {
   ShieldCheck,
   Ticket,
   Users,
-  X,
+  UsersRound,
   Link2,
 } from 'lucide-react';
 import GringoouLogo from '@/components/icons/GringoouLogo';
 import FriendRequestBell from '@/components/feedback/FriendRequestBell';
 import { Popover } from '@/components/ui/Popover';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { Avatar } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import type { User } from '@/types';
@@ -114,8 +114,7 @@ export default function AdminShell({ user, children }: { user: User; children: R
           <Avatar src={user.avatar} name={user.name} size="sm" />
           <div className="min-w-0"><p className="truncate text-xs font-bold text-slate-900">{user.name}</p><p className="text-[10px] text-slate-400">{user.role === UserRole.MODERATOR ? tx('Moderador(a)') : tx('Administrador(a)')}</p></div>
         </div>
-        <Link href="/home" className="mt-2 flex items-center gap-2 rounded-xl px-2 py-2 text-xs font-medium text-slate-500 hover:bg-slate-50"><Flag size={14} />{tx('Voltar à comunidade')}</Link>
-        <button type="button" onClick={() => signOut({ callbackUrl: '/login' })} className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-xs font-bold text-red-600 hover:bg-red-50"><LogOut size={14} />{tx('Sair')}</button>
+        <button type="button" onClick={() => signOut({ callbackUrl: '/login?switchAccount=1' })} className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-xs font-bold text-red-600 hover:bg-red-50"><LogOut size={14} />{tx('Sair')}</button>
       </div>
     </div>
   );
@@ -123,7 +122,7 @@ export default function AdminShell({ user, children }: { user: User; children: R
   return (
     <div className="min-h-dvh bg-wash-1 text-ink">
       <aside className="fixed inset-y-0 left-0 z-50 hidden w-72 border-r border-slate-200 lg:block">{sidebar}</aside>
-      {mobileOpen ? <div className="fixed inset-0 z-[80] lg:hidden"><button type="button" aria-label={tx('Fechar menu')} className="absolute inset-0 bg-scrim/35" onClick={() => setMobileOpen(false)} /><aside className="relative h-full w-72 shadow-xl">{sidebar}<button type="button" aria-label={tx('Fechar')} className="absolute right-3 top-5 rounded-full p-2 text-slate-500" onClick={() => setMobileOpen(false)}><X size={20} /></button></aside></div> : null}
+      {mobileOpen ? <div className="fixed inset-0 z-[80] lg:hidden"><button type="button" aria-label={tx('Fechar menu')} className="absolute inset-0 bg-scrim/35" onClick={() => setMobileOpen(false)} /><aside className="relative h-full w-72 shadow-xl">{sidebar}<CloseButton className="absolute right-3 top-4" onClick={() => setMobileOpen(false)} /></aside></div> : null}
       <div className="lg:pl-72">
         <header className="sticky top-0 z-40 flex h-[74px] items-center justify-between border-b border-slate-200 bg-surface px-4 sm:px-7">
           <div className="flex items-center gap-3"><button type="button" className="rounded-xl p-2 text-slate-600 lg:hidden" onClick={() => setMobileOpen(true)}><Menu size={22} /></button><span className="text-sm font-extrabold">{user.role === UserRole.MODERATOR ? tx('Moderação') : tx('Administração')}</span></div>
@@ -138,8 +137,8 @@ export default function AdminShell({ user, children }: { user: User; children: R
                 <div>
                   <Link href={profileHref} onClick={() => setAccountMenuOpen(false)} className="flex items-center gap-3 rounded-xl p-3 hover:bg-slate-50"><Avatar src={user.avatar} name={user.name} size="sm" /><span className="min-w-0"><strong className="block truncate text-sm text-slate-900">{user.name}</strong><span className="block truncate text-xs text-slate-500">{user.email || tx('Administrador')}</span></span></Link>
                   <div className="my-1 border-t border-slate-100" />
-                  <Link href="/home" onClick={() => setAccountMenuOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><Flag size={16} />{tx('Voltar a comunidade')}</Link>
-                  <button type="button" onClick={() => void signOut({ callbackUrl: '/login' })} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut size={16} />{tx('Sair')}</button>
+                  <Link href="/home" onClick={() => setAccountMenuOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><UsersRound size={16} />{tx('Voltar à comunidade')}</Link>
+                  <button type="button" onClick={() => void signOut({ callbackUrl: '/login?switchAccount=1' })} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50"><LogOut size={16} />{tx('Sair')}</button>
                 </div>
               </Popover>
             </div>

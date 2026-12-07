@@ -27,12 +27,16 @@ const dark = {};
 
 // Neutros (slate). Os valores claros são os do próprio Tailwind.
 for (const shade of SHADES) light[`--color-slate-${shade}`] = get('slate', shade);
+// Texto secundário (datas, localização, rodapé de cards) usa slate-400/500. Os valores originais do Tailwind
+// ficam abaixo de 4,5:1 sobre branco e sobre fundos suaves (WCAG AA); estes cumprem o mínimo.
+light['--color-slate-400'] = '#5f6e84';
+light['--color-slate-500'] = '#526077';
 Object.assign(dark, {
   '--color-slate-50': '#141e28',
   '--color-slate-100': '#1a2733',
   '--color-slate-200': '#263543',
   '--color-slate-300': '#364859',
-  '--color-slate-400': '#6a8195',
+  '--color-slate-400': '#8398ab',
   '--color-slate-500': '#8da2b5',
   '--color-slate-600': '#a9bac9',
   '--color-slate-700': '#c5d2dd',
@@ -75,7 +79,7 @@ Object.assign(light, {
   '--color-foreground': '#0f2b3d',
   '--color-bg': '#f9f9f9',
   '--color-surface': '#ffffff',
-  '--color-muted-foreground': '#4a7a96',
+  '--color-muted-foreground': '#3f6f8b',
   '--color-border': '#f3f4f6',
   '--color-input': '#dbe6ec',
   '--color-navy': '#0f2b3d',

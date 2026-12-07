@@ -5,6 +5,7 @@ export * from './Card';
 export * from './Alert';
 export * from './Input';
 export * from './Modal';
+export * from './CloseButton';
 export * from './Dropdown';
 export * from './Skeleton';
 export * from './Spinner';

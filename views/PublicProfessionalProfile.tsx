@@ -255,7 +255,7 @@ const PublicProfessionalProfileView: React.FC<PublicProfessionalProfileProps> = 
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Link href={`/businesses/${business.slug}`} className="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-surface px-3 text-xs font-bold text-slate-700">{tx('Ver página')}</Link>
                         {isOwnProfile ? <Link href={`/businesses/${business.slug || business.id}/gerenciar`} className="inline-flex min-h-9 items-center rounded-full border border-brand-100 bg-brand-50 px-3 text-xs font-bold text-brand-600">{tx('Gerenciar')}</Link> : null}
-                        {isOwnProfile ? <Link href={`/ads/promover/${business.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-brand-500 px-3 text-xs font-bold text-white"><Megaphone size={13} />{tx('Promover')}</Link> : null}
+                        {isOwnProfile ? <Link href={`/ads/promover/${business.id}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-brand-500 px-3 text-xs font-bold text-white"><Megaphone size={13} />{tx('Criar campanha')}</Link> : null}
                       </div>
                     </div>
                   </div>

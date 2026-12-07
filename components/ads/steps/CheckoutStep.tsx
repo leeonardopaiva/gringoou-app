@@ -76,6 +76,10 @@ export function CheckoutStep({ state, clientSecret, error, onProcessing, onSucce
           ) : <p className="mt-1 text-4xl font-extrabold tracking-tight text-[#0787f9]">{formatAdCurrency(amount)}</p>}
           <p className="mt-2 text-xs leading-5 text-slate-500">{tx('Valor calculado e validado no servidor. A campanha segue para análise depois da confirmação do pagamento.')}</p>
         </div>
+        <div className="mt-4 rounded-2xl border border-border bg-surface p-4">
+          <p className="text-sm font-bold text-text">{tx('O que acontece depois de pagar')}</p>
+          <p className="mt-1 text-xs leading-5 text-slate-600">{tx('Depois do pagamento, o anúncio passa pela análise da equipe do Gringoou e só começa a ser exibido depois de aprovado.')}</p>
+        </div>
       </Card>
       <Card className="self-start border border-slate-200 bg-wash-4 shadow-none">
         <div className="mb-5 rounded-2xl border border-slate-200 bg-surface p-4">

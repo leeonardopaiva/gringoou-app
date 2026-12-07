@@ -22,7 +22,10 @@ export async function resolve(specifier, context, next) {
     const base = path.join(root, specifier.slice(2));
     for (const suffix of candidates) {
       const file = base + suffix;
-      if (existsSync(file) && statSync(file).isFile()) return { url: pathToFileURL(file).href, shortCircuit: true };
+      if (existsSync(file) && statSync(file).isFile()) {
+        // Arquivos JSON importados pelo app (ex.: base de cidades) precisam do atributo de tipo no Node puro.
+        return { url: pathToFileURL(file).href, shortCircuit: true, ...(file.endsWith('.json') ? { importAttributes: { type: 'json' } } : {}) };
+      }
     }
   }
   // Importações relativas sem extensão dentro do código do app.

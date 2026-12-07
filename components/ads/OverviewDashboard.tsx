@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, Copy, Download, Filter, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { CalendarDays, Copy, Download, Filter, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { Alert, Badge, Button, Card, ConfirmModal, Input, Modal, Select, Textarea } from '@/components/ui';
 import { useToast } from '@/components/feedback/ToastProvider';
 import CloudinaryImageField from '@/components/forms/CloudinaryImageField';
@@ -227,7 +228,7 @@ export function OverviewDashboard({ data }: OverviewDashboardProps) {
   return (
     <div className="mx-auto w-full max-w-[1380px] space-y-7">
       {!account?.businessId ? (
-        <Alert tone="atencao" title={tx('Crie a página do negócio para começar a promover.')} className="items-center rounded-full border-amber-300 bg-amber-50 px-6 py-4 shadow-none">
+        <Alert tone="atencao" title={tx('Crie a página do negócio para começar a anunciar.')} className="items-center rounded-full border-amber-300 bg-amber-50 px-6 py-4 shadow-none">
           <button type="button" onClick={() => router.push(`/businesses?create=1&adAccountId=${encodeURIComponent(account?.id || '')}`)} className="text-sm font-bold text-brand-500 underline underline-offset-2">{tx('Criar página')}</button>
         </Alert>
       ) : account.businessStatus !== 'PUBLISHED' ? (
@@ -242,7 +243,7 @@ export function OverviewDashboard({ data }: OverviewDashboardProps) {
           <Select value={data.range.key} prefixIcon={<CalendarDays size={17} />} onChange={(event) => router.push(`/ads/overview?range=${event.target.value}`)} className="min-w-[150px]">
             <option value="7d">{tx('Últimos 7 dias')}</option><option value="month">{tx('Este mês')}</option><option value="all">{tx('Total')}</option>
           </Select>
-          <Button iconLeft={<Plus size={19} />} onClick={() => router.push('/ads/wizard')}>{tx('Criar Campanha')}</Button>
+          <Button iconLeft={<Plus size={19} />} onClick={() => router.push('/ads/wizard')}>{tx('Criar campanha')}</Button>
         </div>
       </div>
 
@@ -274,14 +275,14 @@ export function OverviewDashboard({ data }: OverviewDashboardProps) {
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2 pb-3">
-            <Button size="sm" iconOnly aria-label={tx('Nova campanha')} title={tx('Nova campanha')} iconLeft={<Plus size={17} />} onClick={() => router.push('/ads/wizard')} />
+            <Button size="sm" iconOnly aria-label={tx('Criar campanha')} title={tx('Criar campanha')} iconLeft={<Plus size={17} />} onClick={() => router.push('/ads/wizard')} />
             <Button size="sm" iconOnly variant="ghost" aria-label={tx('Exportar CSV')} title={tx('Exportar a lista atual em CSV')} iconLeft={<Download size={16} />} className="bg-slate-50 text-slate-500" onClick={exportCsv} />
             <div className="w-full sm:w-[190px]"><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tx('Buscar...')} aria-label={tx('Buscar campanhas')} prefixIcon={<Search size={16} />} /></div>
             <Button ref={filterRef} size="sm" iconOnly variant="ghost" aria-label={tx('Filtros')} title={tx('Filtros')} aria-expanded={filterOpen} iconLeft={<Filter size={16} />} className={activeFilters ? 'bg-brand-50 text-brand-500' : 'text-slate-500'} onClick={() => setFilterOpen((value) => !value)} />
             <Popover open={filterOpen} onClose={() => setFilterOpen(false)} anchorRef={filterRef} align="end" role="dialog" className="w-72 p-4">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-extrabold text-ink">{tx('Filtros')}</p>
-                <button type="button" aria-label={tx('Fechar filtros')} onClick={() => setFilterOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={16} /></button>
+                <CloseButton onClick={() => setFilterOpen(false)} />
               </div>
               <label className="mt-3 block text-xs font-bold text-slate-500">{tx('Objetivo')}</label>
               <Select value={goalFilter} onChange={(event) => setGoalFilter(event.target.value)} className="mt-1">
@@ -380,7 +381,7 @@ export function OverviewDashboard({ data }: OverviewDashboardProps) {
         {revisionForm ? <div className="max-h-[65dvh] space-y-4 overflow-y-auto pr-1">
           <div><label className="mb-1.5 block text-xs font-bold text-slate-600">{tx('Título')}</label><Input value={revisionForm.headline} maxLength={70} onChange={(event) => setRevisionForm((current) => current ? { ...current, headline: event.target.value } : current)} /></div>
           <div><label className="mb-1.5 block text-xs font-bold text-slate-600">{tx('Descrição')}</label><Textarea value={revisionForm.description} maxLength={600} onChange={(event) => setRevisionForm((current) => current ? { ...current, description: event.target.value } : current)} /></div>
-          <div><label className="mb-1.5 block text-xs font-bold text-slate-600">{tx('Imagem')}</label><CloudinaryImageField value={revisionForm.imageUrl} onChange={(imageUrl) => setRevisionForm((current) => current ? { ...current, imageUrl } : current)} folder="banners" cropAspect={4 / 3} height={200} /></div>
+          <div><label className="mb-1.5 block text-xs font-bold text-slate-600">{tx('Imagem')}</label><CloudinaryImageField role="banner" value={revisionForm.imageUrl} onChange={(imageUrl) => setRevisionForm((current) => current ? { ...current, imageUrl } : current)} folder="banners" cropAspect={4 / 3} height={200} /></div>
           <div><label className="mb-1.5 block text-xs font-bold text-slate-600">{tx('CTA')}</label><Input value={revisionForm.ctaLabel} maxLength={40} onChange={(event) => setRevisionForm((current) => current ? { ...current, ctaLabel: event.target.value } : current)} /></div>
           <div><label className="mb-1.5 block text-xs font-bold text-slate-600">{tx('Destino')}</label><Input value={revisionForm.destination} maxLength={500} onChange={(event) => setRevisionForm((current) => current ? { ...current, destination: event.target.value } : current)} /></div>
         </div> : null}

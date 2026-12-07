@@ -25,6 +25,8 @@ import type { BusinessesInitialData } from '../lib/content-contracts';
 import { ContentColumn } from '../components/ui/ContentColumn';
 import { FeedCard } from '../components/ui/FeedCard';
 import { Badge } from '../components/ui/Badge';
+import { Button, buttonClassName } from '../components/ui/Button';
+import { CloseButton } from '../components/ui/CloseButton';
 import { CharacterCounter } from '../components/ui/CharacterCounter';
 import PageHeader from '../components/navigation/PageHeader';
 import { SubHeader } from '../components/ui/SubHeader';
@@ -265,7 +267,7 @@ const BusinessList: React.FC<BusinessListProps> = ({
 
       showToast(
         legacyAdAccountId
-          ? 'Página criada e vinculada. Aguarde a aprovação para promover.'
+          ? 'Página criada e vinculada. Aguarde a aprovação para anunciar.'
           : 'Seu negócio foi enviado para aprovação.',
         'success',
       );
@@ -314,9 +316,9 @@ const BusinessList: React.FC<BusinessListProps> = ({
     <ContentColumn size="compact" className="space-y-6 pb-20 animate-in fade-in duration-500">
       <div className="space-y-4">
         <PageHeader title={tx('Negócios')} action={
-          <button type="button" onClick={() => setShowCreateForm(true)} className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-4 py-2 text-xs font-bold text-white transition hover:brightness-105">
-            <Plus size={16} /> {tx('Criar negócio')}
-          </button>
+          <Button size="sm" variant="neutral" iconLeft={<Plus size={16} />} onClick={() => setShowCreateForm(true)}>
+            {tx('Criar negócio')}
+          </Button>
         } />
       </div>
       {showCreateForm ? (
@@ -324,7 +326,7 @@ const BusinessList: React.FC<BusinessListProps> = ({
           <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200 bg-surface p-4 shadow-2xl sm:p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-lg font-bold theme-text">{tx('Cadastrar negócio')}</h3>
-              <button type="button" onClick={() => setShowCreateForm(false)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600">{tx('Fechar')}</button>
+              <CloseButton onClick={() => setShowCreateForm(false)} />
             </div>
             <form onSubmit={handleCreateBusiness} className="space-y-3">
               <input required value={createForm.name} onChange={(event) => setCreateForm((current) => ({ ...current, name: event.target.value }))} onInput={() => clearFieldError('name')} aria-invalid={Boolean(fieldErrors.name)} placeholder={tx('Nome do negócio')} className="theme-outline-ring w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none" />
@@ -348,7 +350,7 @@ const BusinessList: React.FC<BusinessListProps> = ({
                 <input value={createForm.instagram} onChange={(event) => setCreateForm((current) => ({ ...current, instagram: event.target.value }))} placeholder={tx('Instagram')} className="theme-outline-ring w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none" />
               </div>
               <FieldErrorMessage message={fieldErrors.website} />
-              <CloudinaryImageField value={createForm.imageUrl} onChange={(value) => setCreateForm((current) => ({ ...current, imageUrl: value }))} onClearError={() => clearFieldError('imageUrl')} error={fieldErrors.imageUrl} folder="businesses" cropAspect={2} placeholder={tx('Link da imagem de capa')} hint={tx('Envie a capa pela Cloudinary ou cole uma URL pública.')} />
+              <CloudinaryImageField role="cover" value={createForm.imageUrl} onChange={(value) => setCreateForm((current) => ({ ...current, imageUrl: value }))} onClearError={() => clearFieldError('imageUrl')} error={fieldErrors.imageUrl} folder="businesses" cropAspect={2} placeholder={tx('Imagem de capa')} hint={tx('Envie a imagem de capa.')} />
               <button type="submit" disabled={submitting || !createForm.regionKey} className="theme-bg theme-bg-hover w-full rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-md disabled:opacity-60">
                 {submitting ? tx('Enviando...') : tx('Enviar para aprovação')}
               </button>
@@ -371,7 +373,12 @@ const BusinessList: React.FC<BusinessListProps> = ({
           </div>
         ) : null}
         {businesses.length === 0 ? (
-          <EmptyNotice icon="business" title={tx('Nenhum negócio por aqui ainda')} description={tx('Quando negócios da sua região forem publicados, eles aparecem aqui.')} />
+          <EmptyNotice
+            icon="business"
+            title={tx('Nenhum negócio por aqui ainda')}
+            description={tx('Quando negócios da sua região forem publicados, eles aparecem aqui.')}
+            action={<button type="button" onClick={() => setShowCreateForm(true)} className="inline-flex items-center gap-2 rounded-full bg-brand-strong px-4 py-2 text-xs font-bold text-white transition hover:bg-brand-strong-hover"><Plus size={16} aria-hidden="true" /> {tx('Cadastre o seu negócio')}</button>}
+          />
         ) : null}
         {businesses.map((business) => {
           const isPendingReview = business.status === 'PENDING_REVIEW' || business.isPendingReview;
@@ -388,7 +395,7 @@ const BusinessList: React.FC<BusinessListProps> = ({
               title={business.name}
               subtitle={`${business.category} · ${business.locationLabel || business.address}`}
               href={`/businesses/${business.slug || business.id}`}
-              badge={isPendingReview ? <Badge tone="destaque">{tx('Em análise')}</Badge> : <Badge tone="primary">{tx('Negócio')}</Badge>}
+              badge={isPendingReview ? <Badge tone="destaque">{tx('Em análise')}</Badge> : business.isVerified ? <Badge tone="success">{tx('Empresa verificada')}</Badge> : undefined}
               action={!isPendingReview ? (
                 <button
                   type="button"
@@ -409,16 +416,16 @@ const BusinessList: React.FC<BusinessListProps> = ({
             </Link>
             <FeedCard.Footer className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <StarRating average={business.ratingAverage ?? 0} count={business.ratingCount ?? 0} compact />
+                <StarRating average={business.ratingAverage ?? 0} count={business.ratingCount ?? 0} compact emptyMode="invite" />
                 <p className="mt-1 flex items-center gap-1 truncate text-[11px] text-muted-foreground">
                   <MapPin size={12} /> {business.address}
                 </p>
               </div>
               <Link
                 href={business.canEdit ? `/businesses/${business.slug || business.id}/gerenciar` : `/businesses/${business.slug || business.id}`}
-                className="shrink-0 rounded-full bg-brand-500 px-4 py-2 text-xs font-bold text-white transition hover:brightness-105"
+                className={buttonClassName('neutral', 'xs', 'shrink-0')}
               >
-                {business.canEdit ? tx('Gerenciar') : tx('Ver negócio')}
+                {business.canEdit ? tx('Meus negócios') : tx('Ver negócio')}
               </Link>
             </FeedCard.Footer>
           </FeedCard.Root>
