@@ -38,3 +38,6 @@ tsconfig.tsbuildinfo
 
 # Claude Code (config local de cada pessoa)
 .claude/
+
+# referencias de design (nao vao para producao)
+design-ref/

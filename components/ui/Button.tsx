@@ -5,11 +5,13 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'dark' | 'ghost' | 'yellow' | 'success' | 'destructive' | 'neutral';
+export type ButtonVariant = 'primary' | 'secondary' | 'strong' | 'dark' | 'ghost' | 'yellow' | 'success' | 'destructive' | 'neutral';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary: 'bg-brand-500 text-white shadow-sm hover:brightness-105',
+  /** Azul de marca de maior contraste (texto branco passa de 4,5:1): CTAs da landing e formulários. */
+  strong: 'bg-brand-strong text-white shadow-[0_8px_20px_-6px_rgba(0,134,255,0.5)] hover:bg-brand-strong-hover',
   secondary: 'border-2 border-brand-500 text-brand-500 bg-surface hover:bg-brand-100',
   dark: 'bg-navy text-white shadow-sm hover:brightness-110',
   ghost: 'bg-transparent text-text hover:bg-black/5',
