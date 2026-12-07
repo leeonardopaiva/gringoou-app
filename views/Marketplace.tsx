@@ -16,6 +16,7 @@ import RegionSelector from '../components/RegionSelector';
 import PageHeader from '../components/navigation/PageHeader';
 import { SubHeader } from '../components/ui/SubHeader';
 import { Modal } from '../components/ui/Modal';
+import { Button } from '../components/ui/Button';
 import {
   type FieldErrors,
   hasFieldErrors,
@@ -356,15 +357,30 @@ const Marketplace: React.FC<MarketplaceProps> = ({
     <ContentColumn size="compact" className="space-y-6 pb-20 animate-in fade-in duration-500">
       <div className="space-y-4">
         <PageHeader title={tx('Eventos')} action={
-          <button type="button" onClick={() => setShowCreateForm(true)} className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-4 py-2 text-xs font-bold text-white transition hover:brightness-105">
-            <Plus size={16} /> {tx('Criar evento')}
-          </button>
+          <Button size="sm" variant="neutral" iconLeft={<Plus size={16} />} onClick={() => setShowCreateForm(true)}>
+            {tx('Criar evento')}
+          </Button>
         } />
-        <Modal open={showCreateForm} onClose={() => setShowCreateForm(false)} title={tx('Cadastrar evento')} className="max-w-2xl">
+        <Modal
+          open={showCreateForm}
+          onClose={() => setShowCreateForm(false)}
+          title={tx('Cadastrar evento')}
+          className="max-w-2xl"
+          footer={
+            <>
+              <Button variant="secondary" className="flex-none" onClick={() => setShowCreateForm(false)} disabled={submitting}>{tx('Cancelar')}</Button>
+              <Button type="submit" form="create-event-form" className="min-w-[11rem] flex-1" loading={submitting} disabled={!createForm.regionKey}>{tx('Enviar para aprovação')}</Button>
+            </>
+          }
+        >
               <form
+                id="create-event-form"
                 onSubmit={handleCreateEvent}
                 className="space-y-3"
               >
+            <p className="px-1 text-caption text-slate-500">
+              <span aria-hidden="true" className="font-bold text-red-600">*</span> {tx('Campo obrigatório')}
+            </p>
             <input
               required
               value={createForm.title}
@@ -373,7 +389,8 @@ const Marketplace: React.FC<MarketplaceProps> = ({
               }
               onInput={() => clearFieldError('title')}
               aria-invalid={Boolean(fieldErrors.title)}
-              placeholder={tx('Título do evento')}
+              aria-required="true"
+              placeholder={`${tx('Título do evento')} *`}
               className="theme-outline-ring w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none"
             />
             <FieldErrorMessage message={fieldErrors.title} />
@@ -386,7 +403,8 @@ const Marketplace: React.FC<MarketplaceProps> = ({
               }
               onInput={() => clearFieldError('description')}
               aria-invalid={Boolean(fieldErrors.description)}
-              placeholder={tx('Descrição do evento')}
+              aria-required="true"
+              placeholder={`${tx('Descrição do evento')} *`}
               className="theme-outline-ring w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none"
             />
             <FieldErrorMessage message={fieldErrors.description} />
@@ -398,7 +416,8 @@ const Marketplace: React.FC<MarketplaceProps> = ({
               }
               onInput={() => clearFieldError('venueName')}
               aria-invalid={Boolean(fieldErrors.venueName)}
-              placeholder={tx('Local')}
+              aria-required="true"
+              placeholder={`${tx('Local')} *`}
               className="theme-outline-ring w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none"
             />
             <FieldErrorMessage message={fieldErrors.venueName} />
@@ -407,7 +426,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({
             </select>
             <div className="space-y-3">
               <DateTimeField
-                label={tx('Início')}
+                label={`${tx('Início do evento')} *`}
                 required
                 value={createForm.startsAt}
                 invalid={Boolean(fieldErrors.startsAt)}
@@ -429,6 +448,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({
                 clearFieldError('regionKey');
                 setCreateForm((current) => ({ ...current, regionKey: region.key }));
               }}
+              label={`${tx('Região')} *`}
               hint={tx('Escolha uma região existente para padronizar a agenda.')}
             />
             <FieldErrorMessage message={fieldErrors.regionKey} />
@@ -443,7 +463,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({
               className="theme-outline-ring w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none"
             />
             <FieldErrorMessage message={fieldErrors.externalUrl} />
-            <CloudinaryImageField
+            <CloudinaryImageField role="cover"
               value={createForm.imageUrl}
               onChange={(value) =>
                 setCreateForm((current) => ({ ...current, imageUrl: value }))
@@ -451,8 +471,8 @@ const Marketplace: React.FC<MarketplaceProps> = ({
               onClearError={() => clearFieldError('imageUrl')}
               error={fieldErrors.imageUrl}
               folder="events" cropAspect={2}
-              placeholder={tx('Link da imagem do evento')}
-              hint=""
+              placeholder={tx('Imagem do evento')}
+              hint={tx('Imagem principal: aparece no card e no topo da página do evento.')}
             />
             <ImageGalleryField
               value={createForm.galleryUrls}
@@ -460,15 +480,9 @@ const Marketplace: React.FC<MarketplaceProps> = ({
                 setCreateForm((current) => ({ ...current, galleryUrls: value }))
               }
               folder="events"
-              hint={tx('Adicione mais imagens para a página detalhada do evento.')}
+              title={tx('Galeria')}
+              hint={tx('Opcional: mais imagens para a página detalhada do evento.')}
             />
-                <button
-                  type="submit"
-                  disabled={submitting || !createForm.regionKey}
-                  className="theme-bg theme-bg-hover w-full rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-md disabled:opacity-60"
-                >
-                  {submitting ? tx('Enviando...') : tx('Enviar para aprovação')}
-                </button>
               </form>
         </Modal>
       </div>
@@ -492,7 +506,12 @@ const Marketplace: React.FC<MarketplaceProps> = ({
           </div>
         ) : null}
         {displayedEvents.length === 0 ? (
-          <EmptyNotice icon="events" title={tx('Nenhum evento para este filtro')} description={tx('Experimente outra data ou categoria.')} />
+          <EmptyNotice
+            icon="events"
+            title={tx('Nenhum evento para este filtro')}
+            description={tx('Experimente outra data ou categoria, ou divulgue um evento da sua região.')}
+            action={<button type="button" onClick={() => setShowCreateForm(true)} className="inline-flex items-center gap-2 rounded-full bg-brand-strong px-4 py-2 text-xs font-bold text-white transition hover:bg-brand-strong-hover"><Plus size={16} aria-hidden="true" /> {tx('Criar evento')}</button>}
+          />
         ) : null}
         <ListingGrid variant="row">
         {displayedEvents.map((item) => (
@@ -519,6 +538,9 @@ const Marketplace: React.FC<MarketplaceProps> = ({
     </ContentColumn>
   );
 };
+
+/** Local ainda sem definição ("A confirmar" / "A definir"): vira selo neutro, não um texto azul parecido com link. */
+const isPendingPlace = (value: string) => /^s*as+(confirmar|definir)s*$/i.test(value);
 
 const formatEventDate = (value: string) => {
   const date = new Date(value);
@@ -610,9 +632,15 @@ const EventCard: React.FC<{
                   </span>
                 ) : null}
                 <p className="text-slate-500 text-[10px] mt-1 font-medium">{date}</p>
-                <div className="flex items-center gap-1 theme-text text-[10px] font-bold mt-2">
-                    <MapPin size={10} fill="currentColor" /> {location}
-                </div>
+                {isPendingPlace(location) ? (
+                  <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-caption font-bold text-slate-600">
+                    <MapPin size={12} aria-hidden="true" /> {location}
+                  </span>
+                ) : (
+                  <div className="flex items-center gap-1 theme-text text-[10px] font-bold mt-2">
+                      <MapPin size={10} fill="currentColor" /> {location}
+                  </div>
+                )}
                 {region.trim().toLocaleLowerCase('pt-BR') !== location.trim().toLocaleLowerCase('pt-BR') ? (
                   <p className="mt-1 text-[10px] text-slate-400">{region}</p>
                 ) : null}

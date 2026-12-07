@@ -16,12 +16,13 @@ import { MessageCircle, Package, Store, User as UserIconLucide, ChevronLeft, Mor
 import { Modal } from '@/components/ui/Modal';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
+import { formatAdCurrency } from '@/lib/ads/contracts';
 
 // Use the Conversation type from MessagingProvider to avoid conflicts
 type Conversation = MessagingConversation;
 
 export const InboxClient: React.FC<{ user: User }> = ({ user }) => {
-  const { tx } = useLanguage();
+  const { tx, language } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
@@ -580,8 +581,8 @@ export const InboxClient: React.FC<{ user: User }> = ({ user }) => {
                         <p className="truncate font-medium text-slate-900">{activeConv.item.title}</p>
                         <p className="truncate text-xs text-slate-500">
                           {activeConv.item.priceCents && !activeConv.item.isFree
-                            ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(activeConv.item.priceCents / 100)
-                            : tx('Grátis')}
+                            ? formatAdCurrency(activeConv.item.priceCents, language)
+                            : <span className="font-semibold text-emerald-700">{tx('Grátis')}</span>}
                         </p>
                       </div>
                       <span className="text-xs font-medium text-brand-600">{tx('Ver anúncio')}</span>

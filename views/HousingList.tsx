@@ -2,11 +2,13 @@
 
 import { ListingGrid } from '@/components/ui/ListingGrid';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { EmptyNotice } from '@/components/ui/EmptyNotice';
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { Home, MapPin, Plus } from "lucide-react";
 import {
   Button,
+  buttonClassName,
   Card,
   ContentColumn,
   Input,
@@ -147,6 +149,7 @@ export default function HousingList({ user }: { user: User }) {
           }} action={
         <Button
           size="sm"
+          variant="neutral"
           iconLeft={<Plus size={16} />}
           onClick={() => {
             setDraft((current) => ({ ...current, regionKey: current.regionKey || user.regionKey || "" }));
@@ -196,7 +199,7 @@ export default function HousingList({ user }: { user: User }) {
                 <p className="mt-2 font-bold">{formatPrice(item.price)}</p>
                 <Link
                   href={`/housing/${item.id}`}
-                  className="mt-3 inline-flex rounded-full bg-brand-500 px-4 py-2 text-xs font-bold text-white"
+                  className={buttonClassName('neutral', 'xs', 'mt-3')}
                 >
                   {tx('Ver detalhes')}
                 </Link>
@@ -205,9 +208,23 @@ export default function HousingList({ user }: { user: User }) {
           ))}
           </ListingGrid>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {tx('Nenhuma moradia encontrada.')}
-          </p>
+          <EmptyNotice
+            icon="generic"
+            title={tx('Nenhuma moradia encontrada')}
+            description={tx('Ajuste os filtros ou publique o primeiro anúncio de moradia da sua região.')}
+            action={
+              <Button
+                size="sm"
+                iconLeft={<Plus size={16} aria-hidden="true" />}
+                onClick={() => {
+                  setDraft((current) => ({ ...current, regionKey: current.regionKey || user.regionKey || "" }));
+                  setModalOpen(true);
+                }}
+              >
+                {tx('Criar anúncio')}
+              </Button>
+            }
+          />
         )}
       </section>
       <Pagination page={page} totalPages={totalPages} onChange={setPage} />
@@ -256,7 +273,7 @@ export default function HousingList({ user }: { user: User }) {
             value={draft.price}
             onChange={(e) => setDraft({ ...draft, price: e.target.value })}
           />
-          <CloudinaryImageField
+          <CloudinaryImageField role="adPhoto"
             value={draft.imageUrl}
             onChange={(imageUrl) => setDraft({ ...draft, imageUrl })}
             folder="housing" cropAspect={4 / 3}

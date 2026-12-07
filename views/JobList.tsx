@@ -2,11 +2,13 @@
 
 import { ListingGrid } from '@/components/ui/ListingGrid';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { EmptyNotice } from '@/components/ui/EmptyNotice';
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { Briefcase, MapPin, Plus } from "lucide-react";
 import {
   Button,
+  buttonClassName,
   Card,
   ContentColumn,
   Input,
@@ -170,6 +172,7 @@ export default function JobList({ user, initialData }: { user: User; initialData
           }} action={
         <Button
           size="sm"
+          variant="neutral"
           iconLeft={<Plus size={16} />}
           onClick={() => {
             if (!canPublish) {
@@ -215,7 +218,7 @@ export default function JobList({ user, initialData }: { user: User; initialData
                 </p>
                 <Link
                   href={`/jobs/${job.id}`}
-                  className="mt-3 inline-flex rounded-full bg-brand-500 px-4 py-2 text-xs font-bold text-white"
+                  className={buttonClassName('neutral', 'xs', 'mt-3')}
                 >
                   {tx('Ver vaga')}
                 </Link>
@@ -225,9 +228,27 @@ export default function JobList({ user, initialData }: { user: User; initialData
           ))}
           </ListingGrid>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {tx('Nenhuma vaga encontrada.')}
-          </p>
+          <EmptyNotice
+            icon="business"
+            title={tx('Nenhuma vaga encontrada')}
+            description={tx('Ajuste os filtros ou publique a primeira vaga da sua região.')}
+            action={
+              <Button
+                size="sm"
+                iconLeft={<Plus size={16} aria-hidden="true" />}
+                onClick={() => {
+                  if (!canPublish) {
+                    setCompanyInviteOpen(true);
+                    return;
+                  }
+                  setDraft((current) => ({ ...current, regionKey: current.regionKey || user.regionKey || "" }));
+                  setModalOpen(true);
+                }}
+              >
+                {tx('Criar vaga')}
+              </Button>
+            }
+          />
         )}
       </section>
       <Pagination page={page} totalPages={totalPages} onChange={setPage} />
@@ -265,7 +286,7 @@ export default function JobList({ user, initialData }: { user: User; initialData
           ) : (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{tx('Você ainda não possui negócio cadastrado.')} <Link className="font-bold underline" href="/businesses?create=1">{tx('Criar negócio')}</Link></div>
           ) : null}
-          <CloudinaryImageField
+          <CloudinaryImageField role="cover"
             value={draft.imageUrl}
             onChange={(imageUrl) => setDraft({ ...draft, imageUrl })}
             folder="jobs" cropAspect={4 / 3}
@@ -318,7 +339,7 @@ export default function JobList({ user, initialData }: { user: User; initialData
             <option value="US">{tx('Estados Unidos')}</option><option value="BR">{tx('Brasil')}</option><option value="PT">{tx('Portugal')}</option><option value="CA">{tx('Canadá')}</option><option value="GB">{tx('Reino Unido')}</option><option value="IE">{tx('Irlanda')}</option>
           </Select>
           <Input
-            placeholder={tx('Salário')}
+            placeholder={tx('Salário (ex.: US$ 5.000/mês)')}
             value={draft.salary}
             onChange={(e) => setDraft({ ...draft, salary: e.target.value })}
           />

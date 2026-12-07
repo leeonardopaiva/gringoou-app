@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { MapPin, Plus, Search, UsersRound } from 'lucide-react';
 import PageHeader from '@/components/navigation/PageHeader';
 import { ContentColumn } from '@/components/ui/ContentColumn';
+import { buttonClassName } from '@/components/ui/Button';
 import CreateGroupModal from '@/components/groups/CreateGroupModal';
 import { useIntersectionTrigger } from '@/hooks/useIntersectionTrigger';
 import { loadRegionGroups } from '@/lib/content-api';
@@ -70,7 +71,7 @@ const GroupRow = ({ group }: { group: RegionalGroupCard }) => {
       <p className="mt-1 text-sm text-slate-600">{formatCompactMemberCount(group.memberCount)} {tx('membros')}</p>
       {group.category ? <p className="mt-0.5 truncate text-xs text-slate-400">{group.category}</p> : null}
     </div>
-    <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-slate-100 px-5 text-sm font-bold text-slate-900 transition group-hover:bg-brand-500 group-hover:text-white">
+    <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-bold text-slate-700 transition group-hover:border-brand-strong group-hover:text-brand-strong">
       {tx('Entrar')}
     </span>
   </Link>
@@ -207,7 +208,7 @@ const GroupsDirectory: React.FC<{ user: User }> = ({ user }) => {
             type="button"
             onClick={() => setCreateModalOpen(true)}
             aria-label={tx('Criar grupo')}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-900 transition hover:bg-brand-50 hover:text-brand-700"
+            className={buttonClassName('neutral', 'md', 'h-11 w-11 px-0')}
           >
             <Plus size={22} />
           </button>
@@ -253,7 +254,12 @@ const GroupsDirectory: React.FC<{ user: User }> = ({ user }) => {
               ))}
             </div>
           ) : filteredGroups.length === 0 ? (
-            <EmptyNotice icon="groups" title={tx('Nenhum grupo encontrado')} description={tx('Tente outro filtro ou crie um grupo para a sua região.')} />
+            <EmptyNotice
+              icon="groups"
+              title={tx('Nenhum grupo encontrado')}
+              description={tx('Tente outro filtro ou crie um grupo para a sua região.')}
+              action={<button type="button" onClick={() => setCreateModalOpen(true)} className="inline-flex items-center gap-2 rounded-full bg-brand-strong px-4 py-2 text-xs font-bold text-white transition hover:bg-brand-strong-hover"><Plus size={16} aria-hidden="true" /> {tx('Criar o primeiro grupo')}</button>}
+            />
           ) : (
             <div className="space-y-1">
               {filteredGroups.map((group) => <GroupRow key={group.id} group={group} />)}

@@ -104,7 +104,7 @@ const ProfessionalModePanel: React.FC<ProfessionalModePanelProps> = ({ professio
                   sections={[{ items: [
                     { label: tx('Ver página pública'), icon: <ExternalLink size={16} />, onClick: () => navigate(business.publicPath) },
                     { label: tx('Gerenciar negócio'), icon: <BriefcaseBusiness size={16} />, onClick: () => navigate(`/businesses/${business.slug || business.id}/gerenciar`) },
-                    ...(business.status === 'PUBLISHED' ? [{ label: tx('Promover com Ads'), icon: <Megaphone size={16} />, onClick: () => navigate(`/ads/promover/${business.id}`) }] : []),
+                    ...(business.status === 'PUBLISHED' ? [{ label: tx('Criar campanha'), icon: <Megaphone size={16} />, onClick: () => navigate(`/ads/promover/${business.id}`) }] : []),
                   ]}]}
                 />
               </article>

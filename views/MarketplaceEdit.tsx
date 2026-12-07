@@ -240,7 +240,7 @@ const MarketplaceEdit: React.FC<MarketplaceEditProps> = ({ itemId }) => {
 
         <div>
           <label className="mb-1 block text-xs font-bold text-slate-600">{tx('Imagem principal')}</label>
-          <CloudinaryImageField
+          <CloudinaryImageField role="adPhoto"
             value={form.imageUrl}
             onChange={(value) => setForm((c) => ({ ...c, imageUrl: value }))}
             folder="marketplace" cropAspect={4 / 3}

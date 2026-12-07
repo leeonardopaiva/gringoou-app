@@ -135,15 +135,15 @@ export default function JobDetail({ jobId }: { jobId: string }) {
         ) : (
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(45,212,191,0.28),_transparent_40%)]" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/55 to-scrim/20" />
         {job.canEdit ? <div className="absolute right-4 top-4 z-20"><Dropdown align="right" trigger={<span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface/90 text-slate-700 shadow-sm transition hover:bg-surface"><MoreHorizontal size={20} /></span>} sections={[{ heading: tx('Ações da vaga'), items: [{ label: tx('Editar vaga'), icon: <PencilLine size={16} />, onClick: openEditor }] }]} /></div> : null}
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-widest">{job.employmentType}</span>
-            {job.canEdit ? <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{tx('Sua publicação')}</span> : null}
+            <span className="rounded-full bg-scrim/70 px-3 py-1 text-xs font-bold uppercase tracking-widest text-white">{job.employmentType}</span>
+            {job.canEdit ? <span className="rounded-full bg-scrim/70 px-3 py-1 text-xs font-semibold text-white">{tx('Sua publicação')}</span> : null}
           </div>
           <h1 className="mt-4 text-3xl font-bold">{job.title}</h1>
-          <p className="mt-2 flex items-center gap-2 text-white/80"><Briefcase size={16} /> {job.company}</p>
+          <p className="mt-2 flex items-center gap-2 text-white/90"><Briefcase size={16} aria-hidden="true" /> {job.company}</p>
         </div>
       </header>
 
@@ -160,10 +160,10 @@ export default function JobDetail({ jobId }: { jobId: string }) {
             <dd className="font-semibold text-foreground">{job.salary || tx('A combinar')}</dd>
           </div>
         </dl>
-        {contactHref ? <a href={contactHref} target={contactIsUrl ? '_blank' : undefined} rel={contactIsUrl ? 'noreferrer' : undefined} className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-500 px-5 py-3.5 text-sm font-bold text-white transition hover:brightness-105">{contactIsUrl ? <ExternalLink size={17} /> : <Phone size={17} />} {contactIsUrl ? tx('Candidatar-se') : tx('Ligar para o contato')}</a> : null}
+        {contactHref ? <><a href={contactHref} target={contactIsUrl ? '_blank' : undefined} rel={contactIsUrl ? 'noreferrer' : undefined} className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-strong px-5 py-3.5 text-sm font-bold text-white transition hover:brightness-105">{contactIsUrl ? <ExternalLink size={17} aria-hidden="true" /> : <Phone size={17} aria-hidden="true" />} {contactIsUrl ? tx('Candidatar-se no site') : tx('Ligar para o contato')}</a>{contactIsUrl ? <p className="-mt-4 text-center text-caption text-slate-500">{tx('Abre o site da empresa em outra aba, fora do Gringoou.')}</p> : null}</> : null}
         <section>
           <h2 className="text-h3 font-bold">{tx('Sobre a vaga')}</h2>
-          <p className="mt-3 whitespace-pre-wrap text-body-sm leading-7 text-muted-foreground">{job.description}</p>
+          <p className="mt-3 whitespace-pre-wrap text-body-sm leading-7 text-foreground">{job.description}</p>
         </section>
         <section className="border-t border-border pt-5">
           <PublisherSignature publisher={job.publisher ?? { name: job.createdBy?.name || job.company, image: null, href: null, kind: 'USER' }} />
@@ -175,7 +175,7 @@ export default function JobDetail({ jobId }: { jobId: string }) {
 
       <Modal open={editing} onClose={() => setEditing(false)} title={tx('Editar vaga')} description={tx('Atualize os dados e a capa da publicação.')} className="max-w-xl">
         <div className="space-y-3">
-          <CloudinaryImageField value={draft?.imageUrl || ''} onChange={(value) => updateDraft('imageUrl', value)} folder="jobs" cropAspect={4 / 3} height={180} hint={tx('Clique na área para selecionar a capa da vaga.')} />
+          <CloudinaryImageField role="cover" value={draft?.imageUrl || ''} onChange={(value) => updateDraft('imageUrl', value)} folder="jobs" cropAspect={4 / 3} height={180} hint={tx('Clique na área para selecionar a capa da vaga.')} />
           <ImageGalleryField value={draft?.galleryUrls || []} onChange={(value) => updateDraft('galleryUrls', value)} folder="jobs" maxItems={6} hint={tx('Adicione até 6 fotos da vaga, equipe ou ambiente.')} />
           <Input value={draft?.title || ''} onChange={(event) => updateDraft('title', event.target.value)} placeholder={tx('Título')} />
           <Input value={draft?.company || ''} onChange={(event) => updateDraft('company', event.target.value)} placeholder={tx('Empresa ou responsável')} disabled={Boolean(draft?.businessId)} />
@@ -184,7 +184,7 @@ export default function JobDetail({ jobId }: { jobId: string }) {
             <option>{tx('Tempo integral')}</option><option>{tx('Meio período')}</option><option>{tx('Freelancer')}</option><option>{tx('Temporário')}</option><option>{tx('Estágio')}</option>
           </Select>
           <Input value={draft?.locationLabel || ''} onChange={(event) => updateDraft('locationLabel', event.target.value)} placeholder={tx('Localização')} />
-          <Input value={draft?.salary || ''} onChange={(event) => updateDraft('salary', event.target.value)} placeholder={tx('Salário')} />
+          <Input value={draft?.salary || ''} onChange={(event) => updateDraft('salary', event.target.value)} placeholder={tx('Salário (ex.: US$ 5.000/mês)')} />
           <Input value={draft?.contactUrl || ''} onChange={(event) => updateDraft('contactUrl', event.target.value)} placeholder={tx('Link ou telefone para contato')} />
           <Button fullWidth loading={saving} onClick={() => void save()}>{tx('Salvar alterações')}</Button>
         </div>

@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Copy, ExternalLink, Send, Share2, UserPlus } from 'lucide-react';
+import { Copy, ExternalLink, Plus, Send, Share2, UserPlus } from 'lucide-react';
 import CommunityComposer from '@/components/community/CommunityComposer';
 import FeedPostCard from '@/components/community/FeedPostCard';
 import type { ComposerMode } from '@/components/community/utils';
@@ -29,6 +29,7 @@ import PageHeader from '@/components/navigation/PageHeader';
 import { DEFAULT_AVATAR_URL, handleAvatarError } from '@/lib/avatar';
 import { onContentUpdated } from '@/lib/content-refresh';
 import { withUtm } from '@/lib/utm-client';
+import { isValidHttpUrl } from '@/lib/url';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
@@ -793,7 +794,7 @@ const Community: React.FC<{
   };
 
   const handleBannerLinkClick = (banner: BannerAd) => {
-    if (!banner.targetUrl) {
+    if (!banner.targetUrl || !isValidHttpUrl(banner.targetUrl)) {
       showToast(tx('Esse banner ainda não tem um link configurado.'), 'error');
       return;
     }
@@ -923,21 +924,17 @@ const Community: React.FC<{
               >
                 {postContent.trim() || `${tx('Publique como')} ${composerName}...`}
               </button>
+              {/* Botão com texto, desativado enquanto não há conteúdo, e em azul-marinho para não se confundir com o botão azul da IA na busca. */}
               <Button
-                iconOnly
                 size="sm"
-                aria-label={postContent.trim() || postImageUrl || postExternalUrl ? tx('Publicar rascunho') : tx('Escrever publicação')}
-                title={tx('Publicar')}
-                onClick={() => {
-                  if (postContent.trim() || postImageUrl || postExternalUrl) {
-                    void handlePublish();
-                    return;
-                  }
-                  setIsComposerExpanded(true);
-                }}
+                variant="dark"
+                iconLeft={<Send size={16} aria-hidden="true" />}
+                disabled={!(postContent.trim() || postImageUrl || postExternalUrl)}
+                aria-label={tx('Publicar rascunho')}
+                onClick={() => void handlePublish()}
                 className="shrink-0"
               >
-                <Send size={16} aria-hidden="true" />
+                {tx('Publicar')}
               </Button>
             </div>
           </div>
@@ -997,7 +994,12 @@ const Community: React.FC<{
 
       <div className="space-y-3">
         {displayedPosts.length === 0 && !postsLoading ? (
-          <EmptyNotice icon="posts" title={tx('Ninguém publicou por aqui ainda')} description={tx('Seja a primeira pessoa da sua região a compartilhar algo.')} />
+          <EmptyNotice
+            icon="posts"
+            title={tx('Ninguém publicou por aqui ainda')}
+            description={tx('Seja a primeira pessoa da sua região a compartilhar algo.')}
+            action={<Button size="sm" iconLeft={<Plus size={16} aria-hidden="true" />} onClick={() => { setIsComposerExpanded(true); composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{tx('Publique o seu primeiro post')}</Button>}
+          />
         ) : null}
         {filteredPosts.map((post, index) => {
           const banner = getBannerAfterPost(index);
