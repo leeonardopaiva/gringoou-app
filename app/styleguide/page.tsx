@@ -38,6 +38,27 @@ import PostCard from '../../components/community/PostCard';
 import { ContentColumn } from '../../components/ui/ContentColumn';
 import { CharacterCounter } from '../../components/ui/CharacterCounter';
 import { FeedCard } from '../../components/ui/FeedCard';
+import { FieldError, FieldLabel, formFieldClassName } from '../../components/ui/FormField';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { WaitlistFormView, type WaitlistStatus, type WaitlistValues } from '../../components/landing/WaitlistForm';
+import { BenefitCards, BenefitList, CtaLink, FaqList, ImageCallout, PullQuote, StatNumber, StepCards, StepColumns, TextBand } from '../../components/landing/blocks';
+import {
+  AssistantAnswerText, AssistantBackdrop, AssistantComposer, AssistantEmptyHero, AssistantFootnote, AssistantHeader, AssistantLabel,
+  AssistantLoadingCard, AssistantMessageActions, AssistantQuickChips, AssistantReferenceLinks, AssistantSuggestions, AssistantUserBubble,
+} from '../../components/assistant/AssistantParts';
+import type { WaitlistField, WaitlistFieldErrors } from '../../lib/waitlist-form';
+
+type FormDemoState = { values: WaitlistValues; errors: WaitlistFieldErrors; formError: string | null; status: WaitlistStatus; focus?: WaitlistField };
+const filled: WaitlistValues = { name: 'Marina Souza', email: 'marina@exemplo.com', country: 'United States', website: '' };
+const empty: WaitlistValues = { name: '', email: '', country: '', website: '' };
+const formStates: Record<'Padrão' | 'Foco' | 'Erro de validação' | 'Falha de envio' | 'Enviando' | 'Sucesso', FormDemoState> = {
+  'Padrão': { values: empty, errors: {}, formError: null, status: 'idle' },
+  'Foco': { values: { ...empty, name: 'Marina Souza', email: 'marina' }, errors: {}, formError: null, status: 'idle', focus: 'email' },
+  'Erro de validação': { values: { ...empty, email: 'marina@' }, errors: { name: 'Informe seu nome.', email: 'Digite um e-mail válido.', country: 'Selecione o país.' }, formError: null, status: 'idle' },
+  'Falha de envio': { values: filled, errors: {}, formError: 'Não conseguimos conectar agora. Confira sua internet e tente novamente.', status: 'idle' },
+  'Enviando': { values: filled, errors: {}, formError: null, status: 'sending' },
+  'Sucesso': { values: filled, errors: {}, formError: null, status: 'success' },
+};
 
 const Section: React.FC<{
   index: string;
@@ -78,6 +99,7 @@ export default function StyleguidePage() {
   const [underlineTab, setUnderlineTab] = useState('geral');
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
+  const [segment, setSegment] = useState<'member' | 'business'>('business');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [city, setCity] = useState('');
@@ -676,6 +698,173 @@ import { ContentColumn, FeedCard, CharacterCounter } from '@/components/ui';
               </div>
             </FeedCard.Root>
           </ContentColumn>
+        </div>
+      </Section>
+
+      <Section
+        index="12"
+        eyebrow="Formulários"
+        title="Formulário · Estados"
+        code={`
+import { WaitlistFormView } from '@/components/landing/WaitlistForm';
+import { SegmentedControl, FieldLabel, FieldError, formFieldClassName } from '@/components/ui';
+
+// Em produção use <WaitlistForm /> (estado e envio reais). O seletor de papel está fora do formulário por enquanto.
+// O WaitlistFormView recebe tudo por props e serve para mostrar cada estado.
+        `}
+      >
+        <div className="theme-light space-y-8 rounded-card bg-wash-2 p-4">
+          <p className="text-caption text-slate-500">
+            Componente: <code>WaitlistFormView</code> (apresentação) usado por <code>WaitlistForm</code> (comportamento real). O seletor "Quero participar como" fica fora do formulário até o endpoint salvar o papel; o <code>SegmentedControl</code> segue documentado na seção 13. O cartão reage à largura do próprio container: 560 px (desktop) e 350 px (celular).
+          </p>
+          {(['Padrão', 'Foco', 'Erro de validação', 'Falha de envio', 'Enviando', 'Sucesso'] as const).map((label) => {
+            const state = formStates[label];
+            return (
+              <div key={label}>
+                <p className="mb-3 font-mono text-caption font-bold text-slate-500">{label}</p>
+                <div className="flex flex-wrap items-start gap-8">
+                  {[560, 350].map((width) => (
+                    <div key={width} style={{ width }}>
+                      <p className="mb-2 font-mono text-caption text-slate-400">{width === 560 ? 'desktop' : 'mobile'} · {width}px</p>
+                      <WaitlistFormView
+                        idPrefix={`sg-${label}-${width}`.replace(/\s/g, '')}
+                        values={state.values}
+                        onValueChange={() => {}}
+                        fieldErrors={state.errors}
+                        formError={state.formError}
+                        status={state.status}
+                        locating={false}
+                        onLocate={() => {}}
+                        onSubmit={(event) => event.preventDefault()}
+                        onBackToStart={() => {}}
+                        forcedFocus={state.focus}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Section>
+
+      <Section
+        index="13"
+        eyebrow="Landing e páginas públicas"
+        title="Blocos de página"
+        code={`
+import { CtaLink, TextBand, BenefitList, BenefitCards, StepColumns, StepCards, StatNumber, PullQuote, FaqList, ImageCallout } from '@/components/landing/blocks';
+import { SegmentedControl, FieldLabel, FieldError } from '@/components/ui';
+        `}
+      >
+        <div className="theme-light space-y-8 rounded-card bg-wash-2 p-4">
+          <Row label="Botão pílula CTA (Button variant='strong' / CtaLink)">
+            <Button variant="strong" size="xl">Quero entrar na comunidade</Button>
+            <Button variant="strong" size="xl" disabled>Desabilitado</Button>
+            <CtaLink fullWidthOnMobile={false}>CtaLink (âncora #lista)</CtaLink>
+          </Row>
+          <Row label="Seletor segmentado de papel">
+            <div className="w-full max-w-sm">
+              <SegmentedControl<'member' | 'business'>
+                legend="Quero participar como"
+                value={segment}
+                onChange={setSegment}
+                options={[{ value: 'member', label: 'Membro da comunidade' }, { value: 'business', label: 'Empresa ou profissional' }]}
+              />
+            </div>
+          </Row>
+          <Row label="Campo com rótulo: padrão, foco, erro">
+            {(['default', 'focus', 'error'] as const).map((fieldState) => (
+              <div key={fieldState} className="flex w-60 flex-col gap-1.5 @container">
+                <FieldLabel htmlFor={`sg-field-${fieldState}`}>Nome</FieldLabel>
+                <input id={`sg-field-${fieldState}`} defaultValue="Marina Souza" aria-invalid={fieldState === 'error'} className={formFieldClassName(fieldState)} />
+                {fieldState === 'error' ? <FieldError>Informe seu nome.</FieldError> : null}
+              </div>
+            ))}
+          </Row>
+          <Row label="Faixa de texto">
+            <div className="w-full overflow-hidden rounded-xl"><TextBand>REDE SOCIAL • IMIGRANTE • BRASILEIRO</TextBand></div>
+          </Row>
+          <Row label="Lista de benefícios e cartões de benefício">
+            <div className="grid w-full gap-6 md:grid-cols-2">
+              <BenefitList items={[{ icon: Users, title: 'Encontre brasileiros perto de você.', text: 'Conheça pessoas que vivem na mesma cidade.' }, { icon: Search, title: 'Descubra o que precisa.', text: 'Empresas, vagas e eventos brasileiros.' }]} />
+              <BenefitCards items={[{ icon: Building2, title: 'Seja encontrado.', text: 'Apresente sua empresa na sua região.' }]} />
+            </div>
+          </Row>
+          <Row label="Passos numerados (colunas e cartões)">
+            <div className="w-full space-y-6">
+              <StepColumns steps={[{ title: 'Entre para a comunidade.', text: 'Cadastre seu interesse.' }, { title: 'Encontre sua comunidade local.', text: 'Selecione sua cidade.' }]} />
+              <StepCards steps={[{ title: 'Crie seu perfil.', text: 'Entre na comunidade e configure sua conta.' }, { title: 'Apresente seu negócio.', text: 'Crie a página da sua empresa.' }]} />
+            </div>
+          </Row>
+          <Row label="Número em destaque e frase de impacto">
+            <div className="flex w-full flex-wrap items-start justify-center gap-12">
+              <StatNumber value="5" suffix="milhões" label="de brasileiros no exterior" />
+              <StatNumber value="130" label="países com brasileiros" />
+            </div>
+            <PullQuote>Sempre existe uma conexão capaz de aproximar a gente.</PullQuote>
+          </Row>
+          <Row label="FAQ (details/summary nativo)">
+            <div className="w-full"><FaqList label="Exemplo" items={[{ question: 'Quem pode fazer parte?', answer: 'Brasileiros que vivem no exterior.' }, { question: 'Preciso pagar?', answer: 'Não.' }]} /></div>
+          </Row>
+          <Row label="Banner de imagem com chamada">
+            <div className="w-full"><ImageCallout image={{ src: '/landing/comunidade-sofa.jpg', alt: 'Grupo reunido em um sofá' }} title="Você mudou de país. Não precisa viver essa jornada sozinho." text="Texto de apoio do banner." cta="Quero entrar na comunidade" /></div>
+          </Row>
+          <p className="text-caption text-slate-500">Cabeçalho e rodapé da landing: <code>LandingHeader</code> (item ativo com aria-current) e <code>LandingFooter</code>, usados nas 3 rotas públicas.</p>
+        </div>
+      </Section>
+
+      <Section
+        index="14"
+        eyebrow="Assistente Gringo"
+        title="Peças do assistente"
+        code={`
+import { AssistantHeader, AssistantEmptyHero, AssistantQuickChips, AssistantUserBubble, AssistantLabel,
+  AssistantAnswerText, AssistantReferenceLinks, AssistantMessageActions, AssistantSuggestions,
+  AssistantLoadingCard, AssistantComposer, AssistantFootnote } from '@/components/assistant/AssistantParts';
+// O fluxo (API, histórico, voz) continua em components/search/CommunityAssistantModal.tsx.
+        `}
+      >
+        <div className="space-y-8">
+          <p className="text-caption text-slate-500">Tela cheia nos dois tamanhos (a mesma peça no desktop e no celular). Fechar usa <code>CloseButton tone=&quot;raised&quot;</code>. O gatilho de abertura é o ícone de busca de <code>UnifiedSearchInput</code>.</p>
+          <div className="flex flex-wrap items-start gap-8">
+            {[{ label: 'desktop · 760px', width: 760 }, { label: 'mobile · 360px', width: 360 }].map(({ label, width }) => (
+              <div key={label} style={{ width }}>
+                <p className="mb-2 font-mono text-caption text-slate-400">Vazio · {label}</p>
+                <div className="relative flex flex-col overflow-hidden rounded-card bg-bg">
+                  <AssistantBackdrop />
+                  <AssistantHeader cityLabel="Orlando" regionLabel="Orlando, FL" onClose={() => {}} />
+                  <div className="relative px-4 pb-6">
+                    <AssistantEmptyHero />
+                    <div className="mt-6">
+                      <AssistantQuickChips chips={[{ label: 'Restaurantes', question: 'q' }, { label: 'Profissionais', question: 'q' }, { label: 'Eventos', question: 'q' }, { label: 'Vagas', question: 'q' }]} disabled={false} onSelect={() => {}} />
+                    </div>
+                    <AssistantComposer draft="" onDraftChange={() => {}} onSubmit={(event) => event.preventDefault()} loading={false} voiceSupported voiceListening={false} onToggleVoice={() => {}} onNewQuestion={() => {}} autoFocus={false} />
+                    <AssistantFootnote />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="space-y-4 rounded-card bg-bg p-4">
+              <p className="font-mono text-caption text-slate-400">Conversa: balão, resposta, referências, ações</p>
+              <div className="flex justify-end"><AssistantUserBubble text="Restaurantes brasileiros perto de mim" /></div>
+              <div>
+                <AssistantLabel />
+                <AssistantAnswerText text="Encontrei duas opções bem avaliadas na sua região." streaming />
+                <AssistantReferenceLinks references={[{ id: '1', label: 'Mercado Brasileiro Central', href: '#', type: 'business' }, { id: '2', label: 'Feijoada no sábado', href: '#', type: 'event' }]} onNavigate={() => {}} />
+                <AssistantMessageActions feedback="up" copied={false} onFeedback={() => {}} onShare={() => {}} />
+              </div>
+              <AssistantSuggestions suggestions={['Mostre só os abertos hoje', 'E eventos?']} onSelect={() => {}} />
+            </div>
+            <div className="space-y-4 rounded-card bg-bg p-4">
+              <p className="font-mono text-caption text-slate-400">Carregando (sem prévia / com prévia) e erro</p>
+              <AssistantLoadingCard stepLabel="Entendendo sua pergunta" preview={[]} onNavigate={() => {}} />
+              <AssistantLoadingCard stepLabel="Cruzando recomendações da comunidade" preview={[{ id: '1', label: 'Mercado Brasileiro Central', href: '#', type: 'business' }]} onNavigate={() => {}} />
+              <div className="rounded-2xl border border-red-100 bg-red-50 p-4 text-sm leading-6 text-red-700">Não foi possível responder agora. Tente novamente.</div>
+            </div>
+          </div>
         </div>
       </Section>
 
