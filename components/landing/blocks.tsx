@@ -42,7 +42,7 @@ export const Eyebrow = ({ children, className }: { children: ReactNode; classNam
 const noBreakHyphen = (text: string) => text.replace(/(\p{L})-(\p{L})/gu, '$1‑$2');
 
 export const SectionTitle = ({ children, className, as: Tag = 'h2' }: { children: ReactNode; className?: string; as?: 'h1' | 'h2' }) => (
-  <Tag className={cn('text-balance text-[28px] leading-[1.14] tracking-normal text-ink-3 lg:text-[42px]', 'font-semibold', className)}>{children}</Tag>
+  <Tag className={cn('text-balance text-[28px] leading-[1.14] tracking-normal text-ink-3 lg:text-[42px] font-semibold', className)}>{children}</Tag>
 );
 
 export const SectionLead = ({ children, className }: { children: ReactNode; className?: string }) => (

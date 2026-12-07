@@ -32,7 +32,7 @@ export function LandingHero() {
   const titleSize =
     language === 'en-US'
       ? 'text-[clamp(1.9rem,7.4vw,2.5rem)] lg:text-[clamp(1.9rem,2.7vw,2.9rem)]'
-      : 'text-[clamp(2.1rem,8.6vw,2.9rem)] lg:whitespace-nowrap lg:text-[min(10cqw,3.3rem)]';
+      : 'text-[clamp(2.1rem,8.6vw,2.9rem)] lg:whitespace-nowrap lg:text-[min(9.5cqw,3.3rem)]';
 
   return (
     <main
