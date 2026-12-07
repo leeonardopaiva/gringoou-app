@@ -9,7 +9,7 @@ import StarRating from '../components/engagement/StarRating';
 import CloudinaryImageField from '../components/forms/CloudinaryImageField';
 import FieldErrorMessage from '../components/forms/FieldErrorMessage';
 import AddressAutocomplete from '../components/forms/AddressAutocomplete';
-import { Heart, MapPin, Megaphone, Plus } from 'lucide-react';
+import { BadgeCheck, Heart, MapPin, Megaphone, Plus } from 'lucide-react';
 import RegionSelector from '../components/RegionSelector';
 import { formatLoosePhoneInput } from '../lib/forms/phone';
 import {
@@ -395,7 +395,7 @@ const BusinessList: React.FC<BusinessListProps> = ({
               title={business.name}
               subtitle={`${business.category} · ${business.locationLabel || business.address}`}
               href={`/businesses/${business.slug || business.id}`}
-              badge={isPendingReview ? <Badge tone="destaque">{tx('Em análise')}</Badge> : business.isVerified ? <Badge tone="success">{tx('Empresa verificada')}</Badge> : undefined}
+              badge={isPendingReview ? <Badge tone="destaque">{tx('Em análise')}</Badge> : business.isVerified ? <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-emerald-700"><BadgeCheck size={14} aria-hidden="true" />{tx('Empresa verificada')}</span> : undefined}
               action={!isPendingReview ? (
                 <button
                   type="button"

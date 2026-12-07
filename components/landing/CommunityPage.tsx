@@ -33,8 +33,8 @@ export function CommunityPage() {
         <section className="mx-auto flex w-full max-w-[1440px] flex-col items-center gap-8 pb-0 lg:gap-14 lg:px-12 lg:pb-12">
           <div className="flex flex-col items-center gap-5 px-5 pt-8 text-center lg:px-[72px] lg:pt-10">
             <Eyebrow>{tx('A COMUNIDADE BRASILEIRA PELO MUNDO')}</Eyebrow>
-            <SectionTitle as="h1" className="max-w-[900px] text-[38px] leading-[1.06] tracking-[-0.04em] lg:text-[68px]">
-              {tx('Longe do Brasil. Perto de quem é')} <Highlight>{tx('brasileiro.')}</Highlight>
+            <SectionTitle as="h1" className="max-w-[900px] text-[36px] leading-[1.1] lg:text-[60px]">
+              <span className="text-brand-strong">{tx('Longe do Brasil.')}</span> {tx('Perto de quem é')} <Highlight>{tx('brasileiro.')}</Highlight>
             </SectionTitle>
             <SectionLead className="max-w-[820px]">
               {tx('Morar fora é uma experiência cheia de descobertas e desafios. No Gringoou, você encontra brasileiros na sua região, compartilha experiências, descobre serviços e oportunidades e faz parte de uma comunidade que entende sua jornada.')}
@@ -52,7 +52,7 @@ export function CommunityPage() {
           />
         </section>
 
-        <TextBand>{tx('REDE SOCIAL • IMIGRANTE • BRASILEIRO')}</TextBand>
+        <TextBand>{tx('A primeira rede social do imigrante brasileiro.')}</TextBand>
 
         <SectionShell innerClassName="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-20">
           <div className="lg:sticky lg:top-8">

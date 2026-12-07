@@ -608,6 +608,7 @@ const Layout: React.FC<LayoutWithUserProps> = ({
             initialQuery={headerSearch}
             autoSubmitRequest={voiceAssistantRequest}
             regionLabel={shortRegionLabel}
+            userName={user.name}
             onClose={() => setIsAssistantOpen(false)}
           />
           <Modal

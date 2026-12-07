@@ -310,3 +310,12 @@ select {
 .text-\[11px\] {
   font-size: var(--text-caption);
 }
+
+/*
+ * Espaçamento entre letras sempre normal (títulos, menus e demais textos, no site e no app).
+ * Fica fora de @layer de propósito: vence qualquer classe tracking-* do Tailwind sem precisar de !important.
+ * Para voltar a permitir tracking em algum texto, remova este bloco.
+ */
+[class*="tracking-"] {
+  letter-spacing: normal;
+}

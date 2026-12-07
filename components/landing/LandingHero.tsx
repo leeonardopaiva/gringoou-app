@@ -28,29 +28,26 @@ function ActivityBadge({ kind }: { kind: 'member' | 'job' }) {
  */
 export function LandingHero() {
   const { t, tx, language } = useLanguage();
-  // Em inglês a última linha ("around the world.") é bem mais longa: a fonte é menor para caber na coluna.
+  // Em inglês as linhas são mais longas: a fonte é um pouco menor para caber na coluna.
   const titleSize =
     language === 'en-US'
-      ? 'text-[clamp(2.2rem,8.5vw,3rem)] lg:text-[clamp(2.2rem,3.2vw,3.4rem)]'
-      : 'text-[clamp(2.75rem,10vw,3.4rem)] lg:text-[clamp(2.6rem,3.9vw,4.2rem)]';
-
-  // "A Comunidade" fica na cor de marca; em inglês ela é a segunda linha ("The Brazilian / Community").
-  const brandLine = t('landing.hero.brandLine');
+      ? 'text-[clamp(1.9rem,7.4vw,2.5rem)] lg:text-[clamp(1.9rem,2.7vw,2.9rem)]'
+      : 'text-[clamp(2.1rem,8.6vw,2.9rem)] lg:whitespace-nowrap lg:text-[min(10cqw,3.3rem)]';
 
   return (
     <main
       id="comunidade"
-      className="relative isolate mx-auto grid w-full max-w-[1440px] px-5 pb-10 pt-2 sm:px-8 lg:grid-cols-[minmax(300px,1.05fr)_minmax(400px,1.1fr)_minmax(170px,.6fr)] lg:auto-rows-[minmax(clamp(520px,calc(100dvh-230px),720px),auto)] lg:px-16 lg:pb-6 lg:pt-8"
+      className="relative isolate mx-auto grid w-full max-w-[1440px] px-5 pb-10 pt-8 sm:px-8 lg:grid-cols-[minmax(300px,1.05fr)_minmax(400px,1.1fr)_minmax(170px,.6fr)] lg:auto-rows-[minmax(clamp(520px,calc(100dvh-230px),720px),auto)] lg:px-16 lg:pb-6 lg:pt-8"
     >
-      <section className="relative z-10 flex flex-col items-center text-center lg:items-start lg:justify-between lg:gap-8 lg:pt-4 lg:text-left">
-        <h1 className={`font-semibold leading-[0.92] tracking-[-0.045em] text-ink-3 ${titleSize}`}>
-          <span className="block"><span className={brandLine === '1' ? 'text-brand-500' : ''}>{t('landing.hero.1')}</span></span>
-          <span className="block"><span className={brandLine === '2' ? 'text-brand-500' : ''}>{t('landing.hero.2')}</span></span>
-          <span className="block">
-            {t('landing.hero.3a')}{' '}
-            <span className="bg-[linear-gradient(to_top,#f5f6b0_0,#f5f6b0_20%,transparent_20%)]">{t('landing.hero.3b')}</span>
-          </span>
+      <section className="relative z-10 flex flex-col items-center text-center lg:items-start lg:justify-start lg:gap-14 lg:pt-4 lg:text-left">
+        {/* Desktop: três linhas fixas; o tamanho acompanha a largura da coluna (cqw), igual à largura do formulário. */}
+        <div className="w-full @container lg:max-w-[420px]">
+        <h1 className={`font-semibold leading-[1.05] tracking-normal text-ink-3 ${titleSize}`}>
+          <span className="block"><span className="text-brand-strong">{t('landing.hero.1a')}</span> {t('landing.hero.1b')}</span>
+          <span className="block">{t('landing.hero.2')}</span>
+          <span className="block">{t('landing.hero.3')}</span>
         </h1>
+        </div>
 
         {/* No celular o espaço abaixo do título deixa o rosto da foto aparecer antes do formulário. */}
         <div className="mt-[270px] w-full lg:mt-0 lg:max-w-[420px]">
@@ -58,7 +55,7 @@ export function LandingHero() {
         </div>
       </section>
 
-      <section className="absolute inset-x-0 top-14 -z-10 h-[600px] lg:relative lg:inset-auto lg:top-auto lg:z-0 lg:mx-auto lg:h-auto lg:w-full lg:max-w-[520px] lg:px-4">
+      <section className="absolute inset-x-0 top-[5.5rem] -z-10 h-[600px] lg:relative lg:inset-auto lg:top-auto lg:z-0 lg:mx-auto lg:h-auto lg:w-full lg:max-w-[520px] lg:px-4">
         <div className="relative h-full w-full overflow-hidden [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,#000_24%,#000_58%,transparent_100%)] [mask-image:linear-gradient(to_bottom,transparent_0%,#000_24%,#000_58%,transparent_100%)] lg:rounded-[60px] lg:[-webkit-mask-image:none] lg:[mask-image:none]">
           <Image src="/landing/hero.jpg" alt={tx('Brasileira usando a comunidade Gringoou pelo celular')} fill priority className="object-cover object-center" sizes="(max-width: 1024px) 100vw, 40vw" />
         </div>

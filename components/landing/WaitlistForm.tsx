@@ -12,10 +12,11 @@ import {
 } from '@/lib/waitlist-form';
 import { COUNTRY_CALLING_CODE_OPTIONS } from '@/lib/country-calling-codes';
 import { sanitizeUserMessage } from '@/lib/user-error';
-import { LANDING_SIGNIN_LINK_ENABLED } from '@/lib/landing-config';
+import { LANDING_SIGNIN_LINK_ENABLED, REFERRAL_INVITE_ENABLED } from '@/lib/landing-config';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { FieldError, FieldLabel, formFieldClassName } from '@/components/ui/FormField';
+import { ReferralInviteForm } from './ReferralInviteForm';
 
 export type WaitlistStatus = 'idle' | 'sending' | 'success';
 
@@ -40,6 +41,8 @@ export type WaitlistFormViewProps = {
   forcedFocus?: WaitlistField;
   /** Mostra o link "Já tem conta? Entrar" abaixo do cartão. */
   showSignInLink?: boolean;
+  /** Mostra o convite a um amigo na tela de sucesso (some com "Agora não"). */
+  showInvite?: boolean;
 };
 
 const FIELD_ORDER: WaitlistField[] = ['name', 'email', 'country'];
@@ -62,8 +65,10 @@ export function WaitlistFormView({
   onBackToStart,
   forcedFocus,
   showSignInLink = false,
+  showInvite = false,
 }: WaitlistFormViewProps) {
   const { tx } = useLanguage();
+  const [inviteDismissed, setInviteDismissed] = useState(false);
   const sending = status === 'sending';
   const fieldState = (field: WaitlistField) => (fieldErrors[field] ? 'error' : forcedFocus === field ? 'focus' : 'default');
   const errorId = (field: WaitlistField) => `${idPrefix}-${field}-error`;
@@ -77,36 +82,35 @@ export function WaitlistFormView({
             <span className="flex size-[72px] shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-strong">
               <Check size={32} aria-hidden="true" />
             </span>
-            <h2 className="text-[26px] font-bold leading-[1.2] tracking-[-0.03em] text-ink-3 @md:text-[30px]">{tx('Você está na lista!')}</h2>
+            <h2 className="text-[26px] font-semibold leading-[1.2] tracking-normal text-ink-3 @md:text-[30px]">{tx('Você está na lista!')}</h2>
             <p className="max-w-[440px] text-balance text-base leading-[1.65] text-ink-5">
               {tx('Obrigado por querer fazer parte do Gringoou. Vamos avisar você por e-mail quando houver novidades sobre seu acesso.')}
             </p>
             <Link
               href="#topo"
               onClick={onBackToStart}
-              className={buttonClassName('strong', 'xl', 'mt-2 h-[52px] w-full text-[15px] font-bold')}
+              className={buttonClassName('strong', 'xl', 'mt-2 h-[52px] w-full text-[15px]')}
             >
               {tx('Voltar para o início')}
             </Link>
+            {showInvite && !inviteDismissed ? (
+              <ReferralInviteForm className="mt-4 border-t border-line-soft pt-6" onDismiss={() => setInviteDismissed(true)} />
+            ) : null}
           </div>
         ) : (
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-[18px]" aria-busy={sending}>
-            <div className="mb-1.5 flex flex-col gap-2.5 text-center">
-              <h2 className="text-2xl font-bold leading-[1.2] tracking-[-0.03em] text-ink-3 @md:text-[30px]">{tx('Faça parte do Gringoou')}</h2>
-              <p className="text-balance text-[15px] leading-[1.55] text-ink-5 @md:text-base">
-                {tx('Entre na lista de espera para receber novidades sobre seu acesso à comunidade.')}
-              </p>
-            </div>
+          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2.5" aria-busy={sending}>
+            <h2 className="mb-2 text-center text-2xl font-semibold leading-[1.2] tracking-normal text-ink-3 @md:text-[30px]">{tx('Entre na lista de espera')}</h2>
 
             {/* O seletor "Quero participar como" (SegmentedControl) volta quando o endpoint salvar o papel. */}
 
             <div className="flex flex-col gap-1.5">
-              <FieldLabel htmlFor={`${idPrefix}-name`}>{tx('Nome')}</FieldLabel>
+              <FieldLabel htmlFor={`${idPrefix}-name`} className="sr-only">{tx('Nome')}</FieldLabel>
               <input
                 id={`${idPrefix}-name`}
                 name="name"
                 type="text"
                 autoComplete="name"
+                placeholder={tx('Seu nome')}
                 value={values.name}
                 onChange={(event) => onValueChange('name', event.target.value)}
                 aria-invalid={Boolean(fieldErrors.name)}
@@ -118,13 +122,14 @@ export function WaitlistFormView({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <FieldLabel htmlFor={`${idPrefix}-email`}>{tx('E-mail')}</FieldLabel>
+              <FieldLabel htmlFor={`${idPrefix}-email`} className="sr-only">{tx('E-mail')}</FieldLabel>
               <input
                 id={`${idPrefix}-email`}
                 name="email"
                 type="email"
                 autoComplete="email"
                 inputMode="email"
+                placeholder={tx('Seu melhor email')}
                 value={values.email}
                 onChange={(event) => onValueChange('email', event.target.value.toLowerCase())}
                 aria-invalid={Boolean(fieldErrors.email)}
@@ -136,7 +141,7 @@ export function WaitlistFormView({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <FieldLabel htmlFor={`${idPrefix}-country`}>{tx('País onde você mora')}</FieldLabel>
+              <FieldLabel htmlFor={`${idPrefix}-country`} className="sr-only">{tx('País onde você mora')}</FieldLabel>
               <div className="flex gap-2">
                 <select
                   id={`${idPrefix}-country`}
@@ -147,7 +152,7 @@ export function WaitlistFormView({
                   aria-invalid={Boolean(fieldErrors.country)}
                   aria-describedby={describedBy('country')}
                   disabled={sending}
-                  className={formFieldClassName(fieldState('country'), 'flex-1')}
+                  className={formFieldClassName(fieldState('country'), values.country ? 'flex-1' : 'flex-1 text-ink-7 [&>option]:text-ink-3')}
                 >
                   <option value="">{tx('Selecione o país')}</option>
                   {COUNTRY_CALLING_CODE_OPTIONS.map((option) => (
@@ -191,7 +196,7 @@ export function WaitlistFormView({
               </div>
             ) : null}
 
-            <Button type="submit" variant="strong" size="xl" fullWidth disabled={sending} className="mt-1 h-[52px] text-[15px] font-bold disabled:cursor-progress">
+            <Button type="submit" variant="strong" size="xl" fullWidth disabled={sending} className="mt-1 h-[52px] text-[15px] disabled:cursor-progress">
               {sending ? (
                 <>
                   <LoaderCircle size={18} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -207,7 +212,7 @@ export function WaitlistFormView({
 
       {showSignInLink && LANDING_SIGNIN_LINK_ENABLED && status !== 'success' ? (
         <div className="flex justify-center pt-3">
-          <Link href="/login" className="text-sm font-bold text-brand-strong transition hover:text-brand-strong-hover">
+          <Link href="/login" className="text-sm font-semibold text-brand-strong transition hover:text-brand-strong-hover">
             {tx('Já tem conta? Entrar')}
           </Link>
         </div>
@@ -360,6 +365,7 @@ export function WaitlistForm() {
         onSubmit={handleSubmit}
         onBackToStart={backToStart}
         showSignInLink
+        showInvite={REFERRAL_INVITE_ENABLED}
       />
     </section>
   );

@@ -34,8 +34,8 @@ export function BusinessPage() {
           <div className="px-5 pt-8 sm:px-8 lg:px-12 lg:pl-12 lg:pr-16 lg:pt-0 xl:pl-[120px]">
             <div className="flex flex-col items-center gap-[22px] text-center lg:items-start lg:text-left">
               <Eyebrow>{tx('PARA EMPRESAS E PROFISSIONAIS')}</Eyebrow>
-              <SectionTitle as="h1" className="text-[38px] leading-[1.06] tracking-[-0.04em] lg:text-[56px]">
-                {tx('Sua empresa mais perto da')} <Highlight>{tx('comunidade brasileira.')}</Highlight>
+              <SectionTitle as="h1" className="text-[36px] leading-[1.1] lg:text-[50px]">
+                <span className="text-brand-strong">{tx('Sua empresa')}</span> {tx('mais perto da')} <Highlight>{tx('comunidade brasileira.')}</Highlight>
               </SectionTitle>
               <SectionLead className="max-w-[680px]">
                 {tx('Divulgue seu negócio à comunidade brasileira no exterior. Ganhe visibilidade na sua região, apresente seus serviços, encontre talentos e crie novas oportunidades de negócios através da sua página de negócios.')}
@@ -52,7 +52,7 @@ export function BusinessPage() {
           />
         </section>
 
-        <TextBand>{tx('REDE SOCIAL • IMIGRANTE • BRASILEIRO')}</TextBand>
+        <TextBand>{tx('A primeira rede social do imigrante brasileiro.')}</TextBand>
 
         <SectionShell innerClassName="flex flex-col items-center gap-8 lg:gap-12">
           <div className="grid w-full grid-cols-1 items-center gap-7 lg:grid-cols-[5fr_4fr] lg:gap-12">

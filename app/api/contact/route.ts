@@ -1,0 +1,62 @@
+import { NextResponse } from 'next/server';
+import { sendTransactionalEmail } from '@/lib/email-auth';
+import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
+import { CONTACT_EMAIL, contactSchema } from '@/lib/contact';
+import { createContactCaptcha, verifyContactCaptcha } from '@/lib/contact-captcha';
+
+export const runtime = 'nodejs';
+
+const escapeHtml = (value: string) =>
+  value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+/** Nova pergunta do captcha (soma simples) para o modal. */
+export async function GET() {
+  return NextResponse.json(createContactCaptcha(), { headers: { 'Cache-Control': 'no-store' } });
+}
+
+/** Fale conosco da landing: encaminha a mensagem para o e-mail de contato (a resposta vai direto para quem escreveu). */
+export async function POST(request: Request) {
+  const rateLimit = await consumeRateLimit({
+    scope: 'contact:create',
+    key: getRateLimitKey(request),
+    max: 5,
+    windowMs: 60 * 60 * 1000,
+  });
+
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' },
+      { status: 429, headers: buildRateLimitHeaders(rateLimit) },
+    );
+  }
+
+  const body = await request.json().catch(() => null);
+  const parsed = contactSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }, { status: 400 });
+  }
+
+  // Robô preencheu o campo escondido: responde sucesso sem enviar nada.
+  if (parsed.data.website) return NextResponse.json({ ok: true });
+
+  if (!verifyContactCaptcha(parsed.data.captchaToken, parsed.data.captchaAnswer)) {
+    return NextResponse.json({ error: 'Resposta incorreta. Tente a nova soma.', captcha: 'retry' }, { status: 400 });
+  }
+
+  const { name, email, message } = parsed.data;
+  try {
+    await sendTransactionalEmail({
+      to: CONTACT_EMAIL,
+      subject: `Fale conosco: ${name.replace(/[\r\n]+/g, ' ').slice(0, 60)}`,
+      text: `Nome: ${name}\nE-mail: ${email}\n\n${message}`,
+      html: `<p><strong>Nome:</strong> ${escapeHtml(name)}<br><strong>E-mail:</strong> ${escapeHtml(email)}</p><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
+      devLabel: 'Fale conosco',
+      replyTo: email,
+    });
+  } catch (error) {
+    console.error('[contact] falha ao enviar', error);
+    return NextResponse.json({ error: 'Não foi possível enviar agora. Tente novamente.' }, { status: 502 });
+  }
+
+  return NextResponse.json({ ok: true });
+}

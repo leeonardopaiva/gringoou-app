@@ -835,11 +835,11 @@ import { AssistantHeader, AssistantEmptyHero, AssistantQuickChips, AssistantUser
                   <AssistantBackdrop />
                   <AssistantHeader cityLabel="Orlando" regionLabel="Orlando, FL" onClose={() => {}} />
                   <div className="relative px-4 pb-6">
-                    <AssistantEmptyHero />
+                    <AssistantEmptyHero userName="Marina" />
                     <div className="mt-6">
                       <AssistantQuickChips chips={[{ label: 'Restaurantes', question: 'q' }, { label: 'Profissionais', question: 'q' }, { label: 'Eventos', question: 'q' }, { label: 'Vagas', question: 'q' }]} disabled={false} onSelect={() => {}} />
                     </div>
-                    <AssistantComposer draft="" onDraftChange={() => {}} onSubmit={(event) => event.preventDefault()} loading={false} voiceSupported voiceListening={false} onToggleVoice={() => {}} onNewQuestion={() => {}} autoFocus={false} />
+                    <AssistantComposer draft="" onDraftChange={() => {}} onSubmit={(event) => event.preventDefault()} loading={false} voiceSupported voiceListening={false} onToggleVoice={() => {}} autoFocus={false} />
                     <AssistantFootnote />
                   </div>
                 </div>

@@ -2,7 +2,7 @@
 
 import type { FormEvent, RefObject } from 'react';
 import Link from 'next/link';
-import { ArrowUp, Check, ExternalLink, LoaderCircle, MapPin, Mic, Plus, Share2, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ArrowUp, Check, ExternalLink, LoaderCircle, MapPin, Mic, Share2, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
@@ -50,15 +50,16 @@ export function AssistantHeader({ cityLabel, regionLabel, onClose }: { cityLabel
 }
 
 /** Estado vazio: ícone da marca, saudação e subtítulo. */
-export function AssistantEmptyHero() {
+export function AssistantEmptyHero({ userName }: { userName?: string | null }) {
   const { tx } = useLanguage();
+  const firstName = userName?.trim().split(/s+/)[0];
   return (
     <div className="flex flex-1 flex-col items-center justify-center text-center">
       <span className="flex h-[76px] w-[76px] items-center justify-center rounded-[24px] bg-gradient-to-br from-[#4aa9ff] to-[#0a74f0] text-white shadow-[0_18px_44px_rgba(0,125,235,0.32)] sm:h-[88px] sm:w-[88px] sm:rounded-[28px]">
         <GringoStar size={40} />
       </span>
       <h3 className="mt-8 max-w-[22ch] text-[32px] font-medium leading-[1.12] tracking-[-0.03em] text-text sm:mt-10 sm:max-w-[700px] sm:text-[58px]">
-        {tx('Oi, vizinho! O que você procura por aqui?')}
+        {firstName ? `${tx('Oi,')} ${firstName}! ${tx('O que você procura por aqui?')}` : tx('Oi, vizinho! O que você procura por aqui?')}
       </h3>
       <p className="mt-4 hidden max-w-md text-[17px] leading-7 text-slate-500 sm:block">
         {tx('Negócios, vagas, moradias e eventos da comunidade.')}
@@ -195,12 +196,11 @@ type ComposerProps = {
   voiceSupported: boolean;
   voiceListening: boolean;
   onToggleVoice: () => void;
-  onNewQuestion: () => void;
   autoFocus?: boolean;
 };
 
-/** Campo de pergunta com botões "nova pergunta", voz e enviar. */
-export function AssistantComposer({ inputRef, draft, onDraftChange, onSubmit, loading, voiceSupported, voiceListening, onToggleVoice, onNewQuestion, autoFocus = true }: ComposerProps) {
+/** Campo de pergunta com botões de voz e enviar (o "+" de nova pergunta foi removido). */
+export function AssistantComposer({ inputRef, draft, onDraftChange, onSubmit, loading, voiceSupported, voiceListening, onToggleVoice, autoFocus = true }: ComposerProps) {
   const { tx } = useLanguage();
   return (
     <form onSubmit={onSubmit} className="rounded-[28px] bg-surface p-4 shadow-[0_18px_54px_rgba(15,43,99,0.10)] transition focus-within:ring-1 focus-within:ring-brand-200 sm:rounded-[32px] sm:p-5">
@@ -215,15 +215,6 @@ export function AssistantComposer({ inputRef, draft, onDraftChange, onSubmit, lo
         className="block w-full bg-transparent px-1 py-2 text-lg text-text outline-none placeholder:text-slate-400 sm:text-xl"
       />
       <div className="mt-3 flex items-center gap-2 sm:mt-4">
-        <button
-          type="button"
-          onClick={onNewQuestion}
-          aria-label={tx('Nova pergunta')}
-          title={tx('Nova pergunta')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 sm:h-12 sm:w-12"
-        >
-          <Plus size={20} aria-hidden="true" />
-        </button>
         <span className="flex-1" />
         {voiceSupported ? (
           <button

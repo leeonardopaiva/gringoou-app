@@ -96,11 +96,10 @@ const ptBR = {
   'home.swipe': 'Deslize para explorar',
   'profile.language': 'Idioma',
   'profile.appearance': 'Aparência',
-  'landing.hero.1': 'A Comunidade',
-  'landing.hero.2': 'brasileira',
-  'landing.hero.3a': 'pelo',
-  'landing.hero.3b': 'mundo.',
-  'landing.hero.brandLine': '1',
+  'landing.hero.1a': 'A primeira',
+  'landing.hero.1b': 'rede',
+  'landing.hero.2': 'social do imigrante',
+  'landing.hero.3': 'brasileiro.',
 } as const;
 
 const enUS: Record<keyof typeof ptBR, string> = {
@@ -192,11 +191,10 @@ const enUS: Record<keyof typeof ptBR, string> = {
   'home.swipe': 'Swipe to explore',
   'profile.language': 'Language',
   'profile.appearance': 'Appearance',
-  'landing.hero.1': 'The Brazilian',
-  'landing.hero.2': 'Community',
-  'landing.hero.3a': 'around the',
-  'landing.hero.3b': 'world.',
-  'landing.hero.brandLine': '2',
+  'landing.hero.1a': 'The first',
+  'landing.hero.1b': 'social network',
+  'landing.hero.2': 'for Brazilian',
+  'landing.hero.3': 'immigrants.',
 };
 
 const es: Record<keyof typeof ptBR, string> = {
@@ -288,11 +286,10 @@ const es: Record<keyof typeof ptBR, string> = {
   'home.swipe': 'Desliza para explorar',
   'profile.language': 'Idioma',
   'profile.appearance': 'Apariencia',
-  'landing.hero.1': 'La Comunidad',
-  'landing.hero.2': 'brasileña',
-  'landing.hero.3a': 'por el',
-  'landing.hero.3b': 'mundo.',
-  'landing.hero.brandLine': '1',
+  'landing.hero.1a': 'La primera',
+  'landing.hero.1b': 'red social',
+  'landing.hero.2': 'del inmigrante',
+  'landing.hero.3': 'brasileño.',
 };
 
 // Português de Portugal: parte do português do Brasil e troca só o que muda (vocabulário e tratamento).

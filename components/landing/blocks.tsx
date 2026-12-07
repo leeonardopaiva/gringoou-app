@@ -26,7 +26,7 @@ export function CtaLink({ href = '#lista', children, className, fullWidthOnMobil
       className={buttonClassName(
         'strong',
         'xl',
-        cn('box-border h-auto min-h-14 px-5 py-3 text-center text-[15px] font-bold leading-[1.35] sm:px-8', fullWidthOnMobile && 'w-full sm:w-auto', className),
+        cn('box-border h-auto min-h-14 px-5 py-3 text-center text-[15px] font-semibold leading-[1.35] tracking-normal sm:px-8', fullWidthOnMobile && 'w-full sm:w-auto', className),
       )}
     >
       {children}
@@ -38,8 +38,11 @@ export const Eyebrow = ({ children, className }: { children: ReactNode; classNam
   <p className={cn('text-xs font-bold leading-normal tracking-[0.12em] text-brand-strong sm:text-[13px]', className)}>{children}</p>
 );
 
+// Hífen que não quebra linha (evita "conecte-/se" em telas estreitas).
+const noBreakHyphen = (text: string) => text.replace(/(\p{L})-(\p{L})/gu, '$1‑$2');
+
 export const SectionTitle = ({ children, className, as: Tag = 'h2' }: { children: ReactNode; className?: string; as?: 'h1' | 'h2' }) => (
-  <Tag className={cn('text-balance text-[28px] font-extrabold leading-[1.14] tracking-[-0.035em] text-ink-3 lg:text-[42px]', className)}>{children}</Tag>
+  <Tag className={cn('text-balance text-[28px] leading-[1.14] tracking-normal text-ink-3 lg:text-[42px]', 'font-semibold', className)}>{children}</Tag>
 );
 
 export const SectionLead = ({ children, className }: { children: ReactNode; className?: string }) => (
@@ -48,7 +51,7 @@ export const SectionLead = ({ children, className }: { children: ReactNode; clas
 
 /** Faixa amarela de texto em caixa alta, sempre em uma linha. */
 export const TextBand = ({ children }: { children: ReactNode }) => (
-  <p className="overflow-hidden whitespace-nowrap bg-secondary px-2 py-3.5 text-center text-[11px] font-extrabold leading-[1.4] tracking-[0.13em] text-on-accent sm:px-6 sm:py-[22px] sm:text-base sm:tracking-[0.375em]">
+  <p className="bg-secondary px-5 py-4 text-center text-sm font-semibold leading-[1.4] tracking-normal text-on-accent sm:py-[22px] sm:text-base">
     {children}
   </p>
 );
@@ -84,7 +87,7 @@ export const BenefitList = ({ items }: { items: BenefitData[] }) => (
       <li key={item.title} className="flex gap-[18px] border-b border-line-soft py-6">
         <IconCircle icon={item.icon} size="md" />
         <div className="flex flex-col gap-2">
-          <h3 className="text-[17px] font-bold leading-[1.35] tracking-[-0.02em] text-ink-3 lg:text-[19px]">{item.title}</h3>
+          <h3 className="text-[17px] font-semibold leading-[1.35] tracking-normal text-ink-3 lg:text-[19px]">{item.title}</h3>
           <p className="text-base leading-[1.65] text-ink-5 lg:text-[15px]">{item.text}</p>
         </div>
       </li>
@@ -98,7 +101,7 @@ export const BenefitCards = ({ items }: { items: BenefitData[] }) => (
     {items.map((item) => (
       <li key={item.title} className="flex flex-col gap-3.5 rounded-[28px] bg-surface p-6 shadow-[0_24px_50px_-24px_rgba(11,42,107,0.2),0_1px_3px_rgba(11,42,107,0.05)] lg:p-7">
         <IconCircle icon={item.icon} size="lg" />
-        <h3 className="mt-1.5 text-lg font-bold leading-[1.35] tracking-[-0.02em] text-ink-3">{item.title}</h3>
+        <h3 className="mt-1.5 text-lg font-semibold leading-[1.35] tracking-normal text-ink-3">{item.title}</h3>
         <p className="text-base leading-[1.65] text-ink-5 lg:text-[15px]">{item.text}</p>
       </li>
     ))}
@@ -113,7 +116,7 @@ export const StepColumns = ({ steps }: { steps: StepData[] }) => (
     {steps.map((step, index) => (
       <li key={step.title} className="flex flex-col gap-3.5 border-t-[3px] border-ink-3 pt-6">
         <span className="text-[56px] font-extrabold leading-none tracking-[-0.05em] text-brand-strong lg:text-[72px]">{index + 1}</span>
-        <h3 className="text-[19px] font-bold leading-[1.35] tracking-[-0.02em] text-ink-3 lg:text-[21px]">{step.title}</h3>
+        <h3 className="text-[19px] font-semibold leading-[1.35] tracking-normal text-ink-3 lg:text-[21px]">{noBreakHyphen(step.title)}</h3>
         <p className="text-base leading-[1.65] text-ink-5 lg:text-[15px]">{step.text}</p>
       </li>
     ))}
@@ -127,7 +130,7 @@ export const StepCards = ({ steps }: { steps: StepData[] }) => (
       <li key={step.title} className="flex gap-4 rounded-[28px] bg-wash-2 p-5 lg:gap-6 lg:p-8">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ink-3 text-lg font-extrabold text-white">{index + 1}</span>
         <div className="flex flex-col gap-2">
-          <h3 className="pt-[11px] text-lg font-bold leading-[1.35] tracking-[-0.02em] text-ink-3 lg:text-xl">{step.title}</h3>
+          <h3 className="pt-[11px] text-lg font-semibold leading-[1.35] tracking-normal text-ink-3 lg:text-xl">{noBreakHyphen(step.title)}</h3>
           <p className="text-base leading-[1.65] text-ink-5 lg:text-[15px]">{step.text}</p>
         </div>
       </li>
@@ -151,7 +154,7 @@ export function StatNumber({ value, suffix, label }: { value: string; suffix?: s
 
 /** Frase de impacto com marca-texto amarelo. */
 export const PullQuote = ({ children }: { children: ReactNode }) => (
-  <blockquote className="m-0 max-w-[880px] text-balance text-center text-[22px] font-bold leading-[1.45] tracking-[-0.02em] text-ink-3 lg:text-[32px]">
+  <blockquote className="m-0 max-w-[880px] text-balance text-center text-[22px] font-semibold leading-[1.45] tracking-normal text-ink-3 lg:text-[32px]">
     <Highlight>{children}</Highlight>
   </blockquote>
 );
@@ -168,7 +171,7 @@ export const FaqList = ({ items, label }: { items: FaqData[]; label: string }) =
           open={index === 0}
           className="group rounded-3xl bg-surface px-5 shadow-[0_24px_50px_-24px_rgba(11,42,107,0.2),0_1px_3px_rgba(11,42,107,0.05)] lg:px-7"
         >
-          <summary className="flex min-h-[72px] cursor-pointer list-none items-center justify-between gap-4 rounded-3xl text-base font-bold leading-[1.4] text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 lg:min-h-[76px] lg:text-[17px] [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-[72px] cursor-pointer list-none items-center justify-between gap-4 rounded-3xl text-base font-semibold leading-[1.4] tracking-normal text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 lg:min-h-[76px] lg:text-[17px] [&::-webkit-details-marker]:hidden">
             <span className="py-3">{item.question}</span>
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-strong">
               <ChevronDown size={18} aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
@@ -188,7 +191,7 @@ export function ImageCallout({ image, title, text, cta }: { image: { src: string
       <div className="overflow-hidden rounded-[32px] lg:rounded-[44px]">
         <LandingImage src={image.src} alt={image.alt} objectPosition={image.objectPosition} sizes="(max-width: 1440px) 100vw, 1200px" className="h-[200px] sm:h-[320px] lg:h-[568px]" />
         <div className="flex flex-col items-center gap-5 bg-navy px-6 py-10 text-center lg:px-40 lg:py-[72px]">
-          <h2 className="max-w-[760px] text-balance text-[28px] font-extrabold leading-[1.14] tracking-[-0.035em] text-white lg:text-[42px]">{title}</h2>
+          <h2 className="max-w-[760px] text-balance text-[28px] font-semibold leading-[1.14] tracking-normal text-white lg:text-[42px]">{title}</h2>
           <p className="max-w-[720px] text-pretty text-base leading-[1.65] text-white/85 lg:text-lg">{text}</p>
           <CtaLink className="mt-2">{cta}</CtaLink>
         </div>
@@ -203,7 +206,7 @@ export function ImageOverlapCallout({ image, title, text, cta }: { image: { src:
     <section className="mx-auto w-full max-w-[1440px] px-3 pt-12 sm:px-8 lg:px-12 lg:pt-24 xl:px-[120px]">
       <LandingImage src={image.src} alt={image.alt} objectPosition={image.objectPosition} sizes="(max-width: 1440px) 100vw, 1200px" className="h-[240px] rounded-[28px] sm:h-[360px] lg:h-[640px] lg:rounded-[44px]" />
       <div className="relative mx-2 -mt-8 flex max-w-[920px] flex-col items-center gap-5 rounded-[32px] bg-navy px-6 py-10 text-center lg:mx-auto lg:-mt-[150px] lg:rounded-[44px] lg:px-[72px] lg:py-16">
-        <h2 className="max-w-[760px] text-balance text-[28px] font-extrabold leading-[1.14] tracking-[-0.035em] text-white lg:text-[42px]">{title}</h2>
+        <h2 className="max-w-[760px] text-balance text-[28px] font-semibold leading-[1.14] tracking-normal text-white lg:text-[42px]">{title}</h2>
         <p className="max-w-[680px] text-pretty text-base leading-[1.65] text-white/85 lg:text-lg">{text}</p>
         <CtaLink className="mt-2">{cta}</CtaLink>
       </div>

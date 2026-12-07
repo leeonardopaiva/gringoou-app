@@ -73,10 +73,11 @@ type CommunityAssistantModalProps = {
   initialQuery?: string;
   autoSubmitRequest?: { id: string; query: string } | null;
   regionLabel: string;
+  userName?: string | null;
   onClose: () => void;
 };
 
-export default function CommunityAssistantModal({ open, initialQuery = '', autoSubmitRequest, regionLabel, onClose }: CommunityAssistantModalProps) {
+export default function CommunityAssistantModal({ open, initialQuery = '', autoSubmitRequest, regionLabel, userName, onClose }: CommunityAssistantModalProps) {
   const { tx, language } = useLanguage();
   const router = useRouter();
   const [draft, setDraft] = useState(initialQuery);
@@ -266,13 +267,6 @@ export default function CommunityAssistantModal({ open, initialQuery = '', autoS
     void ask(draft);
   };
 
-  const startNewQuestion = () => {
-    setMessages([]);
-    setDraft('');
-    setLastSearchPath(null);
-    setFeedback({});
-  };
-
   const shareAnswer = async (message: ChatMessage) => {
     const shareData = { title: 'Resposta do Gringoou', text: message.text };
     try {
@@ -302,7 +296,7 @@ export default function CommunityAssistantModal({ open, initialQuery = '', autoS
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className={`mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 sm:px-6 ${isEmpty ? 'pb-56 sm:pb-64' : 'pb-52 pt-4 sm:pt-8'}`}>
           {isEmpty ? (
-            <AssistantEmptyHero />
+            <AssistantEmptyHero userName={userName} />
           ) : (
             <div className="space-y-7">
               {messages.map((message) => (
@@ -346,7 +340,6 @@ export default function CommunityAssistantModal({ open, initialQuery = '', autoS
             voiceSupported={voiceSupported}
             voiceListening={voiceListening}
             onToggleVoice={toggleVoice}
-            onNewQuestion={() => { startNewQuestion(); inputRef.current?.focus(); }}
           />
           <AssistantFootnote onSeeResults={lastSearchPath ? () => { onClose(); router.push(lastSearchPath); } : undefined} />
         </div>
