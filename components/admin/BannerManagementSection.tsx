@@ -17,6 +17,7 @@ import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 import BulkDeleteModal from '@/components/admin/BulkDeleteModal';
 import { BannerImage } from '@/components/ads/BannerImage';
 import { BANNER_ASPECT } from '@/lib/banner-format';
+import { isValidHttpUrl } from '@/lib/url';
 import BulkSelectBar from '@/components/admin/BulkSelectBar';
 import { TableCheckbox } from '@/components/admin/AckCheckbox';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
@@ -385,7 +386,7 @@ const BannerManagementSection: React.FC<BannerManagementSectionProps> = ({ banne
                   </div>
 
                   {banner.startsAt || banner.endsAt ? <p className="mt-3 flex items-center gap-2 text-xs text-slate-500"><CalendarDays size={14} /> {formatDate(banner.startsAt) || tx('Agora')} {tx('ate')} {formatDate(banner.endsAt) || tx('sem data final')}</p> : null}
-                  {banner.type === 'LINK' && banner.targetUrl ? (
+                  {banner.type === 'LINK' && banner.targetUrl && isValidHttpUrl(banner.targetUrl) ? (
                     <a href={banner.targetUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-xs font-semibold theme-text"><ExternalLink size={14} /> {tx('Abrir destino')}</a>
                   ) : banner.registrations?.length ? (
                     <p className="mt-3 truncate text-xs text-slate-500">{tx('Último cadastro:')} {banner.registrations[0].name || banner.registrations[0].email || tx('Usuário')}</p>

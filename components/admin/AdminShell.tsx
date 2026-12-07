@@ -101,7 +101,7 @@ export default function AdminShell({ user, children }: { user: User; children: R
             return (
               <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={cn('flex h-11 items-center gap-3 rounded-2xl px-3 text-sm font-semibold transition', item.rootOnly
                 ? (active ? 'bg-[#F6EBC8] text-[#7A5C0F]' : 'text-[#8A6A12] hover:bg-[#FBF3DB] hover:text-[#6B4F0B]')
-                : (active ? tx('bg-wash-5 text-[#2B5DF5]') : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'))}>
+                : (active ? 'bg-wash-5 text-[#2B5DF5]' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'))}>
                 <Icon size={18} strokeWidth={2} />
                 <span className="flex-1">{tx(item.label)}</span>
               </Link>

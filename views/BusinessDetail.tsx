@@ -37,6 +37,7 @@ import { Dropdown } from '../components/ui/Dropdown';
 import { useMessaging } from '../lib/MessagingProvider';
 import { withUtm } from '@/lib/utm-client';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
+import { isValidHttpUrl } from '@/lib/url';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
 interface BusinessDetailProps {
@@ -610,7 +611,7 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
               {business.whatsapp}
             </a>
           ) : null}
-          {business.website ? (
+          {business.website && isValidHttpUrl(business.website) ? (
             <a href={business.website} target="_blank" rel="noreferrer" className="flex items-center gap-3 py-3.5 text-sm font-semibold text-slate-800 hover:text-brand-600">
               <Globe2 size={18} className="shrink-0 text-brand-500" aria-hidden />
               <span className="truncate">{business.website.replace(/^https?:\/\//, '')}</span>

@@ -10,6 +10,16 @@ const emailServerPassword = process.env.EMAIL_SERVER_PASSWORD;
 
 export const emailFrom = process.env.EMAIL_FROM || 'Gringoou <noreply@gringoou.local>';
 
+/**
+ * Remetente inaceitável em produção: vazio ou de domínio ".local" (o valor padrão de desenvolvimento).
+ * Aceita "Nome <endereco@dominio>" ou só o endereço.
+ */
+export const isInvalidEmailSender = (from: string | undefined | null) => {
+  const address = (from ?? '').match(/<([^>]*)>/)?.[1] ?? from ?? '';
+  const trimmed = address.trim().toLowerCase();
+  return !trimmed || trimmed.endsWith('.local');
+};
+
 // Where replies go (the sender is a noreply address). Optional.
 const emailReplyTo = process.env.EMAIL_REPLY_TO?.trim() || undefined;
 
@@ -142,6 +152,10 @@ export const sendTransactionalEmail = async ({
   headers,
 }: TransactionalEmailInput) => {
   if (isEmailServerConfigured) {
+    if (process.env.VERCEL_ENV === 'production' && isInvalidEmailSender(emailFrom)) {
+      console.error('[email] envio recusado: o remetente (EMAIL_FROM) está vazio ou termina em .local.');
+      throw new Error('Remetente de e-mail inválido para produção.');
+    }
     const transport = createTransport(emailProviderServer);
     const result = await transport.sendMail({
       to,
