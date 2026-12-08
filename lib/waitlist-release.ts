@@ -2,6 +2,7 @@ import 'server-only';
 
 import { InviteStatus, WaitlistStatus, type Prisma } from '@prisma/client';
 import { sendAccessGrantedEmail } from '@/lib/access-email';
+import { maskEmail } from '@/lib/mask-email';
 import { createInvite, revokeInvite } from '@/lib/invites';
 import { prisma } from '@/lib/prisma';
 
@@ -30,6 +31,8 @@ export type ReleaseInput = {
   entryIds?: string[];
   /** Só conta quantas seriam liberadas, sem criar convite nem enviar e-mail. */
   dryRun?: boolean;
+  /** Só com dryRun: devolve os primeiros N destinatários (até 20), com o e-mail mascarado, na mesma ordem do envio real. */
+  previewCount?: number;
 };
 
 export type ReleaseResult = {
@@ -41,6 +44,8 @@ export type ReleaseResult = {
   /** Aguardando depois desta chamada (para o admin saber se há mais lotes). */
   remainingPending: number;
   failures: Array<{ email: string; error: string }>;
+  /** Só no dryRun com previewCount: e-mails mascarados de quem seria atingido primeiro. */
+  previewEmails?: string[];
 };
 
 const buildWhere = (input: Pick<ReleaseInput, 'country' | 'entryIds'>): Prisma.WaitlistEntryWhereInput => {
@@ -113,7 +118,12 @@ export async function releaseWaitlistAccess(input: ReleaseInput): Promise<Releas
   const countPending = () => prisma.waitlistEntry.count({ where: { status: WaitlistStatus.PENDING } });
 
   if (input.dryRun) {
-    return { eligible, sent: 0, failed: 0, skipped: 0, remainingPending: await countPending(), failures: [] };
+    // Mesmo filtro e mesma ordem do envio real; só lê, não reserva nem altera ninguém.
+    const previewTake = Math.max(0, Math.min(20, Math.floor(input.previewCount ?? 0)));
+    const previewEmails = previewTake
+      ? (await prisma.waitlistEntry.findMany({ where, orderBy: { createdAt: 'asc' }, take: previewTake, select: { email: true } })).map((entry) => maskEmail(entry.email))
+      : undefined;
+    return { eligible, sent: 0, failed: 0, skipped: 0, remainingPending: await countPending(), failures: [], ...(previewEmails ? { previewEmails } : {}) };
   }
 
   const entries = await prisma.waitlistEntry.findMany({
