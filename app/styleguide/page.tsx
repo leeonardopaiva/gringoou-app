@@ -42,6 +42,7 @@ import { NavItem } from '../../components/Layout';
 import { Metric } from '../../components/landing/CommunityMetrics';
 import { InviteFriendDialog } from '../../components/app/InviteFriendDialog';
 import { ReleaseReviewPanel, type ReleaseTestResult } from '../../components/admin/ReleaseReviewPanel';
+import { BreakerCard } from '../../components/admin/BreakerCard';
 import { Home as HomeGlyph, Search as SearchGlyph, Users as UsersGlyph, MessageCircle as ChatGlyph } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem } from '../../components/navigation/SidebarMenu';
 import PostCard from '../../components/community/PostCard';
@@ -997,6 +998,25 @@ import { AssistantHeader, AssistantEmptyHero, AssistantQuickChips, AssistantUser
             <Button variant="neutral" size="sm" onClick={() => setReleaseResult({ kind: 'nosend', message: 'Modo de desenvolvimento: nada foi enviado de verdade (a mensagem só aparece no log do servidor).' })}>Nada enviado (dev/SMTP ausente)</Button>
           </Row>
         </div>
+      </Section>
+
+      <Section
+        index="19"
+        eyebrow="Admin"
+        title="Disjuntores: pausar e religar funções sem deploy"
+        code={`
+<BreakerCard item={{ key, label, effect, essential, paused, reason, byName, at }} onToggle={abrirConfirmacao} />   // só apresenta; sem rede
+// Tela: Admin > Disjuntores (administrador raiz com SMS). Interruptor abre modal de confirmação; pausar exige motivo.
+// Essenciais (login, redefinição de senha, MFA do admin, webhook do Stripe, a própria tela) ficam com cadeado e o servidor os recusa.
+// Aviso fixo no topo do admin enquanto houver algo pausado: <BreakersBanner />
+// Servidor: breakerBlock('chave') nas rotas; isBreakerOpen('chave') em e-mails automáticos (catálogo em lib/breakers-catalog.ts).
+`}
+      >
+        <ul className="max-w-2xl space-y-3">
+          <BreakerCard item={{ key: 'a', label: 'Fale conosco', effect: 'O formulário mostra uma mensagem e o e-mail de contato. Nenhuma mensagem é descartada em silêncio.', essential: false, paused: false, reason: null, byName: null, at: null }} onToggle={() => undefined} />
+          <BreakerCard item={{ key: 'b', label: 'E-mail "Acesso liberado"', effect: 'A liberação por lote e o reenvio por linha ficam bloqueados e ninguém muda de estado.', essential: false, paused: true, reason: 'SMTP instável', byName: 'Maria Admin', at: '2030-01-31T14:32:00Z' }} onToggle={() => undefined} />
+          <BreakerCard item={{ key: 'c', label: 'Webhook do Stripe', effect: 'Pausar faria pagamentos reais não serem registrados.', essential: true, paused: false, reason: null, byName: null, at: null }} />
+        </ul>
       </Section>
 
       <footer className="mx-auto max-w-4xl px-6 pb-10 pt-4 text-center text-caption text-slate-400">
