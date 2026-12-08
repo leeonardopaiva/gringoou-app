@@ -33,6 +33,15 @@ import { ProgressBar } from '../../components/ui/ProgressBar';
 import { Autocomplete } from '../../components/ui/Autocomplete';
 import { GringoouLogo } from '../../components/icons/GringoouLogo';
 import { TrendsCarousel } from '../../components/app/TrendsCarousel';
+import { HOME_SHORTCUTS, MORE_SHORTCUTS } from '../../components/navigation/shortcuts';
+import { ServiceCard } from '../../components/ui/ServiceCard';
+import { ArrowCircle } from '../../components/ui/ArrowCircle';
+import { CommentsEmpty, CommentsHeading } from '../../components/ui/CommentsSection';
+import { ScrollableRow } from '../../components/ui/ScrollableRow';
+import { NavItem } from '../../components/Layout';
+import { Metric } from '../../components/landing/CommunityMetrics';
+import { InviteFriendDialog } from '../../components/app/InviteFriendDialog';
+import { Home as HomeGlyph, Search as SearchGlyph, Users as UsersGlyph, MessageCircle as ChatGlyph } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem } from '../../components/navigation/SidebarMenu';
 import PostCard from '../../components/community/PostCard';
 import { ContentColumn } from '../../components/ui/ContentColumn';
@@ -93,6 +102,8 @@ const Row: React.FC<{ label?: string; children: React.ReactNode; className?: str
 );
 
 export default function StyleguidePage() {
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [quickActive, setQuickActive] = useState('home');
   const [toggleOn, setToggleOn] = useState(true);
   const [toggleOff, setToggleOff] = useState(false);
   const [tab, setTab] = useState('dia');
@@ -837,7 +848,7 @@ import { AssistantHeader, AssistantEmptyHero, AssistantQuickChips, AssistantUser
                   <div className="relative px-4 pb-6">
                     <AssistantEmptyHero userName="Marina" />
                     <div className="mt-6">
-                      <AssistantQuickChips chips={[{ label: 'Restaurantes', question: 'q' }, { label: 'Profissionais', question: 'q' }, { label: 'Eventos', question: 'q' }, { label: 'Vagas', question: 'q' }]} disabled={false} onSelect={() => {}} />
+                      <AssistantQuickChips chips={HOME_SHORTCUTS} extraChips={MORE_SHORTCUTS} disabled={false} onSelect={() => {}} />
                     </div>
                     <AssistantComposer draft="" onDraftChange={() => {}} onSubmit={(event) => event.preventDefault()} loading={false} voiceSupported voiceListening={false} onToggleVoice={() => {}} autoFocus={false} />
                     <AssistantFootnote />
@@ -891,6 +902,61 @@ import { AssistantHeader, AssistantEmptyHero, AssistantQuickChips, AssistantUser
       >
         <Input placeholder="Descreva o que você precisa..." />
       </Modal>
+
+      <Section
+        index="17"
+        eyebrow="Refinamentos"
+        title="Home, Acesso rápido, comentários, abas e convite"
+        code={`
+<ServiceCard href="/jobs" icon={Briefcase} label="Vagas" />   // ícone + texto em text-brand-600, borda border-line-tile, sem círculo
+<ArrowCircle />                                                // mesma seta do carrossel de Trends e do banner de publicidade
+<CommentsHeading title="Comentários sobre a vaga" count={3} />
+<CommentsEmpty text="Seja a primeira pessoa a comentar." />
+<ScrollableRow role="tablist">...abas...</ScrollableRow>       // seta aparece só quando há item escondido
+<InviteFriendDialog open onClose={...} />                      // Web Share API; sem suporte, copia o link
+`}
+      >
+        <div className="space-y-8">
+          <Row label="Botões de categoria da Home (sem círculo, azul de marca, borda line-tile)">
+            <div className="grid w-full max-w-sm grid-cols-3 gap-3">
+              {HOME_SHORTCUTS.map((item) => <ServiceCard key={item.href} href={item.href} icon={item.icon} label={item.labelKey.replace('menu.', '')} onActivate={() => {}} />)}
+            </div>
+          </Row>
+          <Row label="Acesso rápido (celular): só ícones, azul de marca, máx. 260 px, item ativo = círculo branco">
+            <nav aria-label="Acesso rápido" className="flex h-[60px] w-full max-w-[260px] items-center justify-between rounded-full bg-brand-strong px-2 shadow-md">
+              <NavItem label="Início" icon={<HomeGlyph size={22} />} active={quickActive === 'home'} onNavigate={() => setQuickActive('home')} />
+              <NavItem label="Busca" icon={<SearchGlyph size={22} />} active={quickActive === 'search'} onNavigate={() => setQuickActive('search')} />
+              <NavItem label="Comunidade" icon={<UsersGlyph size={22} />} active={quickActive === 'community'} onNavigate={() => setQuickActive('community')} />
+              <NavItem label="Mensagens" icon={<ChatGlyph size={22} />} active={quickActive === 'inbox'} badge={2} onNavigate={() => setQuickActive('inbox')} />
+            </nav>
+          </Row>
+          <Row label="Botão de ação do banner (mesma seta do Trends)">
+            <ArrowCircle />
+            <span className="rounded-md bg-navy px-2 py-1 text-caption font-bold leading-none text-white">Publicidade</span>
+          </Row>
+          <div>
+            <p className="mb-2 text-caption font-bold uppercase tracking-wide text-slate-400">Seção de comentários: título e estado vazio</p>
+            <CommentsHeading title="Comentários sobre a moradia" />
+            <CommentsEmpty text="Seja a primeira pessoa a comentar." />
+          </div>
+          <div className="max-w-xs">
+            <p className="mb-2 text-caption font-bold uppercase tracking-wide text-slate-400">Abas roláveis com seta (estreite a janela)</p>
+            <ScrollableRow role="tablist" scrollerClassName="gap-1" fadeClassName="from-surface via-surface/90">
+              {['Todas', 'Política', 'Economia', 'Imigração', 'Cultura', 'Esportes'].map((label) => (
+                <button key={label} type="button" role="tab" aria-selected={label === 'Todas'} className="h-11 shrink-0 whitespace-nowrap px-3 text-sm font-medium text-slate-500">{label}</button>
+              ))}
+            </ScrollableRow>
+          </div>
+          <div className="theme-light flex flex-wrap gap-10 rounded-card bg-wash-2 p-6">
+            <Metric value="5" size="text-[88px]">milhões de<br /><span className="text-brand-strong">brasileiros</span><br />pelo mundo.</Metric>
+            <Metric value="130" size="text-[72px]">Países<br />conectados.</Metric>
+          </div>
+          <Row label="Card de convite (setup inicial)">
+            <Button variant="strong" onClick={() => setInviteOpen(true)}>Abrir card de convite</Button>
+          </Row>
+        </div>
+      </Section>
+      <InviteFriendDialog open={inviteOpen} onClose={() => setInviteOpen(false)} />
 
       <footer className="mx-auto max-w-4xl px-6 pb-10 pt-4 text-center text-caption text-slate-400">
         Gringoou Design System — components/ui · fonte Sora · tokens em app/globals.css
