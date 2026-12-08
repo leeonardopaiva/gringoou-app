@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
+import { breakerBlock } from '@/lib/breakers';
 import { prisma } from '@/lib/prisma';
 import { LEGAL_VERSION } from '@/lib/legal/company';
 import { isRequestGeoBlocked } from '@/lib/geo-access';
@@ -30,6 +31,10 @@ export async function POST(request: Request) {
       { status: 503, headers: { 'Retry-After': '300' } },
     );
   }
+
+  // Disjuntor "Cadastro de nova conta": só bloqueia a nova entrada; quem já tem conta continua entrando.
+  const paused = await breakerBlock('signup.account', { headers: { 'Retry-After': '300' } });
+  if (paused) return paused;
 
   if (await isRequestGeoBlocked(request)) {
     return NextResponse.json({ error: 'Gringoou ainda não está disponível na sua região.' }, { status: 403 });

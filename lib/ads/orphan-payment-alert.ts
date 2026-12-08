@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import { UserRole } from '@prisma/client';
+import { isBreakerOpen } from '@/lib/breakers';
 import { sendTransactionalEmail } from '@/lib/email-auth';
 import { prisma } from '@/lib/prisma';
 
@@ -38,6 +39,10 @@ export async function alertPaymentForDeletedCampaign(payment: OrphanPayment) {
   }
 
   try {
+    if (await isBreakerOpen('email.payment-alert')) {
+      console.warn('[breaker] e-mail do alerta de pagamento pulado (disjuntor pausado); o log e o monitoramento seguem.');
+      return;
+    }
     const admins = await prisma.user.findMany({ where: { role: UserRole.ADMIN, email: { not: null } }, select: { email: true } });
     const { subject, text, html } = buildOrphanPaymentAlertEmail(payment);
     const sent = await Promise.allSettled(admins.map((admin) => sendTransactionalEmail({ to: admin.email as string, subject, text, html, devLabel: 'Alerta de pagamento' })));

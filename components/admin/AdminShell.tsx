@@ -31,7 +31,9 @@ import {
   UsersRound,
   Link2,
   MailCheck,
+  ToggleRight,
 } from 'lucide-react';
+import BreakersBanner from '@/components/admin/BreakersBanner';
 import GringoouLogo from '@/components/icons/GringoouLogo';
 import FriendRequestBell from '@/components/feedback/FriendRequestBell';
 import { Popover } from '@/components/ui/Popover';
@@ -60,6 +62,7 @@ const navigation: Array<{ href: string; label: string; icon: React.ElementType; 
   { href: '/admin/utm', label: 'UTM', icon: Link2 },
   { href: '/admin/integrations', label: 'Integrações', icon: Plug, rootOnly: true },
   { href: '/admin/emails', label: 'E-mails do sistema', icon: MailCheck, rootOnly: true },
+  { href: '/admin/breakers', label: 'Disjuntores', icon: ToggleRight, rootOnly: true },
   { href: '/admin/plans', label: 'Planos de anúncios', icon: WalletCards, rootOnly: true },
   { href: '/admin/coupons', label: 'Cupons de cortesia', icon: Gift, rootOnly: true },
 ];
@@ -139,6 +142,7 @@ export default function AdminShell({ user, children }: { user: User; children: R
             </div>
           </div>
         </header>
+        <BreakersBanner />
         <main className="min-h-[calc(100dvh-74px)]">{children}</main>
       </div>
     </div>

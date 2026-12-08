@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { logAdminAction } from '@/lib/admin-audit';
+import { breakerBlock } from '@/lib/breakers';
 import { isDevAuthEnabled } from '@/lib/dev-magic-links';
 import { isEmailServerConfigured } from '@/lib/email-auth';
 import { consumeRateLimit } from '@/lib/rate-limit';
+import { releaseTemplateHash } from '@/lib/release-email';
+import { checkReleaseProof, getReleaseProofSecret } from '@/lib/release-proof';
 import { requireAdminSession } from '@/lib/require-admin';
 import { RELEASE_MAX_PER_CALL, releaseWaitlistAccess } from '@/lib/waitlist-release';
 
@@ -14,6 +18,10 @@ const releaseSchema = z.object({
   country: z.string().trim().max(60).optional().nullable(),
   entryIds: z.array(z.string().trim().min(1)).max(RELEASE_MAX_PER_CALL).optional(),
   dryRun: z.boolean().optional(),
+  /** Comprovante do teste do e-mail (POST /api/admin/waitlist/release/test): obrigatório em qualquer envio real. */
+  proof: z.string().max(1000).optional(),
+  /** Só com dryRun: quantos destinatários mascarados devolver para conferência (até 20). */
+  preview: z.coerce.number().int().min(0).max(20).optional(),
 });
 
 /**
@@ -31,6 +39,14 @@ export async function POST(request: Request) {
   const input = parsed.data;
 
   if (!input.dryRun) {
+    // Disjuntor "Acesso liberado": pausado, nada é reservado nem enviado (leitura direta; falha de leitura = pausado).
+    const paused = await breakerBlock('email.access-granted', { fresh: true, status: 409 });
+    if (paused) return paused;
+
+    // Trava no servidor: sem um teste real e recente do e-mail atual, nada é enviado (tela, reenvio ou chamada direta).
+    const proof = checkReleaseProof({ proof: input.proof, secret: getReleaseProofSecret(), adminId: session.user.id, templateHash: releaseTemplateHash() });
+    if (!proof.ok) return NextResponse.json({ error: proof.error }, { status: proof.status });
+
     if (!isEmailServerConfigured && !isDevAuthEnabled) {
       return NextResponse.json({ error: 'O envio de e-mail não está configurado neste ambiente.' }, { status: 503 });
     }
@@ -53,7 +69,18 @@ export async function POST(request: Request) {
     country: input.country,
     entryIds: input.entryIds,
     dryRun: input.dryRun,
+    previewCount: input.preview,
   });
+
+  if (!input.dryRun) {
+    // Auditoria sem dados pessoais: quem, quando (o log já tem a hora), país, quantidade pedida e resultado.
+    logAdminAction({
+      actor: { id: session.user.id, role: session.user.role },
+      action: input.entryIds?.length ? 'waitlist.resend' : 'waitlist.release',
+      targetType: 'waitlist',
+      meta: { country: input.country ?? 'todos', requested: input.entryIds?.length ?? input.limit, sent: result.sent, failed: result.failed, skipped: result.skipped },
+    });
+  }
 
   return NextResponse.json(result);
 }

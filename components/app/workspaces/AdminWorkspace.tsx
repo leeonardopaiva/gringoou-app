@@ -16,6 +16,7 @@ import MarketingSection from '@/components/admin/MarketingSection';
 import UtmSection from '@/components/admin/UtmSection';
 import IntegrationsSection from '@/components/admin/IntegrationsSection';
 import EmailTemplatesSection from '@/components/admin/EmailTemplatesSection';
+import BreakersSection from '@/components/admin/BreakersSection';
 import ContentModerationSection from '@/components/admin/ContentModerationSection';
 import NewsEditorialSection from '@/components/admin/NewsEditorialSection';
 import { UserRole, type User } from '@/types';
@@ -71,11 +72,11 @@ const AdminWorkspaceContent: React.FC<AdminWorkspaceProps> = ({ currentUser, pat
     return <AdminShell user={currentUser}><InvitesSection /></AdminShell>;
   }
 
-  if (segment === 'integrations' || segment === 'emails' || segment === 'plans' || segment === 'coupons') {
+  if (segment === 'integrations' || segment === 'emails' || segment === 'breakers' || segment === 'plans' || segment === 'coupons') {
     return (
       <AdminShell user={currentUser}>
         <RootOnly>
-          {segment === 'integrations' ? <IntegrationsSection /> : segment === 'emails' ? <EmailTemplatesSection defaultEmail={currentUser.email} /> : segment === 'plans' ? <AdPlansSection /> : <AdCouponsSection />}
+          {segment === 'integrations' ? <IntegrationsSection /> : segment === 'emails' ? <EmailTemplatesSection defaultEmail={currentUser.email} /> : segment === 'breakers' ? <BreakersSection /> : segment === 'plans' ? <AdPlansSection /> : <AdCouponsSection />}
         </RootOnly>
       </AdminShell>
     );

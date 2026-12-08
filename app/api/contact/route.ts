@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { breakerBlock } from '@/lib/breakers';
 import { sendTransactionalEmail } from '@/lib/email-auth';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 import { CONTACT_EMAIL, contactSchema } from '@/lib/contact';
@@ -43,6 +44,10 @@ export async function GET(request: Request) {
 
 /** Fale conosco da landing: encaminha a mensagem para o e-mail de contato (a resposta vai direto para quem escreveu). */
 export async function POST(request: Request) {
+  // Disjuntor "Fale conosco": pausado, avisa com o e-mail de contato e não descarta nada em silêncio.
+  const paused = await breakerBlock('form.contact');
+  if (paused) return paused;
+
   const rateLimit = await consumeRateLimit({
     scope: 'contact:create',
     key: getRateLimitKey(request),

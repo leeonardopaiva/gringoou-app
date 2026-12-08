@@ -126,28 +126,8 @@ const InvitesSection: React.FC = () => {
 
   // Liberação de acesso em lote
   const [showRelease, setShowRelease] = useState(false);
-  const [resendingId, setResendingId] = useState<string | null>(null);
-
-  const handleResend = async (entryId: string) => {
-    setResendingId(entryId);
-    try {
-      const response = await fetch('/api/admin/waitlist/release', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entryIds: [entryId], limit: 1 }),
-      });
-      const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(sanitizeUserMessage(payload?.error, 'Não foi possível reenviar o e-mail.'));
-      if (payload.sent > 0) showToast(tx('E-mail reenviado com um convite novo.'), 'success');
-      else if (payload.failed > 0) showToast(tx('Não foi possível reenviar o e-mail.'), 'error');
-      else showToast(tx('Aguarde alguns segundos para reenviar de novo.'), 'info');
-      void loadWaitlist();
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : tx('Não foi possível reenviar o e-mail.'), 'error');
-    } finally {
-      setResendingId(null);
-    }
-  };
+  // Reenvio por linha: abre a mesma revisão (prévia + teste) da liberação, para uma pessoa só.
+  const [resendTarget, setResendTarget] = useState<{ id: string; email: string } | null>(null);
 
   // Detail modal
   const [detail, setDetail] = useState<InviteDetail | null>(null);
@@ -563,9 +543,8 @@ const InvitesSection: React.FC = () => {
                             {entry.status === 'INVITED' ? (
                               <button
                                 type="button"
-                                disabled={resendingId === entry.id}
-                                onClick={() => void handleResend(entry.id)}
-                                className="rounded-full px-2 py-1 text-xs font-bold text-brand-600 hover:bg-brand-50 disabled:opacity-50"
+                                onClick={() => setResendTarget({ id: entry.id, email: entry.email })}
+                                className="rounded-full px-2 py-1 text-xs font-bold text-brand-600 hover:bg-brand-50"
                               >
                                 {tx('Reenviar e-mail')}
                               </button>
@@ -593,6 +572,14 @@ const InvitesSection: React.FC = () => {
         onClose={() => setShowRelease(false)}
         countries={waitlistCountries}
         initialCountry={waitlistCountry}
+        onDone={() => void loadWaitlist()}
+      />
+      <ReleaseAccessModal
+        open={Boolean(resendTarget)}
+        onClose={() => setResendTarget(null)}
+        countries={[]}
+        initialCountry=""
+        resend={resendTarget ? { entryId: resendTarget.id, email: resendTarget.email } : undefined}
         onDone={() => void loadWaitlist()}
       />
 
