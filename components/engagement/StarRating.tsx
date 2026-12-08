@@ -14,6 +14,8 @@ type StarRatingProps = {
   onBlockedClick?: () => void;
   /** Sem avaliações: `invite` troca as estrelas vazias pelo convite "Seja o primeiro a avaliar". */
   emptyMode?: 'stars' | 'invite';
+  /** `inline`: texto da avaliação e estrelas na mesma linha (texto à frente das estrelas). */
+  layout?: 'stack' | 'inline';
 };
 
 const StarRating: React.FC<StarRatingProps> = ({
@@ -26,10 +28,17 @@ const StarRating: React.FC<StarRatingProps> = ({
   onRate,
   onBlockedClick,
   emptyMode = 'stars',
+  layout = 'stack',
 }) => {
   const { tx } = useLanguage();
   const displayValue = viewerRating ?? average;
   const filledStars = Math.round(displayValue);
+
+  const summary = (
+    <p className={`${compact ? 'text-[11px]' : 'text-sm'} font-medium text-slate-500`}>
+      {count > 0 ? `${average.toFixed(1)} (${count} ${tx(count === 1 ? 'avaliação' : 'avaliações')})` : layout === 'inline' ? tx('Seja o primeiro a avaliar') : tx('Sem avaliações ainda')}
+    </p>
+  );
 
   if (emptyMode === 'invite' && count === 0 && viewerRating == null && !interactive) {
     return (
@@ -41,7 +50,8 @@ const StarRating: React.FC<StarRatingProps> = ({
   }
 
   return (
-    <div className={compact ? 'space-y-1' : 'space-y-2'}>
+    <div className={layout === 'inline' ? 'flex flex-wrap items-center gap-x-3 gap-y-1' : compact ? 'space-y-1' : 'space-y-2'}>
+      {layout === 'inline' ? summary : null}
       <div
         className={`flex items-center gap-1 ${!interactive && onBlockedClick ? 'cursor-pointer' : ''}`}
         {...(!interactive && onBlockedClick
@@ -88,9 +98,7 @@ const StarRating: React.FC<StarRatingProps> = ({
           );
         })}
       </div>
-      <p className={`${compact ? 'text-[11px]' : 'text-sm'} font-medium text-slate-500`}>
-        {count > 0 ? `${average.toFixed(1)} (${count} ${count === 1 ? 'avaliação' : 'avaliações'})` : 'Sem avaliações ainda'}
-      </p>
+      {layout === 'inline' ? null : summary}
     </div>
   );
 };

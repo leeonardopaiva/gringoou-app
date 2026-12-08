@@ -20,6 +20,7 @@ import { useLanguage } from '../components/i18n/LanguageProvider';
 import { useIntersectionTrigger } from '../hooks/useIntersectionTrigger';
 import { NEWS_CATEGORIES, getNewsCategoryLabel } from '../lib/news';
 import type { NewsArticleContract, NewsInitialData } from '../lib/content-contracts';
+import { CommentsHeading } from '../components/ui/CommentsSection';
 import { withUtm } from '@/lib/utm-client';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 
@@ -221,7 +222,7 @@ export const NewsCard: React.FC<{ article: NewsArticleContract; detail?: boolean
           </a>
         ) : null}
         <div className={detail ? 'mt-6' : 'mt-3'}>
-          {detail ? <h2 className="mb-3 text-base font-bold text-slate-900">{tx('Comentários')}{article.commentCount > 0 ? ` (${article.commentCount})` : ''}</h2> : null}
+          {detail ? <CommentsHeading title={tx('Comentários sobre a notícia')} count={article.commentCount} className="mb-3" /> : null}
           <NewsComments articleId={article.id} initialCount={article.commentCount} expanded={detail} />
         </div>
       </div>

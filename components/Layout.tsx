@@ -18,7 +18,6 @@ import {
   MessageCircle,
   MessageSquarePlus,
   Newspaper,
-  Plus,
   Search as SearchIcon,
   ShieldCheck,
   UserRoundCog,
@@ -26,7 +25,6 @@ import {
   Store,
   User as UserIcon,
   Users,
-  X,
 } from 'lucide-react';
 import SuggestionButton from './feedback/SuggestionButton';
 import FriendRequestBell from './feedback/FriendRequestBell';
@@ -280,7 +278,6 @@ const Layout: React.FC<LayoutWithUserProps> = ({
   const searchParams = useSearchParams();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isQuickMenuOpen, setIsQuickMenuOpen] = useState(false);
   const [headerSearch, setHeaderSearch] = useState(() => searchParams?.get('q') ?? '');
   const [searchTermIndex, setSearchTermIndex] = useState(0);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
@@ -430,8 +427,8 @@ const Layout: React.FC<LayoutWithUserProps> = ({
   };
 
   return (
-    <div className="app-shell min-h-dvh bg-bg" data-persona={isProfessionalTheme ? 'professional' : 'personal'}>
-      <div className="mx-auto flex min-h-dvh w-full flex-col bg-bg font-sans lg:bg-transparent">
+    <div className="app-shell min-h-dvh bg-surface" data-persona={isProfessionalTheme ? 'professional' : 'personal'}>
+      <div className="mx-auto flex min-h-dvh w-full flex-col bg-surface font-sans lg:bg-transparent">
         {isMenuOpen ? (
           <div
             className="fixed inset-0 z-50 animate-in bg-overlay fade-in duration-300 lg:hidden"
@@ -440,7 +437,7 @@ const Layout: React.FC<LayoutWithUserProps> = ({
         ) : null}
 
         <div
-          className={`fixed inset-y-0 left-0 z-[60] w-[85%] max-w-[380px] overflow-y-auto border-r border-border bg-bg transition-[width,transform] duration-300 ease-out lg:max-w-none lg:translate-x-0 lg:overflow-visible lg:shadow-none ${isSidebarCollapsed ? 'lg:w-20' : 'lg:w-72'} ${
+          className={`fixed inset-y-0 left-0 z-[60] w-[85%] max-w-[380px] overflow-y-auto border-r border-border bg-surface transition-[width,transform] duration-300 ease-out lg:max-w-none lg:translate-x-0 lg:overflow-visible lg:shadow-none ${isSidebarCollapsed ? 'lg:w-20' : 'lg:w-72'} ${
             isMenuOpen ? 'translate-x-0' : '-translate-x-full'
           } ${panelClass}`}
         >
@@ -461,7 +458,7 @@ const Layout: React.FC<LayoutWithUserProps> = ({
         <div className={`relative flex flex-1 flex-col transition-[padding] duration-300 ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'}`}>
           <header className="relative border-b border-border/70">
             {isNavigating ? <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-brand-100"><span className="block h-full w-1/2 animate-pulse rounded-full bg-brand-500" /></div> : null}
-            <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-x-3 gap-y-4 px-3 pb-3 pt-3 sm:px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,620px)_minmax(max-content,1fr)] lg:items-center lg:gap-x-4 lg:gap-y-2 lg:px-6 lg:py-4">
+            <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-x-3 gap-y-6 px-3 pb-4 pt-5 sm:px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,620px)_minmax(max-content,1fr)] lg:items-center lg:gap-x-4 lg:gap-y-2 lg:px-6 lg:py-4">
               <div className="flex min-w-0 items-center py-2 gap-2.5 lg:hidden">
                 <button
                   type="button"
@@ -471,8 +468,8 @@ const Layout: React.FC<LayoutWithUserProps> = ({
                 >
                   <Menu size={24} />
                 </button>
-                <span className="flex h-9 items-center">
-                  <Logo size="sm" professional={isProfessionalTheme} href="/home" />
+                <span className="flex h-11 items-center">
+                  <Logo size="md" professional={isProfessionalTheme} href="/home" />
                 </span>
               </div>
 
@@ -493,7 +490,7 @@ const Layout: React.FC<LayoutWithUserProps> = ({
                     onVoiceError={(message) => showToast(message, 'error')}
                     animatedTerms={searchTerms}
                     animatedIndex={searchTermIndex % searchTerms.length}
-                    className="h-12 shadow-none"
+                    className="h-14 border-[1.5px] shadow-none lg:h-12 lg:border"
                   />
                 </div>
               </div>
@@ -536,72 +533,28 @@ const Layout: React.FC<LayoutWithUserProps> = ({
 
           <SuggestionButton />
 
-          {isQuickMenuOpen ? (
-            <div className="fixed inset-0 z-45 lg:hidden" onClick={() => setIsQuickMenuOpen(false)} />
-          ) : null}
-
-          <div className="fixed inset-x-0 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4 lg:hidden">
-            <div className="relative flex w-full max-w-[340px] justify-center">
-              {isQuickMenuOpen ? (
-                <div className="absolute bottom-[66px] flex w-full flex-col items-stretch gap-2 rounded-2xl bg-surface p-3 shadow-xl">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    iconLeft={<MessageSquarePlus size={16} />}
-                    onClick={() => {
-                      setIsQuickMenuOpen(false);
-                      handleNavigate('/community?compose=1');
-                    }}
-                  >
-                    {tx('Publicar')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="border-2 border-slate-200"
-                    iconLeft={<MessageSquarePlus size={16} />}
-                    onClick={() => {
-                      setIsQuickMenuOpen(false);
-                      window.dispatchEvent(new CustomEvent('gringoou:open-suggestion-modal'));
-                    }}
-                  >
-                    {t('menu.suggest')}
-                  </Button>
-                </div>
-              ) : null}
-
-              <nav className="flex h-[60px] w-full items-center justify-between rounded-full border border-slate-200/80 bg-surface/95 px-1.5 shadow-[0_8px_24px_rgba(15,23,42,0.14)] backdrop-blur">
-                <NavItem label={t('menu.home')} icon={<HomeIcon size={24} />} active={isActive('/home')} onNavigate={() => handleNavigate('/home')} />
-                <NavItem
-                  label={t('menu.search')}
-                  icon={<SearchIcon size={24} />}
-                  active={isAssistantOpen}
-                  onNavigate={() => {
-                    setIsQuickMenuOpen(false);
-                    setVoiceAssistantRequest(null);
-                    setIsAssistantOpen(true);
-                  }}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setIsQuickMenuOpen((value) => !value)}
-                  aria-label={isQuickMenuOpen ? t('menu.createClose') : t('menu.createOpen')}
-                  className="-mt-7 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white shadow-md ring-[3px] ring-white transition-transform hover:brightness-105 active:scale-95"
-                >
-                  {isQuickMenuOpen ? <X size={19} /> : <Plus size={21} />}
-                </button>
-
-                <NavItem label={t('menu.community')} icon={<Users size={24} />} active={isActive('/community')} onNavigate={() => handleNavigate('/community')} />
-                <NavItem
-                  label={t('menu.messages')}
-                  icon={<MessageCircle size={24} />}
-                  active={isActive('/inbox')}
-                  badge={unreadCount}
-                  onNavigate={() => handleNavigate('/inbox')}
-                />
-              </nav>
-            </div>
+          {/* Acesso rápido (celular): só ícones, fundo azul de marca, largura máxima de 260 px. O nome de cada item fica no aria-label. */}
+          <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-4 lg:hidden">
+            <nav aria-label={tx('Acesso rápido')} className="pointer-events-auto flex h-[60px] w-full max-w-[260px] items-center justify-between rounded-full bg-brand-strong px-2 shadow-[0_8px_24px_rgba(15,23,42,0.22)]">
+              <NavItem label={t('menu.home')} icon={<HomeIcon size={22} />} active={isActive('/home')} onNavigate={() => handleNavigate('/home')} />
+              <NavItem
+                label={t('menu.search')}
+                icon={<SearchIcon size={22} />}
+                active={isAssistantOpen}
+                onNavigate={() => {
+                  setVoiceAssistantRequest(null);
+                  setIsAssistantOpen(true);
+                }}
+              />
+              <NavItem label={t('menu.community')} icon={<Users size={22} />} active={isActive('/community')} onNavigate={() => handleNavigate('/community')} />
+              <NavItem
+                label={t('menu.messages')}
+                icon={<MessageCircle size={22} />}
+                active={isActive('/inbox')}
+                badge={unreadCount}
+                onNavigate={() => handleNavigate('/inbox')}
+              />
+            </nav>
           </div>
           <CommunityAssistantModal
             open={isAssistantOpen}
@@ -646,7 +599,8 @@ const Layout: React.FC<LayoutWithUserProps> = ({
   );
 };
 
-const NavItem: React.FC<{
+/** Item do Acesso rápido: só ícone (alvo de 44 px). O ativo vira um círculo branco cheio, então não depende só da cor. */
+export const NavItem: React.FC<{
   label: string;
   icon: React.ReactNode;
   active: boolean;
@@ -655,24 +609,24 @@ const NavItem: React.FC<{
 }> = ({ label, icon, active, onNavigate, badge = 0 }) => {
   const { tx } = useLanguage();
   return (
-  <button
-    type="button"
-    onClick={onNavigate}
-    aria-label={badge > 0 ? `${label}, ${badge} ${tx('novas')}` : label}
-    aria-current={active ? "page" : undefined}
-    className="flex h-full min-w-[56px] flex-1 flex-col items-center justify-center gap-0.5"
-  >
-    <span
-      className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-        active ? 'bg-brand-100 text-brand-500' : 'text-slate-400'
-      }`}
+    <button
+      type="button"
+      onClick={onNavigate}
+      aria-label={badge > 0 ? `${label}, ${badge} ${tx('novas')}` : label}
+      aria-current={active ? 'page' : undefined}
+      className="group flex h-full min-w-11 flex-1 items-center justify-center focus-visible:outline-none"
     >
-      {icon}
-      {badge > 0 ? <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-red-500" aria-hidden /> : null}
-    </span>
-    {active ? <span className="text-[10px] font-bold leading-none text-brand-500">{label}</span> : null}
-  </button>
-);
+      <span
+        className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors group-focus-visible:ring-2 group-focus-visible:ring-white group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-brand-strong ${
+          active ? 'text-white [&_svg]:stroke-[2.75]' : 'text-white/85 hover:text-white'
+        }`}
+      >
+        {icon}
+        {active ? <span className="absolute bottom-0 left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-full bg-white" aria-hidden="true" /> : null}
+        {badge > 0 ? <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full border-2 border-brand-strong bg-red-500" aria-hidden /> : null}
+      </span>
+    </button>
+  );
 };
 
 export default Layout;

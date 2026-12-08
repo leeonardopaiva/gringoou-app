@@ -22,6 +22,7 @@ import {
 import { CloseButton } from '@/components/ui/CloseButton';
 import PageHeader from '../components/navigation/PageHeader';
 import StarRating from '../components/engagement/StarRating';
+import { PublisherSignature } from '../components/ui/PublisherSignature';
 import { useToast } from '../components/feedback/ToastProvider';
 import CloudinaryImageField from '../components/forms/CloudinaryImageField';
 import ImageGalleryField from '../components/forms/ImageGalleryField';
@@ -68,6 +69,8 @@ type BusinessDetailState = {
   canRate: boolean;
   locationLabel: string;
   createdByName: string;
+  createdByImage: string | null;
+  createdByHref: string | null;
   /** Id da pessoa dona do negócio (destino das mensagens). */
   ownerId: string;
   isOwner: boolean;
@@ -97,6 +100,8 @@ const defaultBusiness: BusinessDetailState = {
   canRate: false,
   locationLabel: '',
   createdByName: 'Comunidade local',
+  createdByImage: null,
+  createdByHref: null,
   ownerId: '',
   isOwner: false,
   canEdit: false,
@@ -181,6 +186,8 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
             canRate: Boolean(payload.business.canRate),
             locationLabel: payload.business.locationLabel || '',
             createdByName: payload.business.createdBy?.name || 'Comunidade local',
+            createdByImage: payload.business.createdBy?.image || null,
+            createdByHref: payload.business.createdBy?.username ? `/${payload.business.createdBy.username}` : null,
             ownerId: payload.business.createdById || '',
             isOwner: Boolean(payload.business.isOwner),
             canEdit: Boolean(payload.business.canEdit),
@@ -516,10 +523,10 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
           </div>
         ) : null}
 
-        <header className="space-y-3">
+        <header className="space-y-4">
           <span className="inline-flex rounded-full bg-brand-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-brand-700">{business.category}</span>
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 space-y-2.5">
               <h1 className="flex items-center gap-2 text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">
                 <span className="min-w-0 break-words">{business.name}</span>
                 {business.ownershipVerifiedAt ? <BadgeCheck size={22} className="shrink-0 text-brand-500" aria-label={tx('Propriedade verificada pela equipe')} /> : null}
@@ -536,6 +543,7 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
             ) : null}
           </div>
           <StarRating
+            layout="inline"
             average={business.ratingAverage}
             count={business.ratingCount}
             viewerRating={business.viewerRating}
@@ -546,7 +554,7 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
         </header>
 
         {/* Ações de contato: a principal ocupa o espaço, as demais são ícones. */}
-        <div className="flex flex-wrap items-stretch gap-2.5">
+        <div className="flex flex-nowrap items-stretch gap-2.5">
           {!business.isOwner && business.ownerId ? (
             <button
               type="button"
@@ -555,7 +563,7 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
                 startDirectConversation(business.ownerId, { type: 'business', id: business.id });
               }}
               disabled={contacting}
-              className="inline-flex min-h-12 min-w-[12rem] flex-1 items-center justify-center gap-2 rounded-xl bg-brand-strong px-5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-strong-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-strong px-3 text-[13px] font-bold sm:px-5 sm:text-sm text-white shadow-sm transition hover:bg-brand-strong-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <MessageCircle size={18} />
               {contacting ? tx('Abrindo conversa...') : tx('Falar com o negócio')}
@@ -572,9 +580,9 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
             </a>
           ) : null}
           {callHref ? (
-            <a href={callHref} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-surface px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
+            <a href={callHref} aria-label={tx('Ligar')} className="inline-flex min-h-12 w-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-surface text-sm font-bold sm:w-auto sm:px-4 text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
               <Phone size={18} aria-hidden="true" />
-              {tx('Ligar')}
+              <span className="hidden sm:inline">{tx('Ligar')}</span>
             </a>
           ) : null}
         </div>
@@ -651,14 +659,14 @@ const BusinessDetail: React.FC<BusinessDetailProps> = ({ businessId, user, manag
           </section>
         ) : null}
 
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
-          <span>{tx('Página administrada por')} {business.createdByName}</span>
+        <div className="flex flex-col items-center gap-3 text-center">
+          <PublisherSignature prefix={tx('Página administrada por')} publisher={{ name: business.createdByName, image: business.createdByImage, href: business.createdByHref, kind: 'USER' }} />
           {managementMode ? (
-            <button type="button" onClick={() => void handleCopyUrl()} className="inline-flex items-center gap-1.5 font-semibold text-slate-500 hover:text-slate-700">
+            <button type="button" onClick={() => void handleCopyUrl()} className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700">
               <Copy size={13} /> {tx('Copiar link da página')}
             </button>
           ) : null}
-        </p>
+        </div>
       </div>
 
       <div className="px-5 pb-8 sm:px-7">

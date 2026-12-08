@@ -1,8 +1,9 @@
 'use client';
 
-import type { FormEvent, RefObject } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import Link from 'next/link';
-import { ArrowUp, Check, ExternalLink, LoaderCircle, MapPin, Mic, Share2, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ArrowUp, Check, ExternalLink, LoaderCircle, MapPin, Mic, Minus, Plus, Share2, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import type { SectionShortcut } from '@/components/navigation/shortcuts';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
@@ -49,41 +50,64 @@ export function AssistantHeader({ cityLabel, regionLabel, onClose }: { cityLabel
   );
 }
 
+/** Primeiro nome de quem está logada(o); vazio quando não há nome. */
+export const getAssistantFirstName = (userName?: string | null) => userName?.trim().split(/\s+/)[0] || '';
+
 /** Estado vazio: ícone da marca, saudação e subtítulo. */
 export function AssistantEmptyHero({ userName }: { userName?: string | null }) {
   const { tx } = useLanguage();
-  const firstName = userName?.trim().split(/s+/)[0];
+  const firstName = getAssistantFirstName(userName);
   return (
     <div className="flex flex-1 flex-col items-center justify-center text-center">
       <span className="flex h-[76px] w-[76px] items-center justify-center rounded-[24px] bg-gradient-to-br from-[#4aa9ff] to-[#0a74f0] text-white shadow-[0_18px_44px_rgba(0,125,235,0.32)] sm:h-[88px] sm:w-[88px] sm:rounded-[28px]">
         <GringoStar size={40} />
       </span>
-      <h3 className="mt-8 max-w-[22ch] text-[32px] font-medium leading-[1.12] tracking-[-0.03em] text-text sm:mt-10 sm:max-w-[700px] sm:text-[58px]">
-        {firstName ? `${tx('Oi,')} ${firstName}! ${tx('O que você procura por aqui?')}` : tx('Oi, vizinho! O que você procura por aqui?')}
+      <h3 data-testid="assistant-title" className="mt-8 max-w-[22ch] text-[32px] font-medium leading-[1.12] tracking-[-0.03em] text-text sm:mt-10 sm:max-w-[700px] sm:text-[58px]">
+        {firstName ? `${tx('Oi,')} ${firstName}! ${tx('Sou o Gringo. O que você busca?')}` : tx('Oi! Sou o Gringo. O que você busca?')}
       </h3>
-      <p className="mt-4 hidden max-w-md text-[17px] leading-7 text-slate-500 sm:block">
-        {tx('Negócios, vagas, moradias e eventos da comunidade.')}
+      <p data-testid="assistant-subtitle" className="mt-4 max-w-md text-base leading-7 text-slate-500 sm:text-[17px]">
+        {tx('É só perguntar! Eu encontro o melhor da comunidade brasileira perto de você.')}
       </p>
     </div>
   );
 }
 
-/** Atalhos da tela inicial. */
-export function AssistantQuickChips({ chips, disabled, onSelect }: { chips: Array<{ label: string; question: string }>; disabled: boolean; onSelect: (question: string) => void }) {
-  const { tx } = useLanguage();
+/**
+ * Atalhos da tela inicial: um chip por botão principal da Home (mesmos ícones e rotas) numa faixa que rola na
+ * horizontal. O chip "+" no fim revela as demais seções (Notícias, Grupos) na mesma faixa.
+ */
+export function AssistantQuickChips({ chips, extraChips, disabled, onSelect }: { chips: SectionShortcut[]; extraChips: SectionShortcut[]; disabled: boolean; onSelect: (href: string) => void }) {
+  const { t, tx } = useLanguage();
+  const [expanded, setExpanded] = useState(false);
+  const firstExtraRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (expanded) firstExtraRef.current?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }, [expanded]);
+  const chipClass = 'flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-surface px-4 text-sm font-medium text-text shadow-[0_2px_10px_rgba(15,43,99,0.07)] transition hover:text-brand-strong hover:shadow-[0_4px_16px_rgba(15,43,99,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:opacity-60 sm:px-5 sm:text-[15px]';
+  const renderChip = (chip: SectionShortcut, ref?: React.Ref<HTMLButtonElement>) => {
+    const Icon = chip.icon;
+    return (
+      <button key={chip.href} ref={ref} type="button" onClick={() => onSelect(chip.href)} disabled={disabled} className={chipClass}>
+        <Icon size={16} className="text-brand-600" aria-hidden="true" />
+        {t(chip.labelKey)}
+      </button>
+    );
+  };
   return (
-    <div className="mb-5 flex flex-wrap justify-center gap-2.5 sm:mb-6 sm:gap-3">
-      {chips.map((chip) => (
+    <div data-testid="assistant-chips" className="scrollbar-hide -mx-4 mb-5 overflow-x-auto px-4 py-1 sm:mb-6" role="group" aria-label={tx('Atalhos')}>
+      <div className="mx-auto flex w-max gap-2.5">
+        {chips.map((chip) => renderChip(chip))}
+        {expanded ? extraChips.map((chip, index) => renderChip(chip, index === 0 ? firstExtraRef : undefined)) : null}
         <button
-          key={chip.label}
           type="button"
-          onClick={() => onSelect(chip.question)}
-          disabled={disabled}
-          className="rounded-full bg-surface px-4 py-2.5 text-sm font-medium text-text shadow-[0_2px_10px_rgba(15,43,99,0.07)] transition hover:text-brand-strong hover:shadow-[0_4px_16px_rgba(15,43,99,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:opacity-60 sm:px-6 sm:py-3 sm:text-[15px]"
+          onClick={() => setExpanded((value) => !value)}
+          aria-expanded={expanded}
+          aria-label={expanded ? tx('Mostrar menos atalhos') : tx('Mostrar mais atalhos')}
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-brand-600 shadow-[0_2px_10px_rgba(15,43,99,0.07)] transition hover:shadow-[0_4px_16px_rgba(15,43,99,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
         >
-          {tx(chip.label)}
+          {expanded ? <Minus size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
         </button>
-      ))}
+      </div>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Loader2, MessageCircle, Send } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
+import { CommentsEmpty } from '@/components/ui/CommentsSection';
 import { useToast } from '@/components/feedback/ToastProvider';
 import { formatRelativeTime } from '@/components/marketplace/MarketplaceCard';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
@@ -141,6 +142,8 @@ export function NewsComments({ articleId, initialCount = 0, expanded = false }: 
         <div className="flex justify-center py-3" role="status" aria-label={tx('Carregando comentários')}>
           <Loader2 size={16} className="animate-spin text-slate-400" aria-hidden />
         </div>
+      ) : comments.length === 0 && expanded ? (
+        <CommentsEmpty text={tx('Seja a primeira pessoa a comentar.')} />
       ) : (
         <ul className="space-y-3">
           {comments.map((comment) => {

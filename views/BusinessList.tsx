@@ -322,8 +322,8 @@ const BusinessList: React.FC<BusinessListProps> = ({
         } />
       </div>
       {showCreateForm ? (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-scrim/45 p-3 sm:items-center sm:p-6">
-          <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200 bg-surface p-4 shadow-2xl sm:p-5">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-scrim/45 p-4 sm:p-6">
+          <div className="my-auto max-h-[85dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-slate-200 bg-surface p-4 shadow-2xl sm:p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-lg font-bold theme-text">{tx('Cadastrar negócio')}</h3>
               <CloseButton onClick={() => setShowCreateForm(false)} />

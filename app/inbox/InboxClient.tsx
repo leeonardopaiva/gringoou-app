@@ -710,7 +710,7 @@ export const InboxClient: React.FC<{ user: User }> = ({ user }) => {
           <>
             <div className="fixed inset-0 z-[70] bg-scrim/30 md:bg-transparent" onClick={() => setShowMenu(null)} aria-hidden="true" />
             <div
-              className="fixed inset-x-0 bottom-0 z-[75] rounded-t-2xl border border-slate-200 bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-xl md:inset-x-auto md:bottom-auto md:w-60 md:rounded-xl"
+              className="fixed inset-x-4 top-1/2 z-[75] max-h-[85dvh] -translate-y-1/2 overflow-y-auto rounded-2xl border border-slate-200 bg-surface p-2 shadow-xl md:inset-x-auto md:w-60 md:translate-y-0 md:rounded-xl"
               style={!isMobile && menuAnchor ? { top: menuAnchor.top, left: menuAnchor.left } : undefined}
               role="menu"
             >
