@@ -152,16 +152,23 @@ const applyEdgeRateLimit = async (request: NextRequest, userId?: string | null) 
 const isTruthyEnv = (value?: string | null) =>
   Boolean(value && ['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase()));
 
-const isPublicPath = (pathname: string) =>
+// Fale conosco da landing: libera para visitantes SÓ o caminho exato e SÓ GET (captcha) e POST (envio).
+// Nada de prefixo: /api/contact/x e /api/contactxyz seguem exigindo sessão, e os outros métodos também.
+const isPublicContactRoute = (pathname: string, method: string) =>
+  pathname === '/api/contact' && (method === 'GET' || method === 'POST');
+
+const isPublicPath = (pathname: string, method = '') =>
+  isPublicContactRoute(pathname, method) ||
   pathname === '/' ||
   pathname === '/api/webhooks/stripe' ||
   PUBLIC_ASSET_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
   PUBLIC_AUTH_PATHS.some((prefix) => pathname.startsWith(prefix));
 
-const isPreLaunchPublicPath = (pathname: string) =>
+const isPreLaunchPublicPath = (pathname: string, method = '') =>
+  isPublicContactRoute(pathname, method) ||
   pathname === '/' || PRE_LAUNCH_PUBLIC_PATHS.some((prefix) => pathname.startsWith(prefix));
 
-const shouldApplyPreLaunchGate = (pathname: string) => !isPreLaunchPublicPath(pathname);
+const shouldApplyPreLaunchGate = (pathname: string, method = '') => !isPreLaunchPublicPath(pathname, method);
 
 const buildPreLaunchResponse = (request: NextRequest) => {
   const pathname = request.nextUrl.pathname;
@@ -270,7 +277,7 @@ export async function middleware(request: NextRequest) {
   const host = request.headers.get('host')?.split(':')[0].toLowerCase();
 
   if (!host || !REDIRECT_HOSTS.has(host)) {
-    if (isPreLaunchGateEnabled() && shouldApplyPreLaunchGate(request.nextUrl.pathname)) {
+    if (isPreLaunchGateEnabled() && shouldApplyPreLaunchGate(request.nextUrl.pathname, request.method)) {
       const preLaunchToken = request.cookies.get(PRE_LAUNCH_COOKIE_NAME)?.value;
       const hasPreLaunchAccess = await verifyPreLaunchToken(preLaunchToken);
 
@@ -279,12 +286,12 @@ export async function middleware(request: NextRequest) {
       }
     }
 
-    if (isPublicPath(request.nextUrl.pathname)) {
+    if (isPublicPath(request.nextUrl.pathname, request.method)) {
       const limited = await applyEdgeRateLimit(request);
       if (limited) return limited;
     }
 
-    if (!isPublicPath(request.nextUrl.pathname)) {
+    if (!isPublicPath(request.nextUrl.pathname, request.method)) {
       const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
       const isApiRequest = request.nextUrl.pathname.startsWith('/api/');
       const maintenanceEnabled = isTruthyEnv(process.env.MAINTENANCE_MODE);
