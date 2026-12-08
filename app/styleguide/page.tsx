@@ -41,6 +41,7 @@ import { ScrollableRow } from '../../components/ui/ScrollableRow';
 import { NavItem } from '../../components/Layout';
 import { Metric } from '../../components/landing/CommunityMetrics';
 import { InviteFriendDialog } from '../../components/app/InviteFriendDialog';
+import { ReleaseReviewPanel, type ReleaseTestResult } from '../../components/admin/ReleaseReviewPanel';
 import { Home as HomeGlyph, Search as SearchGlyph, Users as UsersGlyph, MessageCircle as ChatGlyph } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem } from '../../components/navigation/SidebarMenu';
 import PostCard from '../../components/community/PostCard';
@@ -103,6 +104,8 @@ const Row: React.FC<{ label?: string; children: React.ReactNode; className?: str
 
 export default function StyleguidePage() {
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [releaseTestEmail, setReleaseTestEmail] = useState('admin@exemplo.com');
+  const [releaseResult, setReleaseResult] = useState<ReleaseTestResult>(null);
   const [quickActive, setQuickActive] = useState('home');
   const [toggleOn, setToggleOn] = useState(true);
   const [toggleOff, setToggleOff] = useState(false);
@@ -957,6 +960,44 @@ import { AssistantHeader, AssistantEmptyHero, AssistantQuickChips, AssistantUser
         </div>
       </Section>
       <InviteFriendDialog open={inviteOpen} onClose={() => setInviteOpen(false)} />
+
+      <Section
+        index="18"
+        eyebrow="Admin"
+        title="Liberação por lote: revisar e testar o e-mail antes de enviar"
+        code={`
+<ReleaseAccessModal open onClose={...} countries={...} initialCountry="" onDone={...} />   // etapa 1: país e quantidade; etapa 2: revisão
+<ReleaseAccessModal ... resend={{ entryId, email }} />                                      // reenvio por linha: pula direto para a revisão
+<ReleaseReviewPanel subject html text count recipients testEmail onSendTest result />      // só apresenta; sem chamadas de rede
+
+// Regras: o botão "Enviar N e-mails" só habilita após um teste ENVIADO DE VERDADE (comprovante assinado, 30 min);
+// o servidor confere o comprovante em toda liberação e reenvio; a prévia é um <iframe sandbox=""> (sem scripts).
+`}
+      >
+        <div className="space-y-4">
+          <p className="max-w-2xl text-sm text-slate-500">Painel de revisão dentro do modal "Revisar e-mail antes de enviar". Abaixo, com dados de exemplo e sem chamadas de rede (o botão de teste só simula o resultado).</p>
+          <div className="max-w-2xl rounded-card border border-slate-200 bg-surface p-5">
+            <ReleaseReviewPanel
+              subject="Seu acesso ao Gringoou foi liberado"
+              html="<div style='font-family:Arial;padding:24px;text-align:center'><h1 style='color:#123b5d'>Maria, seu acesso foi liberado!</h1><p>Você já pode entrar na comunidade brasileira da sua região.</p></div>"
+              text={'Maria, seu acesso foi liberado!\n\nCriar minha conta: https://exemplo.com/login?invite=CODIGO'}
+              count={42}
+              recipients={['m***@gmail.com', 'j***@hotmail.com', 'a***@outlook.com']}
+              testEmail={releaseTestEmail}
+              onTestEmailChange={setReleaseTestEmail}
+              myEmail="admin@exemplo.com"
+              onSendTest={() => setReleaseResult({ kind: 'success', message: `Teste enviado para ${releaseTestEmail} às 14:32. Confira a caixa de entrada e o spam.` })}
+              testing={false}
+              result={releaseResult}
+            />
+          </div>
+          <Row label="Resultados possíveis do teste">
+            <Button variant="neutral" size="sm" onClick={() => setReleaseResult({ kind: 'success', message: 'Teste enviado para admin@exemplo.com às 14:32. Confira a caixa de entrada e o spam.' })}>Sucesso</Button>
+            <Button variant="neutral" size="sm" onClick={() => setReleaseResult({ kind: 'error', message: 'Não foi possível enviar o teste. Confira o SMTP e o remetente.' })}>Erro</Button>
+            <Button variant="neutral" size="sm" onClick={() => setReleaseResult({ kind: 'nosend', message: 'Modo de desenvolvimento: nada foi enviado de verdade (a mensagem só aparece no log do servidor).' })}>Nada enviado (dev/SMTP ausente)</Button>
+          </Row>
+        </div>
+      </Section>
 
       <footer className="mx-auto max-w-4xl px-6 pb-10 pt-4 text-center text-caption text-slate-400">
         Gringoou Design System — components/ui · fonte Sora · tokens em app/globals.css
