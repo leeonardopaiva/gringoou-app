@@ -141,7 +141,7 @@ export function ContactPage() {
           <div className="flex flex-col gap-5">
             <SectionTitle className="lg:text-[34px]">{tx('Estamos mais perto do que você imagina.')}</SectionTitle>
             <SectionLead>{tx('Escolha o melhor canal para conversar com nossa equipe.')}</SectionLead>
-            <Channel icon={Phone} title={tx('WhatsApp')} text={tx('Converse diretamente com nossa equipe.')} value={WHATSAPP_DISPLAY} href={WHATSAPP_LINK} cta={tx('Ligar agora')} external />
+            <Channel icon={Phone} title={tx('WhatsApp')} text={tx('Converse diretamente com nossa equipe.')} value={WHATSAPP_DISPLAY} href={WHATSAPP_LINK} cta={tx('Enviar mensagem')} external />
             <Channel icon={Mail} title={tx('E-mail')} text={tx('Envie suas dúvidas, sugestões ou propostas.')} value={CONTACT_EMAIL} href={`mailto:${CONTACT_EMAIL}`} cta={tx('Enviar e-mail')} />
           </div>
 
