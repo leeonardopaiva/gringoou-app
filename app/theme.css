@@ -172,6 +172,10 @@ html[data-theme='dark'] {
   --color-wash-5: #0f2740;
   --color-wash-6: #14283d;
   --color-line-soft: #2a3a4a;
+  --color-line-tile: #243342;
+  --color-contact-lime: #cfffa1;
+  --color-contact-lime-hover: #bde98f;
+  --color-contact-lime-soft: #edffdd;
 }
 
 .theme-light {
@@ -405,6 +409,10 @@ html[data-theme='dark'] {
   --color-wash-5: #eaf1ff;
   --color-wash-6: #e4eaf6;
   --color-line-soft: #dde3ef;
+  --color-line-tile: #f7f3f4;
+  --color-contact-lime: #cfffa1;
+  --color-contact-lime-hover: #bde98f;
+  --color-contact-lime-soft: #edffdd;
 }
 
 /* Acentos do app-shell (gradientes, anéis de foco e superfícies suaves). */

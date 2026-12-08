@@ -99,6 +99,10 @@ Object.assign(light, {
   '--color-wash-5': '#eaf1ff',
   '--color-wash-6': '#e4eaf6',
   '--color-line-soft': '#dde3ef',
+  '--color-line-tile': '#f7f3f4', // borda bem suave dos botões de categoria da Home
+  '--color-contact-lime': '#cfffa1', // verde-limão da página Fale conosco (só ela)
+  '--color-contact-lime-hover': '#bde98f',
+  '--color-contact-lime-soft': '#edffdd',
 });
 Object.assign(dark, {
   '--color-text': '#e8eff5',
@@ -125,6 +129,10 @@ Object.assign(dark, {
   '--color-wash-5': '#0f2740',
   '--color-wash-6': '#14283d',
   '--color-line-soft': '#2a3a4a',
+  '--color-line-tile': '#243342',
+  '--color-contact-lime': '#cfffa1', // a landing é sempre clara: mesmos valores nos dois temas
+  '--color-contact-lime-hover': '#bde98f',
+  '--color-contact-lime-soft': '#edffdd',
 });
 
 const block = (selector, vars, first) =>
