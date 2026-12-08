@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { Popover } from './Popover';
+import { ScrollableRow } from './ScrollableRow';
 import { cn } from '@/lib/cn';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
@@ -224,10 +225,9 @@ export const SubHeaderFilter: React.FC<{ filters: SubHeaderFilters }> = ({ filte
 
       {isMobile ? (
         open ? (
-          <div className="fixed inset-0 z-[150] flex items-end" role="dialog" aria-modal="true" aria-label={title}>
+          <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]" role="dialog" aria-modal="true" aria-label={title}>
             <button type="button" aria-label={tx('Fechar filtros')} className="absolute inset-0 bg-overlay" onClick={() => setOpen(false)} />
-            <div className="relative max-h-[88dvh] w-full overflow-y-auto rounded-t-sheet bg-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-xl">
-              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" aria-hidden />
+            <div className="relative my-auto max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-card bg-surface px-5 pb-5 pt-5 shadow-xl">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-base font-bold text-slate-900">{title}</h2>
                 <CloseButton onClick={() => setOpen(false)} />
@@ -263,10 +263,12 @@ export const SubHeader: React.FC<SubHeaderProps> = ({ tabs, activeTab, onTabChan
   return (
     <div className={cn('flex items-end gap-2', hasTabs ? 'border-b border-slate-200' : 'justify-end', className)}>
       {hasTabs && tabs ? (
-        <div
+        <ScrollableRow
           role="tablist"
           aria-label={tabsLabel}
-          className="-mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="-mb-px min-w-0 flex-1"
+          scrollerClassName="gap-1"
+          fadeClassName="from-bg via-bg/90"
         >
           {tabs.map((tab, index) => {
             const selected = tab.id === activeTab;
@@ -297,7 +299,7 @@ export const SubHeader: React.FC<SubHeaderProps> = ({ tabs, activeTab, onTabChan
               </button>
             );
           })}
-        </div>
+        </ScrollableRow>
       ) : null}
       {filters ? <SubHeaderFilter filters={filters} /> : null}
     </div>
