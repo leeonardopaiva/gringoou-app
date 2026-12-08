@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Image from 'next/image';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import { LANDING_SIGNIN_LINK_ENABLED } from '@/lib/landing-config';
@@ -10,7 +11,7 @@ const SEAL_LENGTH = (2 * Math.PI * 58).toFixed(1);
 
 function CommunitySeal() {
   return (
-    <span className="relative block size-[150px] shrink-0" aria-hidden="true">
+    <span className="relative block size-[120px] shrink-0 xl:size-[130px]" aria-hidden="true">
       <svg viewBox="0 0 150 150" className="absolute inset-0 size-full animate-[landing-spin_22s_linear_infinite] motion-reduce:animate-none">
         <defs>
           <path id="seal-circle" d="M 75,75 m -58,0 a 58,58 0 1,1 116,0 a 58,58 0 1,1 -116,0" />
@@ -20,28 +21,37 @@ function CommunitySeal() {
           <textPath href="#seal-circle" textLength={SEAL_LENGTH} lengthAdjust="spacing">{circularLabel}</textPath>
         </text>
       </svg>
-      <span className="absolute inset-0 m-auto flex size-[54px] items-center justify-center rounded-full bg-[#0f2b63] shadow-[0_8px_20px_rgba(15,43,99,0.2)] transition-transform duration-300 group-hover:scale-110">
-        <Image src="/landing/arrow-right.svg" alt="" width={28} height={28} />
+      <span className="absolute inset-0 m-auto flex size-[46px] items-center justify-center rounded-full bg-[#0f2b63] shadow-[0_8px_20px_rgba(15,43,99,0.2)] transition-transform duration-300 group-hover:scale-110">
+        <Image src="/landing/arrow-right.svg" alt="" width={24} height={24} />
       </span>
     </span>
+  );
+}
+
+/** Número em destaque: "+" e número em azul de marca, texto à direita alinhado ao centro do número. */
+export function Metric({ value, size, children }: { value: string; size: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 xl:gap-4">
+      <p className={`flex shrink-0 items-start font-semibold leading-[0.85] tracking-normal text-brand-700 ${size}`}>
+        <span className="mr-0.5 mt-[0.04em] text-[0.38em] leading-none">+</span>
+        <span>{value}</span>
+      </p>
+      <p className="text-[clamp(1rem,1.5vw,1.375rem)] font-medium leading-[1.12] tracking-normal text-ink-3">{children}</p>
+    </div>
   );
 }
 
 export function CommunityMetrics() {
   const { tx } = useLanguage();
   return (
-    <aside className="hidden items-end justify-between gap-8 lg:flex lg:h-auto lg:flex-col lg:items-start lg:py-8">
-      <div className="flex gap-8 lg:flex-col lg:gap-16">
-        <div>
-          <strong className="block text-5xl font-extrabold tracking-[-0.04em] text-[#0f2b63] sm:text-7xl lg:text-[100px] lg:leading-[0.78]">+5 M</strong>
-          <span className="mt-3 block text-[10px] font-bold uppercase leading-4 tracking-wide text-[#6b7a9e]">{tx('Brasileiros')}<br />{tx('pelo mundo')}</span>
-        </div>
-        <div>
-          <strong className="block text-5xl font-extrabold tracking-[-0.04em] text-[#0f2b63] sm:text-7xl lg:text-[100px] lg:leading-[0.78]">
-            <span className="ml-1 text-[0.6em] text-brand-500"> +</span> 130
-          </strong>
-          <span className="mt-3 block text-[10px] font-bold uppercase leading-4 tracking-wide text-[#6b7a9e]">{tx('Países com')} <br />{tx('brasileiros conectados')}</span>
-        </div>
+    <aside className="hidden lg:flex lg:flex-col lg:items-start lg:justify-between lg:gap-4 lg:py-2">
+      <div className="flex flex-1 flex-col justify-evenly gap-8">
+        <Metric value="5" size="text-[clamp(4.5rem,7vw,6.5rem)]">
+          {tx('milhões de')}<br /><span className="text-brand-strong">{tx('brasileiros')}</span><br />{tx('pelo mundo.')}
+        </Metric>
+        <Metric value="130" size="text-[clamp(3.75rem,5.8vw,5.5rem)]">
+          {tx('Países')}<br />{tx('conectados.')}
+        </Metric>
       </div>
       <div className="flex items-center gap-3">
       {LANDING_SIGNIN_LINK_ENABLED ? (

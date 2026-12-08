@@ -15,6 +15,7 @@ import { parseAppRoute } from './lib/app-route';
 import { UserRole, type PersonaMode, type ProfessionalProfileBusiness, type ProfessionalProfileIdentity, type User } from './types';
 import type { BusinessesInitialData, CommunityInitialData, EventsInitialData, HomeInitialData, JobsInitialData, MarketplaceInitialData, NewsInitialData, ProfileInitialData } from './lib/content-contracts';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
+import { InviteFriendDialog } from './components/app/InviteFriendDialog';
 import {
   GOOGLE_AUTH_ENABLED,
   EMAIL_AUTH_ENABLED,
@@ -55,6 +56,8 @@ const App: React.FC<{
   const [registrationError, setRegistrationError] = useState<string | null>(null);
   const [registrationNotice, setRegistrationNotice] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
+  // Convite opcional mostrado uma vez, logo depois de concluir o setup inicial do perfil.
+  const [invitePromptOpen, setInvitePromptOpen] = useState(false);
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [personaMode, setPersonaMode] = useState<PersonaMode>('personal');
   const [personaModeReady, setPersonaModeReady] = useState(false);
@@ -495,6 +498,7 @@ const App: React.FC<{
         return;
       }
 
+      setInvitePromptOpen(true);
       await update();
     } catch (error) {
       console.error('Profile completion failed:', error);
@@ -623,6 +627,7 @@ const App: React.FC<{
   }
 
   return (
+    <>
     <Layout
       user={currentUser!}
       personaMode={effectivePersonaMode}
@@ -651,6 +656,8 @@ const App: React.FC<{
         initialProfileData={initialProfileData}
       />
     </Layout>
+    <InviteFriendDialog open={invitePromptOpen} onClose={() => setInvitePromptOpen(false)} />
+    </>
   );
 };
 

@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { MapPin, Plus, Search, UsersRound } from 'lucide-react';
 import PageHeader from '@/components/navigation/PageHeader';
 import { ContentColumn } from '@/components/ui/ContentColumn';
-import { buttonClassName } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import CreateGroupModal from '@/components/groups/CreateGroupModal';
 import { useIntersectionTrigger } from '@/hooks/useIntersectionTrigger';
 import { loadRegionGroups } from '@/lib/content-api';
@@ -204,14 +204,9 @@ const GroupsDirectory: React.FC<{ user: User }> = ({ user }) => {
             },
           }}
         action={
-          <button
-            type="button"
-            onClick={() => setCreateModalOpen(true)}
-            aria-label={tx('Criar grupo')}
-            className={buttonClassName('neutral', 'md', 'h-11 w-11 px-0')}
-          >
-            <Plus size={22} />
-          </button>
+          <Button size="sm" variant="neutral" iconLeft={<Plus size={16} aria-hidden="true" />} onClick={() => setCreateModalOpen(true)}>
+            {tx('Criar grupo')}
+          </Button>
         }
       />
 

@@ -105,10 +105,10 @@ export default function HousingDetail({ housingId }: { housingId: string }) {
           </a>
         ) : null}
 
-        <section aria-label={tx('Sobre a moradia')}>
+        <section aria-label={tx('Sobre a moradia')} className="space-y-5">
           <h2 className="text-base font-bold text-slate-900">{tx('Sobre a moradia')}</h2>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-slate-600">{item.description}</p>
-          <PublisherSignature className="mt-4" publisher={item.publisher ?? { name: item.createdBy?.name || tx('Membro da comunidade'), image: null, href: null, kind: 'USER' }} />
+          <p className="whitespace-pre-wrap text-sm leading-7 text-slate-600">{item.description}</p>
+          <PublisherSignature className="pt-1" publisher={item.publisher ?? { name: item.createdBy?.name || tx('Membro da comunidade'), image: null, href: null, kind: 'USER' }} />
         </section>
 
         {item.galleryUrls?.length ? (

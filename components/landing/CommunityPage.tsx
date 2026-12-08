@@ -2,8 +2,7 @@
 
 import { Heart, MessageSquare, Search, Users } from 'lucide-react';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
-import { LandingHeader } from './LandingHeader';
-import { LandingFooter } from './LandingFooter';
+import { LandingShell } from './LandingShell';
 import { WaitlistForm } from './WaitlistForm';
 import {
   BenefitList,
@@ -27,8 +26,7 @@ export function CommunityPage() {
   const { tx } = useLanguage();
 
   return (
-    <div className="theme-light flex min-h-dvh flex-col bg-wash-2">
-      <LandingHeader active="community" wide />
+    <LandingShell active="community">
       <main>
         <section className="mx-auto flex w-full max-w-[1440px] flex-col items-center gap-8 pb-0 lg:gap-14 lg:px-12 lg:pb-12">
           <div className="flex flex-col items-center gap-5 px-5 pt-8 text-center lg:px-[72px] lg:pt-10">
@@ -132,7 +130,6 @@ export function CommunityPage() {
           <WaitlistForm />
         </FormSection>
       </main>
-      <LandingFooter />
-    </div>
+    </LandingShell>
   );
 }

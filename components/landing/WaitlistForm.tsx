@@ -43,6 +43,8 @@ export type WaitlistFormViewProps = {
   showSignInLink?: boolean;
   /** Mostra o convite a um amigo na tela de sucesso (some com "Agora não"). */
   showInvite?: boolean;
+  /** Faz o cartão ocupar a altura do container e centraliza o conteúdo (padding vertical simétrico). Usado no hero. */
+  fillHeight?: boolean;
 };
 
 const FIELD_ORDER: WaitlistField[] = ['name', 'email', 'country'];
@@ -66,6 +68,7 @@ export function WaitlistFormView({
   forcedFocus,
   showSignInLink = false,
   showInvite = false,
+  fillHeight = false,
 }: WaitlistFormViewProps) {
   const { tx } = useLanguage();
   const [inviteDismissed, setInviteDismissed] = useState(false);
@@ -75,8 +78,8 @@ export function WaitlistFormView({
   const describedBy = (field: WaitlistField) => (fieldErrors[field] ? errorId(field) : undefined);
 
   return (
-    <div className="@container w-full">
-      <div className="mx-auto w-full max-w-[672px] rounded-[32px] bg-surface px-5 py-7 shadow-[0_24px_50px_-24px_rgba(11,42,107,0.2),0_1px_3px_rgba(11,42,107,0.05)] @md:px-10 @md:py-11">
+    <div className={`@container w-full ${fillHeight ? 'flex h-full flex-col' : ''}`}>
+      <div className={`mx-auto w-full max-w-[672px] rounded-[32px] bg-surface px-5 py-7 shadow-[0_24px_50px_-24px_rgba(11,42,107,0.2),0_1px_3px_rgba(11,42,107,0.05)] @md:px-10 @md:py-11 ${fillHeight ? 'flex flex-1 flex-col justify-center' : ''}`}>
         {status === 'success' ? (
           <div role="status" className="flex flex-col items-center gap-4 py-4 text-center">
             <span className="flex size-[72px] shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-strong">
@@ -208,15 +211,15 @@ export function WaitlistFormView({
             </Button>
           </form>
         )}
+        {showSignInLink && LANDING_SIGNIN_LINK_ENABLED && status !== 'success' ? (
+          <div className="flex justify-center pt-4">
+            <Link href="/login" className="flex min-h-11 items-center text-sm font-semibold text-brand-strong transition hover:text-brand-strong-hover">
+              {tx('Já tem conta? Entrar')}
+            </Link>
+          </div>
+        ) : null}
       </div>
 
-      {showSignInLink && LANDING_SIGNIN_LINK_ENABLED && status !== 'success' ? (
-        <div className="flex justify-center pt-3">
-          <Link href="/login" className="text-sm font-semibold text-brand-strong transition hover:text-brand-strong-hover">
-            {tx('Já tem conta? Entrar')}
-          </Link>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -226,7 +229,7 @@ export function WaitlistFormView({
  * "A comunidade" e "Para empresas"). Valida no cliente, envia para /api/waitlist (que valida de novo e
  * aplica limite de tentativas e honeypot) e só mostra o sucesso depois de uma resposta OK do servidor.
  */
-export function WaitlistForm() {
+export function WaitlistForm({ fillHeight = false }: { fillHeight?: boolean } = {}) {
   const { tx } = useLanguage();
   const idPrefix = useId().replace(/:/g, '');
   const [values, setValues] = useState<WaitlistValues>({ name: '', email: '', country: '', website: '' });
@@ -352,7 +355,7 @@ export function WaitlistForm() {
   };
 
   return (
-    <section id="lista" className="w-full scroll-mt-24">
+    <section id="lista" className={`w-full scroll-mt-24 ${fillHeight ? 'h-full' : ''}`}>
       <WaitlistFormView
         idPrefix={idPrefix}
         values={values}
@@ -366,6 +369,7 @@ export function WaitlistForm() {
         onBackToStart={backToStart}
         showSignInLink
         showInvite={REFERRAL_INVITE_ENABLED}
+        fillHeight={fillHeight}
       />
     </section>
   );

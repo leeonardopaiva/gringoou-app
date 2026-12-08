@@ -375,5 +375,8 @@
  "O negócio e tudo o que está ligado a ele são apagados. O usuário responsável continua ativo e pode criar o negócio de novo.": "O negócio e tudo o que está ligado a ele são apagados. O utilizador responsável continua ativo e pode criar o negócio de novo.",
  "O número ao lado de cada item soma tudo o que está ligado a ele. Imagens do usuário também são removidas. Notícias, regras de UTM, planos, cupons genéricos e o histórico de moderação sobre conteúdo de outras pessoas são preservados, sem o vínculo.": "O número ao lado de cada item soma tudo o que está ligado a ele. Imagens do utilizador também são removidas. Notícias, regras de UTM, planos, cupons genéricos e o histórico de moderação sobre conteúdo de outras pessoas são preservados, sem o vínculo.",
  "O outro dono assume o negócio automaticamente. Se o usuário era o dono principal e você quiser apagar também, marque abaixo.": "O outro dono assume o negócio automaticamente. Se o utilizador era o dono principal e você quiser apagar também, marque abaixo.",
- "Registro permanente dos pagamentos confirmados. Continua aqui mesmo depois de excluir campanhas, contas, negócios ou usuários. O Stripe segue sendo a fonte da verdade.": "Registro permanente dos pagamentos confirmados. Continua aqui mesmo depois de excluir campanhas, contas, negócios ou utilizadores. O Stripe segue sendo a fonte da verdade."
+ "Registro permanente dos pagamentos confirmados. Continua aqui mesmo depois de excluir campanhas, contas, negócios ou usuários. O Stripe segue sendo a fonte da verdade.": "Registro permanente dos pagamentos confirmados. Continua aqui mesmo depois de excluir campanhas, contas, negócios ou utilizadores. O Stripe segue sendo a fonte da verdade.",
+ "Cadastrar meu negócio grátis": "Registar o meu negócio grátis",
+ "Indique o Gringoou para alguém": "Indique o Gringoou a alguém",
+ "Compartilhar convite": "Partilhar convite"
 }

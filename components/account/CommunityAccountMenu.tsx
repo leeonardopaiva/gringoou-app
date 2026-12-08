@@ -223,7 +223,7 @@ export function CommunityAccountMenu({ user, profileHref, knownBusinesses = NO_K
               <button type="button" onClick={() => { setOpen(false); router.push('/businesses?create=1'); }} className="mt-2 flex w-full items-center gap-3 rounded-xl border border-dashed border-brand-200 p-3 text-left text-sm font-bold text-brand-600 hover:bg-brand-50"><BriefcaseBusiness size={18} />{tx('Cadastrar negócio')}</button>
             </> : (
               <button type="button" onClick={() => { setOpen(false); router.push('/businesses?create=1'); }} className="mt-2 flex w-full items-center gap-3 rounded-xl p-3 text-left text-sm font-bold text-brand-600 hover:bg-brand-50">
-                <BriefcaseBusiness size={18} /> {tx('Cadastrar negócio gratuitamente')}
+                <BriefcaseBusiness size={18} /> {tx('Cadastrar meu negócio grátis')}
               </button>
             )}
           </div>

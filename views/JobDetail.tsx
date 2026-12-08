@@ -161,14 +161,12 @@ export default function JobDetail({ jobId }: { jobId: string }) {
           </div>
         </dl>
         {contactHref ? <><a href={contactHref} target={contactIsUrl ? '_blank' : undefined} rel={contactIsUrl ? 'noreferrer' : undefined} className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-strong px-5 py-3.5 text-sm font-bold text-white transition hover:brightness-105">{contactIsUrl ? <ExternalLink size={17} aria-hidden="true" /> : <Phone size={17} aria-hidden="true" />} {contactIsUrl ? tx('Candidatar-se no site') : tx('Ligar para o contato')}</a>{contactIsUrl ? <p className="-mt-4 text-center text-caption text-slate-500">{tx('Abre o site da empresa em outra aba, fora do Gringoou.')}</p> : null}</> : null}
-        <section>
+        <section aria-label={tx('Sobre a vaga')} className="space-y-5">
           <h2 className="text-h3 font-bold">{tx('Sobre a vaga')}</h2>
-          <p className="mt-3 whitespace-pre-wrap text-body-sm leading-7 text-foreground">{job.description}</p>
+          <p className="whitespace-pre-wrap text-body-sm leading-7 text-foreground">{job.description}</p>
+          <PublisherSignature className="pt-1" publisher={job.publisher ?? { name: job.createdBy?.name || job.company, image: null, href: null, kind: 'USER' }} />
         </section>
-        <section className="border-t border-border pt-5">
-          <PublisherSignature publisher={job.publisher ?? { name: job.createdBy?.name || job.company, image: null, href: null, kind: 'USER' }} />
-        </section>
-        {job.galleryUrls?.length ? <section className="border-t border-border pt-6"><h2 className="text-h3 font-bold">{tx('Galeria')}</h2><div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">{job.galleryUrls.map((url, index) => <button key={url + index} type="button" onClick={() => setLightboxImage(url)} className="aspect-square overflow-hidden rounded-2xl bg-slate-100"><img src={url} alt={`${job.title} - foto ${index + 1}`} className="h-full w-full object-cover" /></button>)}</div></section> : null}
+        {job.galleryUrls?.length ? <section><h2 className="text-h3 font-bold">{tx('Galeria')}</h2><div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">{job.galleryUrls.map((url, index) => <button key={url + index} type="button" onClick={() => setLightboxImage(url)} className="aspect-square overflow-hidden rounded-2xl bg-slate-100"><img src={url} alt={`${job.title} - foto ${index + 1}`} className="h-full w-full object-cover" /></button>)}</div></section> : null}
         <CommentWall endpoint={`/api/jobs/${jobId}/comments`} title={tx('Comentários sobre a vaga')} />
       </div>
       </div>

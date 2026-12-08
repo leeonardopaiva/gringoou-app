@@ -45,7 +45,7 @@ export const emailProviderServer = {
   },
 };
 
-const buildMagicLinkEmailText = (url: string) =>
+export const buildMagicLinkEmailText = (url: string) =>
   [
     'Seu acesso à Gringoou',
     '',
@@ -64,7 +64,7 @@ const escapeEmailHtml = (value: string) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;');
 
-const buildMagicLinkEmailHtml = (url: string) => {
+export const buildMagicLinkEmailHtml = (url: string) => {
   const safeUrl = escapeEmailHtml(url);
 
   return `<!doctype html>
@@ -111,7 +111,7 @@ const buildMagicLinkEmailHtml = (url: string) => {
 </html>`;
 };
 
-const buildPasswordResetEmailText = (url: string) =>
+export const buildPasswordResetEmailText = (url: string) =>
   [
     'Redefina sua senha da Gringoou',
     '',
@@ -123,13 +123,15 @@ const buildPasswordResetEmailText = (url: string) =>
     'Se você não solicitou a alteração, ignore este e-mail.',
   ].join('\n');
 
-const buildPasswordResetEmailHtml = (url: string) =>
+export const buildPasswordResetEmailHtml = (url: string) =>
   buildMagicLinkEmailHtml(url)
-    .replaceAll('Confirme seu e-mail', 'Redefina sua senha')
+    // A frase mais longa primeiro: o título "Confirme seu e-mail" também aparece dentro dela.
     .replace('Confirme seu e-mail para continuar.', 'Crie uma nova senha para continuar acessando sua conta.')
+    .replaceAll('Confirme seu e-mail', 'Redefina sua senha')
     .replace('Confirmar E-mail', 'Redefinir senha')
     .replace('O link expira em 15 minutos', 'O link expira em 30 minutos')
-    .replace('Se vocÃª nÃ£o solicitou este acesso', 'Se você não solicitou esta alteração');
+    .replace('Se você não solicitou este acesso', 'Se você não solicitou esta alteração')
+    .replace('<title>Seu acesso à Gringoou</title>', '<title>Redefina sua senha na Gringoou</title>');
 
 type TransactionalEmailInput = {
   to: string;

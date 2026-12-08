@@ -75,7 +75,7 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, description,
 
   // Portal: evita que ancestrais com transform/animação (containing block) quebrem o position: fixed.
   return createPortal(
-    <div className="fixed inset-0 z-[150] flex items-end justify-center bg-overlay p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:items-center sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto bg-overlay p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:p-6" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -86,7 +86,7 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, description,
           'relative',
           fullscreen
             ? 'flex h-full min-h-0 w-full flex-col bg-surface p-5 sm:p-8'
-            : 'flex max-h-[92dvh] min-h-0 w-full max-w-md flex-col rounded-t-sheet bg-surface p-5 shadow-xl sm:max-h-[calc(100dvh-3rem)] sm:rounded-card sm:p-6',
+            : 'my-auto flex max-h-[85dvh] min-h-0 w-full max-w-md flex-col rounded-card bg-surface p-5 shadow-xl sm:max-h-[calc(100dvh-3rem)] sm:p-6',
           className,
         )}
       >

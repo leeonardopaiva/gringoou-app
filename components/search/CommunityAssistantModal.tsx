@@ -7,6 +7,7 @@ import {
   AssistantLoadingCard, AssistantMessageActions, AssistantQuickChips, AssistantReferenceLinks, AssistantSuggestions, AssistantUserBubble,
   type AssistantReference,
 } from '@/components/assistant/AssistantParts';
+import { HOME_SHORTCUTS, MORE_SHORTCUTS } from '@/components/navigation/shortcuts';
 import { buildSearchPath } from '@/lib/search-navigation';
 import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { getUserErrorMessage } from '@/lib/user-error';
@@ -32,14 +33,6 @@ type SearchPayload = {
   housing?: Array<{ id: string; title: string; description: string; propertyType: string; price: string; locationLabel: string }>;
   people?: Array<{ id: string; name?: string | null; username?: string | null; locationLabel?: string | null; interests: string[] }>;
 };
-
-/** Atalhos da tela inicial: o texto mostrado é curto; a pergunta enviada ao Gringo é a completa. */
-const quickChips = [
-  { label: 'Restaurantes', question: 'Restaurantes brasileiros perto de mim' },
-  { label: 'Profissionais', question: 'Profissionais recomendados pela comunidade' },
-  { label: 'Eventos', question: 'Eventos para este fim de semana' },
-  { label: 'Vagas', question: 'Vagas de emprego publicadas essa semana' },
-];
 
 const loadingSteps = [
   'Entendendo sua pergunta',
@@ -330,7 +323,7 @@ export default function CommunityAssistantModal({ open, initialQuery = '', autoS
 
       <footer className={`fixed inset-x-0 bottom-0 z-10 px-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:pb-8 ${isEmpty ? '' : 'bg-gradient-to-t from-bg via-bg/95 to-transparent pt-10'}`}>
         <div className="mx-auto w-full max-w-[900px]">
-          {isEmpty ? <AssistantQuickChips chips={quickChips} disabled={loading} onSelect={(question) => void ask(question)} /> : null}
+          {isEmpty ? <AssistantQuickChips chips={HOME_SHORTCUTS} extraChips={MORE_SHORTCUTS} disabled={loading} onSelect={(href) => { onClose(); router.push(href); }} /> : null}
           <AssistantComposer
             inputRef={inputRef}
             draft={draft}

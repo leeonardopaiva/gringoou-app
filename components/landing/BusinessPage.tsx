@@ -2,8 +2,7 @@
 
 import { Megaphone, MapPin, Briefcase, Target } from 'lucide-react';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
-import { LandingHeader } from './LandingHeader';
-import { LandingFooter } from './LandingFooter';
+import { LandingShell } from './LandingShell';
 import { WaitlistForm } from './WaitlistForm';
 import {
   BenefitCards,
@@ -27,8 +26,7 @@ export function BusinessPage() {
   const { tx } = useLanguage();
 
   return (
-    <div className="theme-light flex min-h-dvh flex-col bg-wash-2">
-      <LandingHeader active="business" wide />
+    <LandingShell active="business">
       <main>
         <section className="mx-auto grid w-full max-w-[1440px] items-center gap-8 pb-0 lg:grid-cols-2 lg:gap-0 lg:pb-14 lg:pt-2">
           <div className="px-5 pt-8 sm:px-8 lg:px-12 lg:pl-12 lg:pr-16 lg:pt-0 xl:pl-[120px]">
@@ -129,7 +127,6 @@ export function BusinessPage() {
           <WaitlistForm />
         </FormSection>
       </main>
-      <LandingFooter />
-    </div>
+    </LandingShell>
   );
 }

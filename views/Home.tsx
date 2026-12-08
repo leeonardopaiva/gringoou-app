@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Plus,
   Building2,
   House,
   Briefcase,
@@ -13,6 +12,7 @@ import {
   ShoppingBag,
   UserPlus,
 } from 'lucide-react';
+import { ArrowCircle } from '../components/ui/ArrowCircle';
 import { useToast } from '../components/feedback/ToastProvider';
 import { useRegionBanners, useRegionCommunityPosts } from '../hooks/useRegionContent';
 import { trackAnalyticsEvent } from '../lib/analytics';
@@ -26,6 +26,7 @@ import { BannerImage } from '../components/ads/BannerImage';
 import { BANNER_MIN_WIDTH_PX } from '@/lib/banner-format';
 import { ContentColumn } from '../components/ui/ContentColumn';
 import { ServiceCard } from '../components/ui/ServiceCard';
+import { HOME_SHORTCUTS } from '../components/navigation/shortcuts';
 import { useActiveRegion } from '../components/RegionContext';
 import { withUtm } from '@/lib/utm-client';
 import { isValidHttpUrl } from '@/lib/url';
@@ -173,27 +174,9 @@ const Home: React.FC<{ user: User; initialData?: HomeInitialData }> = ({ user, i
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <ServiceCard href="/businesses" icon={Building2} label={t('menu.businesses')} onActivate={() => router.push('/businesses')} />
-        <ServiceCard href="/community" icon={Users} label={t('menu.community')} onActivate={() => router.push('/community')} />
-        <ServiceCard href="/events" icon={CalendarDays} label={t('menu.events')} onActivate={() => router.push('/events')} />
-        <ServiceCard
-          href="/jobs"
-          icon={Briefcase}
-          label={t('menu.jobs')}
-          onActivate={() => router.push('/jobs')}
-        />
-        <ServiceCard
-          href="/marketplace"
-          icon={ShoppingBag}
-          label={t('menu.marketplace')}
-          onActivate={() => router.push('/marketplace')}
-        />
-        <ServiceCard
-          href="/housing"
-          icon={House}
-          label={t('menu.housing')}
-          onActivate={() => router.push('/housing')}
-        />
+        {HOME_SHORTCUTS.map((shortcut) => (
+          <ServiceCard key={shortcut.href} href={shortcut.href} icon={shortcut.icon} label={t(shortcut.labelKey)} onActivate={() => router.push(shortcut.href)} />
+        ))}
       </div>
 
       {banners.length > 0 ? (
@@ -215,7 +198,7 @@ const Home: React.FC<{ user: User; initialData?: HomeInitialData }> = ({ user, i
                       <>
                         <BannerImage src={banner.imageUrl} alt={banner.name} placement="HOME" />
                         <div className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2">
-                          <span className="rounded-md bg-navy px-2 py-1 text-caption font-bold uppercase leading-none tracking-wide text-white">{t('home.advertising')}</span>
+                          <span className="rounded-md bg-navy px-2 py-1 text-caption font-bold leading-none text-white">{t('home.advertising')}</span>
                           <Button
                             size="sm"
                             iconLeft={<UserPlus size={16} />}
@@ -228,19 +211,19 @@ const Home: React.FC<{ user: User; initialData?: HomeInitialData }> = ({ user, i
                       </>
                     ) : (
                       <>
-                        {/* A imagem inteira também abre o link (conveniência para quem usa mouse/toque); o teclado e o leitor de tela usam o botão "+". */}
+                        {/* A imagem inteira também abre o link (conveniência para quem usa mouse/toque); o teclado e o leitor de tela usam o botão com a seta. */}
                         <div onClick={() => handleBannerLinkClick(banner)} className="cursor-pointer">
                           <BannerImage src={banner.imageUrl} alt={banner.name} placement="HOME" fit="cover" />
                         </div>
-                        <span className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-navy px-2 py-1 text-caption font-bold uppercase leading-none tracking-wide text-white">{t('home.advertising')}</span>
+                        <span className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-navy px-2 py-1 text-caption font-bold leading-none text-white">{t('home.advertising')}</span>
                         <button
                           type="button"
                           onClick={() => handleBannerLinkClick(banner)}
                           aria-label={tx('Abrir site do anunciante')}
                           title={tx('Abrir site do anunciante')}
-                          className="absolute bottom-2 right-2 flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white shadow-md backdrop-blur-sm transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/60"
+                          className="group absolute bottom-1.5 right-1.5 flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
                         >
-                          <Plus size={22} aria-hidden="true" />
+                          <ArrowCircle className="shadow-md transition group-hover:translate-x-0.5" />
                         </button>
                       </>
                     )}

@@ -439,8 +439,8 @@ const FeedPostCard: React.FC<FeedPostCardProps> = ({
       />
 
       {!supportsHover && likesOpen && likesPreviewContent ? (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-scrim/35 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-sheet bg-surface p-5 shadow-lg">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-scrim/35 p-4 backdrop-blur-sm">
+          <div className="my-auto max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-card bg-surface p-5 shadow-lg">
             <div className="mb-3 flex justify-end">
               <CloseButton onClick={() => setLikesOpen(false)} />
             </div>

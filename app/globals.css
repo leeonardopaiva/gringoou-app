@@ -40,6 +40,10 @@
   --color-wash-5: #eaf1ff;
   --color-wash-6: #e4eaf6;
   --color-line-soft: #dde3ef;
+  --color-line-tile: #f7f3f4; /* borda suave dos botões de categoria da Home; só para esses botões */
+  --color-contact-lime: #cfffa1; /* verde-limão da página Fale conosco (/landing/contact); só ela usa */
+  --color-contact-lime-hover: #bde98f;
+  --color-contact-lime-soft: #edffdd;
 
   --color-brand-100: #e6f3ff;
   --color-brand-200: #b3dbff;

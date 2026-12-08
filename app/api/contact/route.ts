@@ -2,12 +2,10 @@ import { NextResponse } from 'next/server';
 import { sendTransactionalEmail } from '@/lib/email-auth';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 import { CONTACT_EMAIL, contactSchema } from '@/lib/contact';
+import { buildContactEmail } from '@/lib/contact-email';
 import { createContactCaptcha, getContactCaptchaSecret, verifyContactCaptcha } from '@/lib/contact-captcha';
 
 export const runtime = 'nodejs';
-
-const escapeHtml = (value: string) =>
-  value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 const FRIENDLY_UNAVAILABLE = 'Não foi possível enviar agora. Tente novamente mais tarde.';
 
@@ -81,9 +79,7 @@ export async function POST(request: Request) {
   try {
     await sendTransactionalEmail({
       to: recipient,
-      subject: `Fale conosco: ${name.replace(/[\r\n]+/g, ' ').slice(0, 60)}`,
-      text: `Nome: ${name}\nE-mail: ${email}\n\n${message}`,
-      html: `<p><strong>Nome:</strong> ${escapeHtml(name)}<br><strong>E-mail:</strong> ${escapeHtml(email)}</p><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
+      ...buildContactEmail({ name, email, message }),
       devLabel: 'Fale conosco',
       replyTo: email,
     });

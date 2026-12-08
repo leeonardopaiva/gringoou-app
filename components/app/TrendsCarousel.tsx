@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, useAnimationControls, type PanInfo } from 'framer-motion';
-import { ArrowRight, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { ArrowCircle } from '@/components/ui/ArrowCircle';
 import { cn } from '@/lib/cn';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
@@ -126,9 +127,7 @@ export const TrendsCarousel: React.FC<{ items: TrendItem[]; className?: string }
                   <h3 className="line-clamp-2 text-h3 font-semibold text-foreground">{title}</h3>
                   <p className="mt-1 text-body-sm text-muted-foreground">{description}</p>
                 </div>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white transition group-hover:translate-x-0.5">
-                  <ArrowRight size={18} aria-hidden="true" />
-                </span>
+                <ArrowCircle className="transition group-hover:translate-x-0.5" />
               </div>
             </Link>
           ))}

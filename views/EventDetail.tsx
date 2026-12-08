@@ -641,10 +641,10 @@ const EventDetail: React.FC<EventDetailProps> = ({ eventId, user, initialEvent }
       </div>
 
       {editingDetails ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 backdrop-blur-sm sm:items-center sm:p-6" onClick={(clickEvent) => {
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm sm:p-6" onClick={(clickEvent) => {
           if (clickEvent.target === clickEvent.currentTarget && !savingDetails) setEditingDetails(false);
         }}>
-          <div className="animate-in max-h-[92dvh] w-full max-w-xl overflow-hidden rounded-[28px] bg-surface shadow-2xl fade-in zoom-in duration-200">
+          <div className="animate-in my-auto max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-[28px] bg-surface shadow-2xl fade-in zoom-in duration-200">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
               <div><p className="theme-text text-sm font-bold">{tx('Editar evento')}</p><p className="mt-1 text-xs text-slate-500">{tx('Atualize as informações exibidas na página pública.')}</p></div>
               <CloseButton disabled={savingDetails} onClick={() => setEditingDetails(false)} />
