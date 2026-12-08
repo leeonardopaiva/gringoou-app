@@ -30,11 +30,11 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
 
   const content = (
     <>
-      <Icon size={26} strokeWidth={2} aria-hidden="true" className={disabled ? 'text-slate-400' : 'text-brand-500'} />
+      <Icon size={26} strokeWidth={2} aria-hidden="true" className={disabled ? 'text-slate-400' : 'text-brand-700'} />
       <span
         className={cn(
           'block text-center text-caption font-medium leading-tight',
-          disabled ? 'text-slate-400' : 'text-brand-500',
+          disabled ? 'text-slate-400' : 'text-foreground',
         )}
       >
         {label}
