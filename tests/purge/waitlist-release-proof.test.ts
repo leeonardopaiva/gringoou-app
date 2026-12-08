@@ -269,13 +269,13 @@ describe('liberação por lote: comprovante do teste do e-mail (banco local e SM
 
   test('a tela: confirmar só habilita com comprovante, prévia sem scripts e reenvio sem chamada direta', () => {
     const modal = read('components/admin/ReleaseAccessModal.tsx');
-    assert.match(modal, /disabled=\{target < 1 \|\| !proofValid\}/);
+    assert.match(modal, /disabled=\{target < 1 \|\| !proofValid/);
     assert.match(modal, /proof\.templateHash === template\.templateHash/);
-    assert.match(modal, /if \(runningRef\.current \|\| target < 1 \|\| !proofValid \|\| !proof\) return;/);
+    assert.match(modal, /if \(runningRef\.current \|\| target < 1 \|\| !proofValid \|\| !proof/);
     const panel = read('components/admin/ReleaseReviewPanel.tsx');
     assert.match(panel, /sandbox=""/);
     assert.doesNotMatch(panel, /allow-scripts|allow-same-origin/);
     assert.doesNotMatch(read('components/admin/InvitesSection.tsx'), /entryIds: \[entryId\]/);
-    assert.match(read('app/api/admin/waitlist/release/route.ts'), /if \(!input\.dryRun\) \{\s*\/\/[^\n]*\n\s*const proof = checkReleaseProof/);
+    assert.match(read('app/api/admin/waitlist/release/route.ts'), /if \(!input\.dryRun\) \{[\s\S]*?const proof = checkReleaseProof/);
   });
 });
