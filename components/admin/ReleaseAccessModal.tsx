@@ -5,7 +5,9 @@ import { Mail } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { useToast } from '../feedback/ToastProvider';
+import { ReleaseReviewPanel, type ReleaseTestResult } from './ReleaseReviewPanel';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
+import { maskEmail } from '@/lib/mask-email';
 import { sanitizeUserMessage } from '@/lib/user-error';
 
 type CountryOption = { country: string | null; count: number };
@@ -16,14 +18,20 @@ type ReleaseResult = {
   skipped: number;
   remainingPending: number;
   failures: Array<{ email: string; error: string }>;
+  previewEmails?: string[];
 };
+type Template = { subject: string; text: string; html: string; templateHash: string; adminEmail: string; delivery: 'smtp' | 'console' | 'unavailable' };
+type Proof = { token: string; templateHash: string };
+type Step = 'select' | 'review';
 
 const NO_COUNTRY = '__none__';
 const BATCH = 50;
 
 /**
- * Libera o acesso de quem está na lista de espera em lotes escolhidos pelo admin: mostra quantas pessoas
- * receberão e-mail antes de confirmar e envia em blocos de 50, com progresso e relatório de falhas.
+ * Libera o acesso de quem está na lista de espera em lotes escolhidos pelo admin. Em duas etapas: escolher país e
+ * quantidade e, depois, REVISAR o e-mail (prévia, quantidade, destinatários mascarados) e enviar um teste. O botão
+ * de envio só habilita depois de um teste enviado de verdade; o servidor confere o comprovante em cada envio.
+ * Com `resend`, o mesmo fluxo vale para o reenvio a uma pessoa só (pula direto para a revisão).
  */
 export function ReleaseAccessModal({
   open,
@@ -31,15 +39,19 @@ export function ReleaseAccessModal({
   countries,
   initialCountry,
   onDone,
+  resend,
 }: {
   open: boolean;
   onClose: () => void;
   countries: CountryOption[];
   initialCountry: string;
   onDone: () => void;
+  /** Reenvio para uma pessoa: o e-mail é mascarado na tela. */
+  resend?: { entryId: string; email: string };
 }) {
   const { tx } = useLanguage();
   const { showToast } = useToast();
+  const [step, setStep] = useState<Step>('select');
   const [country, setCountry] = useState(initialCountry);
   const [eligible, setEligible] = useState<number | null>(null);
   const [quantity, setQuantity] = useState('');
@@ -47,12 +59,24 @@ export function ReleaseAccessModal({
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [summary, setSummary] = useState<ReleaseResult | null>(null);
   const runningRef = useRef(false);
+  const testingRef = useRef(false);
+
+  const [template, setTemplate] = useState<Template | null>(null);
+  const [templateError, setTemplateError] = useState(false);
+  const [recipients, setRecipients] = useState<string[]>([]);
+  const [testEmail, setTestEmail] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<ReleaseTestResult>(null);
+  const [proof, setProof] = useState<Proof | null>(null);
+
+  // O objeto `resend` muda a cada renderização do pai: os efeitos olham só para o id.
+  const resendId = resend?.entryId;
 
   const countryLabel = (value: string | null) => (value === null ? tx('Sem país informado') : value);
 
   // Ao abrir ou trocar o país, consulta quantas pessoas seriam liberadas (sem enviar nada).
   useEffect(() => {
-    if (!open) return;
+    if (!open || resendId) return;
     let cancelled = false;
     setEligible(null);
     setSummary(null);
@@ -74,16 +98,98 @@ export function ReleaseAccessModal({
     return () => {
       cancelled = true;
     };
-  }, [open, country]);
+  }, [open, country, resendId]);
 
   useEffect(() => {
     if (open) setCountry(initialCountry);
   }, [open, initialCountry]);
 
-  const target = Math.max(0, Math.min(eligible ?? 0, Math.floor(Number(quantity) || 0)));
+  // A cada abertura volta ao começo, sem comprovante nem resultado de testes anteriores.
+  useEffect(() => {
+    if (!open) return;
+    setStep(resendId ? 'review' : 'select');
+    setSummary(null);
+    setTestResult(null);
+    setProof(null);
+    setRecipients([]);
+  }, [open, resendId]);
+
+  const target = resend ? 1 : Math.max(0, Math.min(eligible ?? 0, Math.floor(Number(quantity) || 0)));
+
+  // Na revisão: carrega a prévia do e-mail (dados de exemplo) e os primeiros destinatários mascarados.
+  useEffect(() => {
+    if (!open || step !== 'review') return;
+    let cancelled = false;
+    setTemplateError(false);
+    void fetch('/api/admin/waitlist/release/test', { cache: 'no-store' })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.html) throw new Error('template');
+        if (cancelled) return;
+        setTemplate(payload as Template);
+        setTestEmail((current) => current || (payload as Template).adminEmail || '');
+      })
+      .catch(() => {
+        if (!cancelled) setTemplateError(true);
+      });
+    if (!resend) {
+      void fetch('/api/admin/waitlist/release', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dryRun: true, limit: Math.max(1, Math.min(BATCH, target)), country: country || null, preview: Math.min(20, target) }),
+      })
+        .then((response) => response.json())
+        .then((payload: Partial<ReleaseResult>) => {
+          if (!cancelled) setRecipients(payload.previewEmails ?? []);
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      cancelled = true;
+    };
+    // O alvo e o país não mudam durante a revisão (os campos ficam na etapa anterior).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, step]);
+
+  const proofValid = Boolean(proof && template && proof.templateHash === template.templateHash);
+
+  const sendTest = async () => {
+    if (testingRef.current || !template) return;
+    testingRef.current = true;
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const response = await fetch('/api/admin/waitlist/release/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: testEmail.trim() }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        setProof(null);
+        setTestResult({ kind: 'error', message: sanitizeUserMessage(payload?.error, 'Não foi possível enviar o teste.') });
+        return;
+      }
+      if (!payload?.sent) {
+        // Modo de desenvolvimento ou SMTP ausente: nada saiu de verdade, então não há comprovante.
+        setProof(null);
+        setTestResult({ kind: 'nosend', message: sanitizeUserMessage(payload?.message, 'Nada foi enviado de verdade. O envio não será liberado.') });
+        return;
+      }
+      setProof({ token: String(payload.proof), templateHash: String(payload.templateHash) });
+      const time = new Date(payload.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setTestResult({ kind: 'success', message: `${tx('Teste enviado para')} ${payload.to} ${tx('às')} ${time}. ${tx('Confira a caixa de entrada e o spam.')}` });
+    } catch {
+      setProof(null);
+      setTestResult({ kind: 'error', message: tx('Não foi possível enviar o teste.') });
+    } finally {
+      testingRef.current = false;
+      setTesting(false);
+    }
+  };
 
   const start = async () => {
-    if (runningRef.current || target < 1) return;
+    if (runningRef.current || target < 1 || !proofValid || !proof) return;
     runningRef.current = true;
     setRunning(true);
     setSummary(null);
@@ -91,16 +197,27 @@ export function ReleaseAccessModal({
 
     const total: ReleaseResult = { eligible: eligible ?? 0, sent: 0, failed: 0, skipped: 0, remainingPending: 0, failures: [] };
     let handled = 0;
+    let rejected = false;
 
     try {
       while (handled < target) {
         const response = await fetch('/api/admin/waitlist/release', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ limit: Math.min(BATCH, target - handled), country: country || null }),
+          body: JSON.stringify(resend
+            ? { entryIds: [resend.entryId], limit: 1, proof: proof.token }
+            : { limit: Math.min(BATCH, target - handled), country: country || null, proof: proof.token }),
         });
         const payload = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(sanitizeUserMessage(payload?.error, 'Não foi possível enviar agora.'));
+        if (!response.ok) {
+          // Comprovante recusado (expirou, e-mail mudou...): exige um novo teste antes de tentar de novo.
+          if (response.status === 403 || response.status === 503) {
+            rejected = true;
+            setProof(null);
+            setTestResult({ kind: 'error', message: sanitizeUserMessage(payload?.error, 'Envie um novo teste do e-mail.') });
+          }
+          throw new Error(sanitizeUserMessage(payload?.error, 'Não foi possível enviar agora.'));
+        }
 
         const result = payload as ReleaseResult;
         total.sent += result.sent;
@@ -120,7 +237,8 @@ export function ReleaseAccessModal({
     } finally {
       runningRef.current = false;
       setRunning(false);
-      setSummary(total);
+      // Se o servidor recusou o comprovante, volta à revisão em vez de mostrar um relatório vazio.
+      if (!rejected || total.sent + total.failed + total.skipped > 0) setSummary(total);
       onDone();
     }
   };
@@ -131,25 +249,48 @@ export function ReleaseAccessModal({
     onClose();
   };
 
+  const sendLabel = running
+    ? `${progress.done} / ${progress.total}`
+    : `${tx('Enviar')} ${target} ${target === 1 ? tx('e-mail') : tx('e-mails')}`;
+
   return (
     <Modal
       open={open}
       onClose={handleClose}
-      title={tx('Liberar acesso')}
-      description={tx('Cada pessoa recebe um e-mail com o convite pessoal para criar a conta.')}
+      title={step === 'review' && !summary ? tx('Revisar e-mail antes de enviar') : tx('Liberar acesso')}
+      description={step === 'review' && !summary ? tx('Confira o e-mail e envie um teste. Só depois o envio aos usuários é liberado.') : tx('Cada pessoa recebe um e-mail com o convite pessoal para criar a conta.')}
+      className={step === 'review' && !summary ? '!max-w-2xl' : undefined}
       footer={
         summary ? (
           <div className="flex justify-end">
             <Button onClick={handleClose}>{tx('Fechar')}</Button>
           </div>
-        ) : (
+        ) : step === 'select' ? (
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={handleClose} disabled={running}>
+            <Button variant="ghost" onClick={handleClose}>
               {tx('Cancelar')}
             </Button>
-            <Button iconLeft={<Mail size={15} />} loading={running} disabled={target < 1} onClick={() => void start()}>
-              {running ? `${progress.done} / ${progress.total}` : `${tx('Enviar')} ${target} ${target === 1 ? tx('e-mail') : tx('e-mails')}`}
+            <Button iconLeft={<Mail size={15} />} disabled={target < 1} onClick={() => setStep('review')}>
+              {tx('Revisar e-mail')}
             </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2 sm:items-end">
+            {running ? <p role="status" className="text-xs font-semibold text-amber-800">{tx('Enviando. Não feche esta aba até terminar.')}</p> : null}
+            {!proofValid && !running ? <p id="release-confirm-hint" className="text-xs text-slate-500">{tx('Envie um teste para liberar o botão de envio.')}</p> : null}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" onClick={handleClose} disabled={running}>
+                {tx('Cancelar')}
+              </Button>
+              {!resend ? (
+                <Button variant="neutral" onClick={() => setStep('select')} disabled={running}>
+                  {tx('Voltar')}
+                </Button>
+              ) : null}
+              <Button iconLeft={<Mail size={15} />} loading={running} disabled={target < 1 || !proofValid} aria-describedby={!proofValid ? 'release-confirm-hint' : undefined} onClick={() => void start()}>
+                {sendLabel}
+              </Button>
+            </div>
           </div>
         )
       }
@@ -177,13 +318,34 @@ export function ReleaseAccessModal({
             </div>
           ) : null}
         </div>
+      ) : step === 'review' ? (
+        template ? (
+          <ReleaseReviewPanel
+            subject={template.subject}
+            html={template.html}
+            text={template.text}
+            count={target}
+            recipients={recipients}
+            recipientsLabel={resend ? maskEmail(resend.email) : undefined}
+            testEmail={testEmail}
+            onTestEmailChange={setTestEmail}
+            myEmail={template.adminEmail}
+            onSendTest={() => void sendTest()}
+            testing={testing}
+            result={testResult}
+            disabled={running}
+          />
+        ) : templateError ? (
+          <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">{tx('Não foi possível carregar a prévia do e-mail. Feche e tente de novo.')}</p>
+        ) : (
+          <p role="status" className="text-sm text-slate-500">{tx('Carregando a prévia...')}</p>
+        )
       ) : (
         <div className="space-y-4">
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-600">{tx('País')}</label>
             <select
               value={country}
-              disabled={running}
               onChange={(event) => setCountry(event.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-surface px-3 py-2.5 text-sm"
             >
@@ -204,13 +366,13 @@ export function ReleaseAccessModal({
                 min={1}
                 max={eligible ?? 0}
                 value={quantity}
-                disabled={running || !eligible}
+                disabled={!eligible}
                 onChange={(event) => setQuantity(event.target.value)}
                 className="w-32 rounded-xl border border-slate-200 bg-surface px-3 py-2.5 text-sm"
               />
               <button
                 type="button"
-                disabled={running || !eligible}
+                disabled={!eligible}
                 onClick={() => setQuantity(String(eligible ?? 0))}
                 className="rounded-full px-3 py-1.5 text-xs font-bold text-brand-600 hover:bg-brand-50 disabled:opacity-50"
               >
