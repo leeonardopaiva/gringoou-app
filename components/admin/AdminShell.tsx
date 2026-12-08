@@ -30,6 +30,7 @@ import {
   Users,
   UsersRound,
   Link2,
+  MailCheck,
 } from 'lucide-react';
 import GringoouLogo from '@/components/icons/GringoouLogo';
 import FriendRequestBell from '@/components/feedback/FriendRequestBell';
@@ -58,6 +59,7 @@ const navigation: Array<{ href: string; label: string; icon: React.ElementType; 
   { href: '/admin/marketing', label: 'Marketing', icon: Mail },
   { href: '/admin/utm', label: 'UTM', icon: Link2 },
   { href: '/admin/integrations', label: 'Integrações', icon: Plug, rootOnly: true },
+  { href: '/admin/emails', label: 'E-mails do sistema', icon: MailCheck, rootOnly: true },
   { href: '/admin/plans', label: 'Planos de anúncios', icon: WalletCards, rootOnly: true },
   { href: '/admin/coupons', label: 'Cupons de cortesia', icon: Gift, rootOnly: true },
 ];
