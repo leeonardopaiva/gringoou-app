@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import { CommunityMetrics } from './CommunityMetrics';
+import { Highlight } from './blocks';
 import { WaitlistForm } from './WaitlistForm';
 
 function ActivityBadge({ kind }: { kind: 'member' | 'job' }) {
@@ -22,40 +23,40 @@ function ActivityBadge({ kind }: { kind: 'member' | 'job' }) {
 
 /**
  * Hero da landing.
- * - Desktop: título e formulário na coluna da esquerda, foto no centro, números à direita.
+ * - Desktop: título e formulário na coluna da esquerda (o cartão termina na base da foto), foto no centro,
+ *   números à direita. A coluna da esquerda tem a largura do título (nowrap), e o cartão acompanha.
  * - Celular: a foto vira o fundo (com degradê no topo e na base), o título fica centralizado no alto e o
  *   formulário aparece sobre a parte de baixo da foto.
+ * O título usa o mesmo estilo das outras páginas da landing (semibold, leading curto, marca-texto amarelo);
+ * o tamanho acompanha a largura da tela até o mesmo teto (50 px) das páginas "Para empresas" e "A comunidade".
  */
 export function LandingHero() {
   const { t, tx, language } = useLanguage();
   // Em inglês as linhas são mais longas: a fonte é um pouco menor para caber na coluna.
   const titleSize =
     language === 'en-US'
-      ? 'text-[clamp(1.9rem,7.4vw,2.5rem)] lg:text-[clamp(1.9rem,2.7vw,2.9rem)]'
-      : 'text-[clamp(2.1rem,8.6vw,2.9rem)] lg:whitespace-nowrap lg:text-[min(9.5cqw,3.3rem)]';
+      ? 'text-[clamp(1.6rem,6.6vw,2.25rem)] lg:text-[clamp(1.75rem,2.9vw,2.6rem)]'
+      : 'text-[clamp(1.75rem,8vw,2.25rem)] lg:text-[clamp(1.875rem,3.5vw,3.125rem)]';
 
   return (
     <main
       id="comunidade"
-      className="relative isolate mx-auto grid w-full max-w-[1440px] px-5 pb-10 pt-8 sm:px-8 lg:grid-cols-[minmax(300px,1.05fr)_minmax(400px,1.1fr)_minmax(170px,.6fr)] lg:auto-rows-[minmax(clamp(520px,calc(100dvh-230px),720px),auto)] lg:px-16 lg:pb-6 lg:pt-8"
+      className="relative isolate mx-auto grid w-full max-w-[1440px] px-5 pb-10 pt-8 sm:px-8 lg:grid-cols-[auto_minmax(220px,1fr)_auto] lg:gap-x-[clamp(1.25rem,2.4vw,2.5rem)] lg:px-12 lg:pb-8 lg:pt-8 xl:px-16"
     >
-      <section className="relative z-10 flex flex-col items-center text-center lg:items-start lg:justify-start lg:gap-14 lg:pt-4 lg:text-left">
-        {/* Desktop: três linhas fixas; o tamanho acompanha a largura da coluna (cqw), igual à largura do formulário. */}
-        <div className="w-full @container lg:max-w-[420px]">
-        <h1 className={`font-semibold leading-[1.05] tracking-normal text-ink-3 ${titleSize}`}>
+      <section className="relative z-10 flex flex-col items-center text-center lg:min-h-[520px] lg:items-stretch lg:text-left">
+        <h1 className={`font-semibold leading-[1.1] tracking-normal text-ink-3 lg:whitespace-nowrap ${titleSize}`}>
           <span className="block"><span className="text-brand-strong">{t('landing.hero.1a')}</span> {t('landing.hero.1b')}</span>
           <span className="block">{t('landing.hero.2')}</span>
-          <span className="block">{t('landing.hero.3')}</span>
+          <span className="block"><Highlight>{t('landing.hero.3')}</Highlight></span>
         </h1>
-        </div>
 
         {/* No celular o espaço abaixo do título deixa o rosto da foto aparecer antes do formulário. */}
-        <div className="mt-[270px] w-full lg:mt-0 lg:max-w-[420px]">
-          <WaitlistForm />
+        <div className="mt-[270px] w-full max-w-[420px] self-center lg:mt-5 lg:max-w-none lg:flex-1 lg:self-stretch">
+          <WaitlistForm fillHeight />
         </div>
       </section>
 
-      <section className="absolute inset-x-0 top-[5.5rem] -z-10 h-[600px] lg:relative lg:inset-auto lg:top-auto lg:z-0 lg:mx-auto lg:h-auto lg:w-full lg:max-w-[520px] lg:px-4">
+      <section className="absolute inset-x-0 top-[5.5rem] -z-10 h-[600px] lg:relative lg:inset-auto lg:top-auto lg:z-0 lg:h-auto lg:w-full">
         <div className="relative h-full w-full overflow-hidden [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,#000_24%,#000_58%,transparent_100%)] [mask-image:linear-gradient(to_bottom,transparent_0%,#000_24%,#000_58%,transparent_100%)] lg:rounded-[60px] lg:[-webkit-mask-image:none] lg:[mask-image:none]">
           <Image src="/landing/hero.jpg" alt={tx('Brasileira usando a comunidade Gringoou pelo celular')} fill priority className="object-cover object-center" sizes="(max-width: 1024px) 100vw, 40vw" />
         </div>
