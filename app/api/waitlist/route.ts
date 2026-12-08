@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { breakerBlock } from '@/lib/breakers';
 import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 import { waitlistSchema } from '@/lib/waitlist';
@@ -8,6 +9,9 @@ export const runtime = 'nodejs';
 const SUCCESS_MESSAGE = 'Pronto! Você está na lista. Avisaremos por email assim que liberarmos o seu acesso.';
 
 export async function POST(request: Request) {
+  const paused = await breakerBlock('signup.waitlist', { headers: { 'Retry-After': '300' } });
+  if (paused) return paused;
+
   const rateLimit = await consumeRateLimit({
     scope: 'waitlist:create',
     key: getRateLimitKey(request),

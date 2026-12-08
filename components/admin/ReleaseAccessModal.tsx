@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Mail } from 'lucide-react';
+import { Alert } from '../ui/Alert';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { useToast } from '../feedback/ToastProvider';
@@ -20,7 +21,7 @@ type ReleaseResult = {
   failures: Array<{ email: string; error: string }>;
   previewEmails?: string[];
 };
-type Template = { subject: string; text: string; html: string; templateHash: string; adminEmail: string; delivery: 'smtp' | 'console' | 'unavailable' };
+type Template = { subject: string; text: string; html: string; templateHash: string; adminEmail: string; delivery: 'smtp' | 'console' | 'unavailable'; breaker?: { open: boolean; reason: string | null } };
 type Proof = { token: string; templateHash: string };
 type Step = 'select' | 'review';
 
@@ -68,6 +69,9 @@ export function ReleaseAccessModal({
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<ReleaseTestResult>(null);
   const [proof, setProof] = useState<Proof | null>(null);
+  // Disjuntor "Acesso liberado" pausado: a prévia e o teste seguem, mas o envio real fica desabilitado.
+  const [breakerPaused, setBreakerPaused] = useState(false);
+  const [breakerReason, setBreakerReason] = useState<string | null>(null);
 
   // O objeto `resend` muda a cada renderização do pai: os efeitos olham só para o id.
   const resendId = resend?.entryId;
@@ -127,6 +131,8 @@ export function ReleaseAccessModal({
         if (!response.ok || !payload?.html) throw new Error('template');
         if (cancelled) return;
         setTemplate(payload as Template);
+        setBreakerPaused(Boolean((payload as Template).breaker?.open));
+        setBreakerReason((payload as Template).breaker?.reason ?? null);
         setTestEmail((current) => current || (payload as Template).adminEmail || '');
       })
       .catch(() => {
@@ -189,7 +195,7 @@ export function ReleaseAccessModal({
   };
 
   const start = async () => {
-    if (runningRef.current || target < 1 || !proofValid || !proof) return;
+    if (runningRef.current || target < 1 || !proofValid || !proof || breakerPaused) return;
     runningRef.current = true;
     setRunning(true);
     setSummary(null);
@@ -198,6 +204,7 @@ export function ReleaseAccessModal({
     const total: ReleaseResult = { eligible: eligible ?? 0, sent: 0, failed: 0, skipped: 0, remainingPending: 0, failures: [] };
     let handled = 0;
     let rejected = false;
+    let paused = false;
 
     try {
       while (handled < target) {
@@ -210,6 +217,11 @@ export function ReleaseAccessModal({
         });
         const payload = await response.json().catch(() => null);
         if (!response.ok) {
+          // Disjuntor pausado enquanto o lote rodava: ninguém foi marcado; avisa e desabilita o envio.
+          if (response.status === 409 && payload?.code === 'BREAKER_OPEN') {
+            paused = true;
+            setBreakerPaused(true);
+          }
           // Comprovante recusado (expirou, e-mail mudou...): exige um novo teste antes de tentar de novo.
           if (response.status === 403 || response.status === 503) {
             rejected = true;
@@ -238,7 +250,7 @@ export function ReleaseAccessModal({
       runningRef.current = false;
       setRunning(false);
       // Se o servidor recusou o comprovante, volta à revisão em vez de mostrar um relatório vazio.
-      if (!rejected || total.sent + total.failed + total.skipped > 0) setSummary(total);
+      if ((!rejected && !paused) || total.sent + total.failed + total.skipped > 0) setSummary(total);
       onDone();
     }
   };
@@ -277,7 +289,7 @@ export function ReleaseAccessModal({
         ) : (
           <div className="flex flex-col gap-2 sm:items-end">
             {running ? <p role="status" className="text-xs font-semibold text-amber-800">{tx('Enviando. Não feche esta aba até terminar.')}</p> : null}
-            {!proofValid && !running ? <p id="release-confirm-hint" className="text-xs text-slate-500">{tx('Envie um teste para liberar o botão de envio.')}</p> : null}
+            {breakerPaused && !running ? <p id="release-confirm-hint" className="text-xs font-semibold text-amber-800">{tx('A liberação de acessos está pausada. O envio real fica desabilitado.')}</p> : !proofValid && !running ? <p id="release-confirm-hint" className="text-xs text-slate-500">{tx('Envie um teste para liberar o botão de envio.')}</p> : null}
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="ghost" onClick={handleClose} disabled={running}>
                 {tx('Cancelar')}
@@ -287,7 +299,7 @@ export function ReleaseAccessModal({
                   {tx('Voltar')}
                 </Button>
               ) : null}
-              <Button iconLeft={<Mail size={15} />} loading={running} disabled={target < 1 || !proofValid} aria-describedby={!proofValid ? 'release-confirm-hint' : undefined} onClick={() => void start()}>
+              <Button iconLeft={<Mail size={15} />} loading={running} disabled={target < 1 || !proofValid || breakerPaused} aria-describedby={!proofValid || breakerPaused ? 'release-confirm-hint' : undefined} onClick={() => void start()}>
                 {sendLabel}
               </Button>
             </div>
@@ -320,6 +332,10 @@ export function ReleaseAccessModal({
         </div>
       ) : step === 'review' ? (
         template ? (
+          <>
+          {breakerPaused ? (
+            <Alert tone="atencao" title={tx('A liberação de acessos está pausada')} description={breakerReason ? `${tx('Motivo')}: ${breakerReason}` : tx('Você ainda pode ver a prévia e enviar um teste, mas nenhum e-mail real será enviado.')} className="mb-3" />
+          ) : null}
           <ReleaseReviewPanel
             subject={template.subject}
             html={template.html}
@@ -335,6 +351,7 @@ export function ReleaseAccessModal({
             result={testResult}
             disabled={running}
           />
+          </>
         ) : templateError ? (
           <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">{tx('Não foi possível carregar a prévia do e-mail. Feche e tente de novo.')}</p>
         ) : (

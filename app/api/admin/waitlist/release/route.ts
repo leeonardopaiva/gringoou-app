@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { logAdminAction } from '@/lib/admin-audit';
+import { breakerBlock } from '@/lib/breakers';
 import { isDevAuthEnabled } from '@/lib/dev-magic-links';
 import { isEmailServerConfigured } from '@/lib/email-auth';
 import { consumeRateLimit } from '@/lib/rate-limit';
@@ -38,6 +39,10 @@ export async function POST(request: Request) {
   const input = parsed.data;
 
   if (!input.dryRun) {
+    // Disjuntor "Acesso liberado": pausado, nada é reservado nem enviado (leitura direta; falha de leitura = pausado).
+    const paused = await breakerBlock('email.access-granted', { fresh: true, status: 409 });
+    if (paused) return paused;
+
     // Trava no servidor: sem um teste real e recente do e-mail atual, nada é enviado (tela, reenvio ou chamada direta).
     const proof = checkReleaseProof({ proof: input.proof, secret: getReleaseProofSecret(), adminId: session.user.id, templateHash: releaseTemplateHash() });
     if (!proof.ok) return NextResponse.json({ error: proof.error }, { status: proof.status });

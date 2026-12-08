@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { logAdminAction } from '@/lib/admin-audit';
+import { checkBreaker } from '@/lib/breakers';
 import { isDevAuthEnabled } from '@/lib/dev-magic-links';
 import { isEmailServerConfigured, sendTransactionalEmail } from '@/lib/email-auth';
 import { consumeRateLimit } from '@/lib/rate-limit';
@@ -20,7 +21,9 @@ export async function GET() {
   if (response || !session) return response;
 
   const message = renderReleaseSample();
+  const breaker = await checkBreaker('email.access-granted', { fresh: true });
   return NextResponse.json({
+    breaker: { open: breaker.open, reason: breaker.record?.reason ?? null, unreadable: breaker.unreadable },
     subject: message.subject,
     text: message.text,
     html: message.html,

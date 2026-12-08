@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
+import { breakerBlock } from '@/lib/breakers';
 import { z } from 'zod';
 import { getPasswordValidationIssues } from '@/lib/forms/password';
 import { hashPassword, normalizeAuthEmail } from '@/lib/password-auth';
@@ -23,6 +24,10 @@ export async function POST(request: Request) {
       { status: 503, headers: { 'Retry-After': '300' } },
     );
   }
+
+  // Disjuntor "Cadastro de nova conta": só bloqueia a nova entrada; quem já tem conta continua entrando.
+  const paused = await breakerBlock('signup.account', { headers: { 'Retry-After': '300' } });
+  if (paused) return paused;
 
   const rateLimit = await consumeRateLimit({ scope: 'ads:register', key: getRateLimitKey(request), max: 8, windowMs: 60 * 60 * 1000 });
   if (!rateLimit.allowed) {

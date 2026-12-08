@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isBreakerOpen } from '@/lib/breakers';
 import { sendTransactionalEmail } from '@/lib/email-auth';
 import { prisma } from '@/lib/prisma';
 
@@ -38,6 +39,11 @@ export async function sendAdModerationEmail(
   outcome: 'APPROVED' | 'REJECTED',
   rejectionReason?: string,
 ) {
+  // Disjuntor: pausado, pula o e-mail; a moderação em si já foi concluída pelo chamador.
+  if (await isBreakerOpen('email.ad-moderation')) {
+    console.warn('[breaker] e-mail de moderação de anúncio pulado (disjuntor pausado).');
+    return;
+  }
   const campaign = await prisma.banner.findUnique({
     where: { id: bannerId },
     select: {
