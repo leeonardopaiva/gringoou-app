@@ -778,7 +778,6 @@
   "Essa imagem aparece no topo da página do negócio.": "Esta imagen aparece en la parte superior de la página del negocio.",
   "Esse banner ainda não tem um link configurado.": "Este banner aún no tiene un enlace configurado.",
   "Esse nome vai identificar seu perfil público e futuros links como": "Este nombre identificará tu perfil público y futuros enlaces como",
-  "Esta área é exclusiva do administrador raiz.": "Esta área es exclusiva del administrador raíz.",
   "Esta empresa é uma agência": "Esta empresa es una agencia",
   "Esta notícia não está mais disponível.": "Esta noticia ya no está disponible.",
   "Esta semana": "Esta semana",
@@ -2609,5 +2608,6 @@
   "O alerta por e-mail está pausado.": "La alerta por correo está en pausa.",
   "O formulário está pausado por enquanto. Escreva para contato@gringoou.com.": "El formulario está en pausa por ahora. Escribe a contato@gringoou.com.",
   "A lista de espera está pausada por enquanto. Volte em alguns minutos.": "La lista de espera está en pausa por ahora. Vuelve en unos minutos.",
-  "Novos cadastros estão pausados por enquanto. Quem já tem conta continua entrando normalmente.": "Los nuevos registros están en pausa por ahora. Quienes ya tienen cuenta siguen entrando con normalidad."
+  "Novos cadastros estão pausados por enquanto. Quem já tem conta continua entrando normalmente.": "Los nuevos registros están en pausa por ahora. Quienes ya tienen cuenta siguen entrando con normalidad.",
+  "Acesso restrito ao Super Administrador.": "Acceso restringido al Super Administrador."
 }
