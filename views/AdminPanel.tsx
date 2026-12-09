@@ -1485,16 +1485,15 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
               {tx('Região ativa para novos usuários e novos cadastros')}
             </label>
 
-            <button
-              type="button"
+            <Button
+              fullWidth
               onClick={() => void submitRegion()}
               disabled={
                 processingKey === 'region:create' ||
                 processingKey === `region:${editingRegionKey}:save`
               }
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl theme-bg px-4 text-sm font-bold text-white shadow-md disabled:opacity-60"
+              iconLeft={editingRegionKey ? <PencilLine size={16} /> : <Plus size={16} />}
             >
-              {editingRegionKey ? <PencilLine size={16} /> : <Plus size={16} />}
               {editingRegionKey
                 ? processingKey === `region:${editingRegionKey}:save`
                   ? tx('Salvando região...')
@@ -1502,7 +1501,7 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
                 : processingKey === 'region:create'
                   ? tx('Criando região...')
                   : tx('Cadastrar região')}
-            </button>
+            </Button>
           </div>
           </Modal>
           </section>

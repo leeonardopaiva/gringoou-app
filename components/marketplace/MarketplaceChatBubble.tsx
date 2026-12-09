@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MessageCircle, ChevronLeft, ChevronUp, ChevronDown, Send, Package, Mail, ExternalLink, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -7,6 +7,7 @@ import type { User } from '@/types';
 import { useMessaging } from '@/lib/MessagingProvider';
 import { useStickToBottom } from '@/hooks/useStickToBottom';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
+import { FLOATING_CHAT_ATTRIBUTE } from '@/components/feedback/toast-layout';
 
 const formatTime = (dateString: string) => {
   const diffMs = Date.now() - new Date(dateString).getTime();
@@ -43,6 +44,14 @@ export const MarketplaceChatBubble: React.FC<{ user: User | null }> = ({ user })
   const [tab, setTab] = useState<'todas' | 'marketplace' | 'diretas'>('todas');
   const [draft, setDraft] = useState('');
   const { ref: messagesRef, onScroll, scrollToBottom } = useStickToBottom<HTMLDivElement>(messages, activeConversationId);
+
+  // O toast se afasta do painel aberto (ver components/feedback/toast-layout.ts).
+  const chatPanelOpen = Boolean(user) && floatingChatOpen;
+  useEffect(() => {
+    if (!chatPanelOpen) return;
+    document.documentElement.setAttribute(FLOATING_CHAT_ATTRIBUTE, 'open');
+    return () => document.documentElement.removeAttribute(FLOATING_CHAT_ATTRIBUTE);
+  }, [chatPanelOpen]);
 
   if (!user) return null;
 

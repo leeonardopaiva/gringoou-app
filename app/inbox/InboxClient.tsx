@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import type { User } from '@/types';
+import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import PageHeader from '@/components/navigation/PageHeader';
 import { goBackOr } from '@/lib/navigation-history';
@@ -770,21 +771,20 @@ export const InboxClient: React.FC<{ user: User }> = ({ user }) => {
           description={tx('Ela some da sua lista, mas a outra pessoa continua vendo. Se ela escrever de novo, a conversa volta com o histórico.')}
           className="max-w-md"
           footer={
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setDeleteTarget(null)} className="rounded-full px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">
+            <div className="flex w-full flex-wrap justify-center gap-3">
+              <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
                 {tx('Cancelar')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="destructive"
                 disabled={actionBusy}
                 onClick={() => {
                   const target = conversations.find((c) => c.id === deleteTarget);
                   if (target) void runConversationAction(target, 'delete');
                 }}
-                className="rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
               >
                 {tx('Excluir')}
-              </button>
+              </Button>
             </div>
           }
         >
@@ -798,18 +798,13 @@ export const InboxClient: React.FC<{ user: User }> = ({ user }) => {
           description={tx('Conte o que aconteceu. Nossa equipe analisa e a outra pessoa não é avisada.')}
           className="max-w-md"
           footer={
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setReportOpen(false)} className="rounded-full px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">
+            <div className="flex w-full flex-wrap justify-center gap-3">
+              <Button variant="ghost" onClick={() => setReportOpen(false)}>
                 {tx('Cancelar')}
-              </button>
-              <button
-                type="button"
-                onClick={() => void submitReport()}
-                disabled={!reportReason || reportSending}
-                className="rounded-full bg-brand-strong px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-strong-hover disabled:cursor-not-allowed disabled:opacity-50"
-              >
+              </Button>
+              <Button variant="strong" onClick={() => void submitReport()} disabled={!reportReason || reportSending}>
                 {reportSending ? tx('Enviando...') : tx('Enviar denúncia')}
-              </button>
+              </Button>
             </div>
           }
         >

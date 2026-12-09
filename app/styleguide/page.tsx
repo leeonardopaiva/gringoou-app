@@ -43,6 +43,7 @@ import { Metric } from '../../components/landing/CommunityMetrics';
 import { InviteFriendDialog } from '../../components/app/InviteFriendDialog';
 import { ReleaseReviewPanel, type ReleaseTestResult } from '../../components/admin/ReleaseReviewPanel';
 import { BreakerCard } from '../../components/admin/BreakerCard';
+import { ToastCard } from '../../components/feedback/ToastCard';
 import { Home as HomeGlyph, Search as SearchGlyph, Users as UsersGlyph, MessageCircle as ChatGlyph } from 'lucide-react';
 import { SidebarMenu, SidebarMenuItem } from '../../components/navigation/SidebarMenu';
 import PostCard from '../../components/community/PostCard';
@@ -1017,6 +1018,42 @@ import { AssistantHeader, AssistantEmptyHero, AssistantQuickChips, AssistantUser
           <BreakerCard item={{ key: 'b', label: 'E-mail "Acesso liberado"', effect: 'A liberação por lote e o reenvio por linha ficam bloqueados e ninguém muda de estado.', essential: false, paused: true, reason: 'SMTP instável', byName: 'Maria Admin', at: '2030-01-31T14:32:00Z' }} onToggle={() => undefined} />
           <BreakerCard item={{ key: 'c', label: 'Webhook do Stripe', effect: 'Pausar faria pagamentos reais não serem registrados.', essential: true, paused: false, reason: null, byName: null, at: null }} />
         </ul>
+      </Section>
+
+      <Section
+        index="20"
+        eyebrow="Feedback"
+        title="Toast: aviso rápido, suave e acessível"
+        code={`
+const { showToast } = useToast();
+showToast('Alterações salvas.', 'success');            // 'success' | 'error' | 'info' | 'warning' (API inalterada)
+showToast('Não foi possível salvar.', 'error');        // erro fica ~6 s; os demais ~4 s
+showToast('Item removido.', 'info', 4000, { actionLabel: 'Desfazer', onAction });
+
+// Posição (components/feedback/toast-layout.ts, única fonte dos deslocamentos):
+//   desktop  canto inferior DIREITO, acima da barra recolhida do widget de mensagens
+//            (se o painel do widget está aberto, passa para a esquerda dele)
+//   celular  centralizado, acima da navegação "Acesso rápido" e do indicador do sistema (safe-area)
+// No máximo 3 empilhados (novos embaixo), sem repetir a mesma mensagem; pausa com mouse e foco; Esc fecha.
+// Sucesso e informação: role="status" (polite). Erro e aviso: role="alert".
+`}
+      >
+        <div className="space-y-4">
+          <p className="max-w-2xl text-sm text-slate-500">Cartão neutro (superfície do tema, borda fina e sombra larga); a cor semântica fica só no círculo do ícone. O X tem área de toque de 40 px.</p>
+          <div className="grid grid-cols-[repeat(auto-fill,15rem)] gap-3">
+            <ToastCard tone="success" title="Alterações salvas." onClose={() => undefined} />
+            <ToastCard tone="success" title="Alterações salvas." description="Elas já aparecem para todas as pessoas da sua região." onClose={() => undefined} />
+            <ToastCard tone="error" title="Não foi possível salvar agora." onClose={() => undefined} />
+            <ToastCard tone="error" title="Não foi possível salvar agora." description="Confira sua conexão e tente novamente." onClose={() => undefined} />
+            <ToastCard tone="warning" title="Sua sessão está quase expirando." onClose={() => undefined} />
+            <ToastCard tone="warning" title="Sua sessão está quase expirando." description="Salve o que está fazendo para não perder." onClose={() => undefined} />
+            <ToastCard tone="info" title="Nova versão disponível." onClose={() => undefined} />
+            <ToastCard tone="info" title="Nova versão disponível." description="Recarregue a página para atualizar." actionLabel="Recarregar" onAction={() => undefined} onClose={() => undefined} />
+          </div>
+          <Row label="Posição">
+            <p className="max-w-xl text-sm text-slate-600">Desktop: canto inferior direito, acima do widget de mensagens. Celular: centralizado na parte inferior, acima da navegação e do indicador do sistema.</p>
+          </Row>
+        </div>
       </Section>
 
       <footer className="mx-auto max-w-4xl px-6 pb-10 pt-4 text-center text-caption text-slate-400">

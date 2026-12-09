@@ -1,9 +1,9 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { BadgeCheck, CircleAlert, Info, TriangleAlert, X } from 'lucide-react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { sanitizeUserMessage } from '@/lib/user-error';
-import { useLanguage } from '@/components/i18n/LanguageProvider';
+import { ToastCard } from './ToastCard';
+import { TOAST_DURATION_MS, TOAST_EXIT_MS, TOAST_MAX_VISIBLE, toastLayoutVars } from './toast-layout';
 
 export type ToastTone = 'success' | 'error' | 'info' | 'warning';
 
@@ -16,6 +16,7 @@ type ToastItem = {
   id: number;
   message: string;
   tone: ToastTone;
+  durationMs: number;
 } & ToastOptions;
 
 type ToastContextValue = {
@@ -24,41 +25,78 @@ type ToastContextValue = {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const toneStyles: Record<ToastTone, string> = {
-  success: 'border-emerald-100 bg-emerald-50 text-emerald-700',
-  error: 'border-red-100 bg-red-50 text-red-700',
-  info: 'border-sky-100 bg-sky-50 text-sky-700',
-  warning: 'border-amber-100 bg-amber-50 text-amber-700',
-};
+/** Um toast na tela: cuida do próprio relógio (pausa com mouse e foco) e da saída suave. */
+function ToastEntry({ toast, onDone, onAction }: { toast: ToastItem; onDone: (id: number) => void; onAction: (toast: ToastItem) => void }) {
+  const [leaving, setLeaving] = useState(false);
+  const remaining = useRef(toast.durationMs);
+  const startedAt = useRef(0);
+  const timer = useRef<number | null>(null);
+  const exitTimer = useRef<number | null>(null);
 
-const toneIcons: Record<ToastTone, React.ReactNode> = {
-  success: <BadgeCheck size={18} className="shrink-0" />,
-  error: <CircleAlert size={18} className="shrink-0" />,
-  info: <Info size={18} className="shrink-0" />,
-  warning: <TriangleAlert size={18} className="shrink-0" />,
-};
+  const close = useCallback(() => {
+    if (timer.current) window.clearTimeout(timer.current);
+    setLeaving(true);
+    exitTimer.current = window.setTimeout(() => onDone(toast.id), TOAST_EXIT_MS);
+  }, [onDone, toast.id]);
+
+  const start = useCallback(() => {
+    if (timer.current) window.clearTimeout(timer.current);
+    startedAt.current = Date.now();
+    timer.current = window.setTimeout(close, remaining.current);
+  }, [close]);
+
+  const pause = useCallback(() => {
+    if (!timer.current) return;
+    window.clearTimeout(timer.current);
+    timer.current = null;
+    remaining.current = Math.max(1000, remaining.current - (Date.now() - startedAt.current));
+  }, []);
+
+  useEffect(() => {
+    start();
+    return () => {
+      if (timer.current) window.clearTimeout(timer.current);
+      if (exitTimer.current) window.clearTimeout(exitTimer.current);
+    };
+  }, [start]);
+
+  const hasAction = Boolean(toast.actionLabel && toast.onAction);
+  return (
+    <ToastCard
+      tone={toast.tone}
+      title={toast.message}
+      actionLabel={hasAction ? toast.actionLabel : undefined}
+      onAction={hasAction ? () => { onAction(toast); close(); } : undefined}
+      onClose={close}
+      leaving={leaving}
+      onPause={pause}
+      onResume={start}
+    />
+  );
+}
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { tx } = useLanguage();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  const dismissToast = useCallback((id: number) => {
+  const removeToast = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
   }, []);
 
   const showToast = useCallback(
-    (message: string, tone: ToastTone = 'info', durationMs = 3600, options?: ToastOptions) => {
+    (message: string, tone: ToastTone = 'info', durationMs?: number, options?: ToastOptions) => {
       const id = Date.now() + Math.floor(Math.random() * 1000);
       // Rede de segurança: aviso de erro nunca mostra texto técnico ("Failed to fetch", "Unauthorized"...).
       const safeMessage = tone === 'error' ? sanitizeUserMessage(message) : message;
+      const duration = durationMs ?? (tone === 'error' ? TOAST_DURATION_MS.error : TOAST_DURATION_MS.default);
 
-      setToasts((current) => [...current, { id, message: safeMessage, tone, ...options }].slice(-3));
-
-      window.setTimeout(() => {
-        dismissToast(id);
-      }, durationMs);
+      setToasts((current) => {
+        // Não duplica a mesma mensagem enquanto ela está visível.
+        if (current.some((toast) => toast.message === safeMessage && toast.tone === tone)) return current;
+        // Os mais novos ficam embaixo; passou do limite, o mais antigo sai.
+        return [...current, { id, message: safeMessage, tone, durationMs: duration, ...options }].slice(-TOAST_MAX_VISIBLE);
+      });
     },
-    [dismissToast],
+    [],
   );
 
   const value = useMemo(() => ({ showToast }), [showToast]);
@@ -66,45 +104,16 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 top-4 z-[160] flex justify-center px-4">
-        <div className="w-full max-w-md space-y-3">
-          {toasts.map((toast) => {
-            const hasAction = Boolean(toast.actionLabel && toast.onAction);
-            return (
-              <div
-                key={toast.id}
-                className={
-                  hasAction
-                    ? 'pointer-events-auto flex items-center gap-3 rounded-3xl bg-navy px-4 py-4 text-white shadow-lg'
-                    : `pointer-events-auto flex items-start gap-3 rounded-3xl border px-4 py-4 shadow-lg backdrop-blur ${toneStyles[toast.tone]}`
-                }
-              >
-                {!hasAction && toneIcons[toast.tone]}
-                <p className="flex-1 text-body-sm font-medium leading-relaxed">{toast.message}</p>
-                {hasAction ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      toast.onAction?.();
-                      dismissToast(toast.id);
-                    }}
-                    className="shrink-0 rounded-full px-3 py-1.5 text-body-sm font-bold text-brand-light hover:text-white"
-                  >
-                    {toast.actionLabel}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => dismissToast(toast.id)}
-                    className="rounded-full p-1 opacity-70 transition hover:bg-black/5 hover:opacity-100"
-                    aria-label={tx('Fechar notificação')}
-                  >
-                    <X size={16} />
-                  </button>
-                )}
-              </div>
-            );
-          })}
+      {/* Celular: centralizado, acima da navegação inferior e do indicador do sistema. Desktop: canto inferior
+          direito, acima do widget de mensagens (ou à esquerda do painel, quando ele está aberto). */}
+      <div
+        style={toastLayoutVars}
+        className="pointer-events-none fixed inset-x-0 bottom-[var(--toast-bottom-mobile)] z-[160] flex justify-center px-4 lg:inset-x-auto lg:bottom-[var(--toast-bottom-desktop)] lg:right-[var(--toast-right-desktop)] lg:justify-end lg:px-0 lg:[html[data-floating-chat=open]_&]:bottom-[var(--toast-bottom-open)] lg:[html[data-floating-chat=open]_&]:right-[var(--toast-right-open)]"
+      >
+        <div className="flex w-[var(--toast-width)] max-w-full flex-col gap-2">
+          {toasts.map((toast) => (
+            <ToastEntry key={toast.id} toast={toast} onDone={removeToast} onAction={(item) => item.onAction?.()} />
+          ))}
         </div>
       </div>
     </ToastContext.Provider>

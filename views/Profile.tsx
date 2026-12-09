@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyNotice } from '@/components/ui/EmptyNotice';
 import { useSession } from 'next-auth/react';
 import { VerifyPhoneForm } from '../components/app/VerifyPhoneForm';
@@ -123,6 +123,7 @@ const Profile: React.FC<{
   const [profile, setProfile] = useState<ProfileState>(initialProfile);
   const [professionalProfile, setProfessionalProfile] = useState<ProfessionalProfileSummary>(initialData?.professionalProfile ?? emptyProfessionalProfile);
   const initialDataConsumedRef = React.useRef(false);
+  const profileLoadedRef = React.useRef(false);
   const [requestedEmail, setRequestedEmail] = useState(user.email || '');
   const [requestingEmailChange, setRequestingEmailChange] = useState(false);
   const [referralSummary, setReferralSummary] = useState<ReferralSummary>({ referralUrl: null, registrationCount: 0 });
@@ -171,7 +172,8 @@ const Profile: React.FC<{
     let ignore = false;
 
     const loadProfile = async () => {
-      setLoading(true);
+      // Só a primeira carga mostra o esqueleto: recargas em segundo plano não podem piscar a tela nem o modal aberto.
+      if (!profileLoadedRef.current) setLoading(true);
       try {
         const response = await fetch('/api/profile', { cache: 'no-store' });
         const payload = await response.json().catch(() => null);
@@ -200,6 +202,7 @@ const Profile: React.FC<{
             birthCity: payload.user.birthCity || '',
           };
 
+          profileLoadedRef.current = true;
           setProfile(nextProfile);
           setAvatarDraft(nextProfile.image);
           setCoverDraft(nextProfile.coverImageUrl);
@@ -727,7 +730,7 @@ const Profile: React.FC<{
             </p>
           </div>
 
-          <Modal open={editing.profile} onClose={closeEditProfileModal} title={tx('Editar perfil')} description={tx('Atualize todos os seus dados pessoais em um único lugar.')} className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+          <Modal open={editing.profile} onClose={closeEditProfileModal} title={tx('Editar perfil')} description={tx('Atualize todos os seus dados pessoais em um único lugar.')} className="sm:max-w-2xl">
             {profileEditDraft && (
               <EditorCard>
                 <div className="space-y-4">
@@ -819,7 +822,7 @@ const Profile: React.FC<{
                     <div className="space-y-3">
                       <div className="flex gap-2">
                         <input type="text" value={interestInput} onChange={(e) => setInterestInput(e.target.value)} placeholder={tx('Adicionar interesse')} className="flex-1 rounded-full border border-input bg-surface px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-200" />
-                        <button type="button" onClick={() => { const normalized = interestInput.trim(); if (normalized && !profileEditDraft.interests.includes(normalized) && profileEditDraft.interests.length < 8) { setProfileEditDraft((c) => c ? { ...c, interests: [...c.interests, normalized] } : null); setInterestInput(''); } }} className={`inline-flex min-h-11 items-center gap-2 rounded-2xl px-4 text-sm font-bold text-white shadow-md ${primaryButtonClass}`}><Plus size={16} /></button>
+                        <button type="button" onClick={() => { const normalized = interestInput.trim(); if (normalized && !profileEditDraft.interests.includes(normalized) && profileEditDraft.interests.length < 8) { setProfileEditDraft((c) => c ? { ...c, interests: [...c.interests, normalized] } : null); setInterestInput(''); } }} className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-white shadow-md ${primaryButtonClass}`}><Plus size={16} /></button>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {profileEditDraft.interests.length > 0 ? profileEditDraft.interests.map((interest) => (
@@ -864,7 +867,7 @@ const Profile: React.FC<{
                     <p className="mb-3 text-xs text-slate-500">{tx('Atual:')} {profile.email || tx('não informado')}{tx('. Para trocar, enviamos um link de confirmação ao novo endereço.')}</p>
                     <div className="flex gap-2">
                       <div className="min-w-0 flex-1"><Input value={requestedEmail} onChange={setRequestedEmail} placeholder={tx('Novo e-mail')} icon={<Mail size={16} />} type="email" /></div>
-                      <button type="button" onClick={() => void requestEmailChange()} disabled={requestingEmailChange || !requestedEmail.trim() || requestedEmail.trim() === profile.email} className="shrink-0 rounded-2xl border border-slate-200 px-4 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50">
+                      <button type="button" onClick={() => void requestEmailChange()} disabled={requestingEmailChange || !requestedEmail.trim() || requestedEmail.trim() === profile.email} className="shrink-0 rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50">
                         {requestingEmailChange ? tx('Enviando...') : tx('Confirmar')}
                       </button>
                     </div>
@@ -967,7 +970,7 @@ const Section: React.FC<{ title: string; description: string; editing: boolean; 
     </div>
     {!editing ? <div className="mt-5">{children}</div> : null}
     {!hideAction ? (
-      <Modal open={editing} onClose={onToggle} title={title} description={description} className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+      <Modal open={editing} onClose={onToggle} title={title} description={description} className="sm:max-w-xl">
         {children}
       </Modal>
     ) : null}
@@ -976,11 +979,11 @@ const Section: React.FC<{ title: string; description: string; editing: boolean; 
 };
 
 const EditorCard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="space-y-4 rounded-[28px] bg-slate-50 p-4">{children}</div>
+  <div className="space-y-4">{children}</div>
 );
 
 const ActionRow: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="flex gap-2">{children}</div>
+  <div className="flex flex-wrap justify-center gap-3">{children}</div>
 );
 
 // Campo do formulário de perfil: rótulo sempre visível, altura única (48px, igual ao CityAutocomplete)
@@ -1019,13 +1022,13 @@ const Meta: React.FC<{ label: string; value: string; icon: React.ReactNode }> = 
 );
 
 const PrimaryButton: React.FC<{ label: string; onClick: () => void; disabled?: boolean; fullWidth?: boolean; className?: string }> = ({ label, onClick, disabled = false, fullWidth = false, className = 'bg-brand-500' }) => (
-  <button type="button" onClick={onClick} disabled={disabled} className={`inline-flex min-h-11 items-center justify-center rounded-2xl px-4 text-sm font-bold text-white shadow-md disabled:opacity-60 ${className} ${fullWidth ? 'w-full' : 'flex-1'}`}>
+  <button type="button" onClick={onClick} disabled={disabled} className={`inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold text-white shadow-md disabled:opacity-60 ${className} ${fullWidth ? 'w-full' : 'flex-1'}`}>
     {label}
   </button>
 );
 
 const SecondaryButton: React.FC<{ label: string; onClick: () => void; disabled?: boolean; className?: string }> = ({ label, onClick, disabled = false, className = 'border-brand-100 bg-brand-100 text-brand-500' }) => (
-  <button type="button" onClick={onClick} disabled={disabled} className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-2xl border px-4 text-sm font-bold disabled:opacity-60 ${className}`}>
+  <button type="button" onClick={onClick} disabled={disabled} className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-full border px-4 text-sm font-bold disabled:opacity-60 ${className}`}>
     {label}
   </button>
 );

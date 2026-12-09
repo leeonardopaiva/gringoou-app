@@ -778,7 +778,6 @@
   "Essa imagem aparece no topo da página do negócio.": "This image appears at the top of the business page.",
   "Esse banner ainda não tem um link configurado.": "This banner doesn't have a link set up yet.",
   "Esse nome vai identificar seu perfil público e futuros links como": "This name will identify your public profile and future links such as",
-  "Esta área é exclusiva do administrador raiz.": "This area is exclusive to the root administrator.",
   "Esta empresa é uma agência": "This company is an agency",
   "Esta notícia não está mais disponível.": "This article is no longer available.",
   "Esta semana": "This week",
@@ -2609,5 +2608,6 @@
   "O alerta por e-mail está pausado.": "The email alert is paused.",
   "O formulário está pausado por enquanto. Escreva para contato@gringoou.com.": "The form is paused for now. Write to contato@gringoou.com.",
   "A lista de espera está pausada por enquanto. Volte em alguns minutos.": "The waitlist is paused for now. Please come back in a few minutes.",
-  "Novos cadastros estão pausados por enquanto. Quem já tem conta continua entrando normalmente.": "New sign-ups are paused for now. People who already have an account keep signing in normally."
+  "Novos cadastros estão pausados por enquanto. Quem já tem conta continua entrando normalmente.": "New sign-ups are paused for now. People who already have an account keep signing in normally.",
+  "Acesso restrito ao Super Administrador.": "Access restricted to the Super Administrator."
 }

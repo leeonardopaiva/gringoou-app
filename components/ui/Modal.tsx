@@ -98,7 +98,7 @@ export const Modal: React.FC<ModalProps> = ({ open, onClose, title, description,
         ) : null}
         {description && <p id={descriptionId} className="mb-4 shrink-0 pr-10 text-body-sm text-slate-500">{description}</p>}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">{children}</div>
-        {footer && <div className="mt-5 flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4">{footer}</div>}
+        {footer && <div className="mt-5 flex shrink-0 flex-wrap items-center justify-center gap-3 border-t border-slate-100 pt-4">{footer}</div>}
       </div>
     </div>,
     document.body,

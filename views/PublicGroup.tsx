@@ -5,6 +5,7 @@ import { Ban, Check, ChevronDown, Flag, LogIn, LockKeyhole, MapPin, MoreHorizont
 import { useToast } from '../components/feedback/ToastProvider';
 import { Logo } from '../components/Layout';
 import type { User } from '../types';
+import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import PageHeader from '../components/navigation/PageHeader';
 import { Dropdown } from '../components/ui/Dropdown';
@@ -466,12 +467,12 @@ const PublicGroup: React.FC<PublicGroupProps> = ({ slug, viewer, embedded = fals
               <RegionSelector value={draft.regionKey} onChange={(region) => setDraft((current) => ({ ...current, regionKey: region.key, countryCode: region.countryCode || current.countryCode }))} onClear={() => setDraft((current) => ({ ...current, regionKey: '' }))} allowEmpty emptyLabel={tx('Sem região específica')} label={tx('Região')} />
               <label className="space-y-2"><span className="text-sm font-bold">{tx('País de descoberta')}</span><select value={draft.countryCode} onChange={(event) => setDraft((current) => ({ ...current, countryCode: event.target.value }))} className="h-11 w-full rounded-full border-2 border-border px-4 text-sm"><option value="US">{tx('Estados Unidos')}</option><option value="BR">{tx('Brasil')}</option><option value="PT">{tx('Portugal')}</option><option value="CA">{tx('Canadá')}</option><option value="GB">{tx('Reino Unido')}</option><option value="IE">{tx('Irlanda')}</option></select></label>
               <label className="flex items-start gap-3 rounded-2xl border border-slate-200 p-4"><input type="checkbox" checked={draft.isPublic} onChange={(event) => setDraft((current) => ({ ...current, isPublic: event.target.checked }))} className="mt-1" /><span><strong className="block text-sm">{tx('Grupo público')}</strong><span className="text-xs text-slate-500">{tx('Desmarque para exigir aprovação antes de acessar membros e mural.')}</span></span></label>
-              <button type="button" disabled={savingSettings || draft.name.trim().length < 2} onClick={() => void saveSettings()} className="w-full rounded-full bg-brand-500 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{savingSettings ? tx('Salvando...') : tx('Salvar configurações')}</button>
+              <Button fullWidth disabled={savingSettings || draft.name.trim().length < 2} onClick={() => void saveSettings()}>{savingSettings ? tx('Salvando...') : tx('Salvar configurações')}</Button>
             </div>
           </Modal>
           <Modal open={reportOpen} onClose={() => setReportOpen(false)} title={tx('O que há de errado com este grupo?')} description={tx('Sua denúncia será analisada pela equipe de moderação.')}>
             <div className="space-y-2">{REPORT_REASONS.map(([value, label]) => <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${reportReason === value ? 'border-brand-500 bg-brand-50' : 'border-slate-200 hover:bg-slate-50'}`}><input type="radio" name="group-report-reason" value={value} checked={reportReason === value} onChange={() => setReportReason(value)} className="mt-1" /><span className="text-sm font-semibold text-slate-700">{label}</span></label>)}</div>
-            <button type="button" disabled={!reportReason || reporting} onClick={() => void reportGroup()} className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-500 px-5 text-sm font-bold text-white disabled:opacity-50"><Flag size={16} />{reporting ? tx('Enviando...') : tx('Enviar denúncia')}</button>
+            <Button fullWidth className="mt-5" disabled={!reportReason || reporting} onClick={() => void reportGroup()} iconLeft={<Flag size={16} />}>{reporting ? tx('Enviando...') : tx('Enviar denúncia')}</Button>
           </Modal>
         </div>
       </div>

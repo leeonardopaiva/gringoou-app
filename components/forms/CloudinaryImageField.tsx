@@ -183,6 +183,7 @@ const CloudinaryImageField: React.FC<CloudinaryImageFieldProps> = ({
         disabled={!isCloudinaryEnabled || disabled || uploading}
       />
       <div className="space-y-2">
+        <div className="relative max-w-full" style={{ width, height }}>
         <button
           type="button"
           onClick={openFilePicker}
@@ -200,8 +201,7 @@ const CloudinaryImageField: React.FC<CloudinaryImageFieldProps> = ({
             setDragging(false);
             selectFile(event.dataTransfer.files?.[0]);
           }}
-          style={{ width, height }}
-          className={`group relative block max-w-full cursor-pointer overflow-hidden rounded-2xl border bg-slate-50 text-slate-600 outline-none transition focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${currentImageUrl ? 'border-slate-200' : 'border-dashed'} ${dragging ? 'border-brand-400 bg-brand-50' : currentImageUrl ? '' : 'border-slate-300 hover:border-brand-300'}`}
+          className={`group relative block h-full w-full max-w-full cursor-pointer overflow-hidden rounded-2xl border bg-slate-50 text-slate-600 outline-none transition focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${currentImageUrl ? 'border-slate-200' : 'border-dashed'} ${dragging ? 'border-brand-400 bg-brand-50' : currentImageUrl ? '' : 'border-slate-300 hover:border-brand-300'}`}
         >
           {currentImageUrl && isValidHttpUrl(currentImageUrl) ? (
             <img
@@ -216,26 +216,42 @@ const CloudinaryImageField: React.FC<CloudinaryImageFieldProps> = ({
             </span>
           )}
 
-          <Badge tone="neutro" className="absolute left-2 top-2 px-2.5 py-1 text-[11px] font-bold shadow-sm">{roleLabels[role]}</Badge>
+          <Badge tone="neutro" className="absolute left-2 top-2 px-2.5 py-1 text-[11px] font-bold normal-case tracking-normal shadow-sm">{roleLabels[role]}</Badge>
 
-          {currentImageUrl || uploading ? (
-            <span className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition group-hover:bg-black/70">
-              {uploading ? <LoaderCircle size={14} className="animate-spin" /> : <Pencil size={14} />}
-              {uploading ? tx('Enviando...') : tx('Alterar')}
+          {uploading ? (
+            <span className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
+              <LoaderCircle size={14} className="animate-spin" />
+              {tx('Enviando...')}
             </span>
           ) : null}
         </button>
 
-        {currentImageUrl && !disabled ? (
-          <button
-            type="button"
-            onClick={() => onChange('')}
-            className="inline-flex min-h-9 items-center gap-2 rounded-full border border-red-100 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100"
-          >
-            <Trash2 size={14} />
-            {tx('Remover imagem')}
-          </button>
+        {currentImageUrl && !uploading ? (
+          // Ações sobre a imagem: Alterar e, ao lado, a lixeira (remover). Fora do botão da imagem (sem botão dentro de botão).
+          <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={openFilePicker}
+              disabled={!isCloudinaryEnabled || disabled}
+              className="flex items-center gap-1.5 rounded-full bg-black/50 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:opacity-60"
+            >
+              <Pencil size={14} aria-hidden="true" />
+              {tx('Alterar')}
+            </button>
+            {!disabled ? (
+              <button
+                type="button"
+                onClick={() => onChange('')}
+                aria-label={tx('Remover imagem')}
+                title={tx('Remover imagem')}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+              >
+                <Trash2 size={14} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
         ) : null}
+        </div>
 
         <FieldErrorMessage message={error} />
       </div>

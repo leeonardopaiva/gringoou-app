@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import RegionSelector from '@/components/RegionSelector';
 import { useToast } from '@/components/feedback/ToastProvider';
@@ -128,14 +129,9 @@ export default function CreateGroupModal({ open, onClose, onCreated }: CreateGro
             <span className="text-xs text-slate-500">{tx('Grupos restritos exigem aprovação para acessar o mural.')}</span>
           </span>
         </label>
-        <button
-          type="button"
-          onClick={() => void handleCreate()}
-          disabled={creating || draft.name.trim().length < 2}
-          className="theme-bg theme-shadow w-full rounded-2xl px-4 py-3 text-sm font-bold disabled:opacity-60"
-        >
+        <Button fullWidth onClick={() => void handleCreate()} disabled={creating || draft.name.trim().length < 2}>
           {creating ? tx('Criando...') : tx('Criar grupo')}
-        </button>
+        </Button>
       </div>
     </Modal>
   );
