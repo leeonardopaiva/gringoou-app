@@ -307,6 +307,30 @@ select {
   .symbol-loader path { animation: none; opacity: 1; }
 }
 
+/* Toast: entrada com fade + deslocamento curto (8 px, 200 ms) e saída só com fade. Sem animação com movimento reduzido. */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes toast-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.toast-enter { animation: toast-in 200ms ease-out both; }
+.toast-leave { animation: toast-out 160ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter, .toast-leave { animation: none; }
+}
+
+/*
+ * Modais: fundo sempre branco neutro (superfície do tema). Os blocos de fundo cinza (slate-50, gray-50, wash-*, bg)
+ * que existiam dentro de modais ficam sem fundo; o cartão do modal já é a superfície. Fora de @layer de propósito,
+ * para valer sobre as classes do Tailwind. Não mexe em chips, esqueletos de carregamento nem fades de rolagem.
+ */
+[role="dialog"][aria-modal="true"] :is(.bg-slate-50, .bg-gray-50, .bg-neutral-50, .bg-wash-1, .bg-wash-2, .bg-wash-3, .bg-bg) {
+  background-color: var(--color-surface);
+}
+
 /* Texto secundário nunca abaixo de 12px (--text-caption), o mínimo do design system (UI-02).
    Os componentes ainda usam text-[9px]/[10px]/[11px]; esta regra, fora das camadas do Tailwind, os eleva em um só lugar. */
 .text-\[9px\],

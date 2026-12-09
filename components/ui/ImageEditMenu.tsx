@@ -6,6 +6,7 @@ import { cloudinaryConfig, getCloudinaryFolderPath, isCloudinaryEnabled, type Cl
 import { useToast } from '@/components/feedback/ToastProvider';
 import { ImageLightbox } from '@/components/community/ImageLightbox';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from './Button';
 import { Modal } from '@/components/ui/Modal';
 import { ImageCropper, type ImageCropperHandle } from '@/components/ui/ImageCropper';
 import { cn } from '@/lib/cn';
@@ -160,20 +161,13 @@ export const ImageEditMenu: React.FC<ImageEditMenuProps> = ({ folder, src, kind,
           <div className="bg-surface pb-4">
             <ImageCropper ref={cropperRef} src={preview} aspect={isCover ? 2 : 1} round={!isCover} outputWidth={isCover ? 1920 : 800} />
             <p className="px-4 pt-1 text-center text-xs text-slate-500">{tx('Arraste a imagem para posicionar.')}</p>
-            <div className="mt-3 flex items-center justify-between gap-3 px-4">
-              <button type="button" onClick={() => inputRef.current?.click()} disabled={saving} className="rounded-full px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-3 px-4">
+              <Button variant="ghost" onClick={() => inputRef.current?.click()} disabled={saving}>
                 {tx('Escolher outra')}
-              </button>
-              <button
-                type="button"
-                onClick={() => void save()}
-                disabled={saving}
-                aria-label={tx('Salvar')}
-                className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {saving ? <LoaderCircle size={17} className="animate-spin" /> : <Save size={17} />}
+              </Button>
+              <Button onClick={() => void save()} disabled={saving} aria-label={tx('Salvar')} iconLeft={saving ? <LoaderCircle size={17} className="animate-spin" /> : <Save size={17} />}>
                 {tx('Salvar')}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -193,7 +187,7 @@ export const ImageEditMenu: React.FC<ImageEditMenuProps> = ({ folder, src, kind,
               <ImagePlus size={34} className="relative text-slate-500" />
               <span className="relative text-sm font-semibold text-slate-600">{tx('Escolher imagem')}</span>
             </button>
-            <Badge tone="neutro" className="pointer-events-none absolute left-3 top-3 shadow-sm">
+            <Badge tone="neutro" className="pointer-events-none absolute left-3 top-3 normal-case tracking-normal shadow-sm">
               {isCover ? tx('Capa') : tx('Foto de perfil')}
             </Badge>
           </div>
