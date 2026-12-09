@@ -6,7 +6,7 @@ import net from 'node:net';
  */
 export type SinkMessage = { to: string[]; data: string };
 
-export const startSmtpSink = async () => {
+export const startSmtpSink = async (fixedPort = 0) => {
   const messages: SinkMessage[] = [];
   const server = net.createServer((socket) => {
     let to: string[] = [];
@@ -50,7 +50,7 @@ export const startSmtpSink = async () => {
     });
     socket.on('error', () => undefined);
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => server.listen(fixedPort, '127.0.0.1', resolve));
   const { port } = server.address() as net.AddressInfo;
   return {
     port,

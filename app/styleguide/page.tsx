@@ -1056,6 +1056,72 @@ showToast('Item removido.', 'info', 4000, { actionLabel: 'Desfazer', onAction })
         </div>
       </Section>
 
+      <Section
+        index="21"
+        eyebrow="Admin"
+        title="Convites: abas, origem do cadastro e entradas de formulários"
+        code={`
+// Admin > Convites (components/admin/InvitesSection.tsx). Abas do design system (Tabs, pílula) em contêiner rolável no celular:
+<Tabs items={[{ value: 'invites', label: 'Convites' }, { value: 'waitlist', label: 'Lista de espera' }, { value: 'forms', label: 'Entradas de formulários' }]} value={tab} onChange={setTab} />
+// Lista de espera: filtro segmentado de origem com contagens (respeitam país, status e busca) e selo de origem em cada linha:
+<SegmentedControl legend="Origem do cadastro" options={[{ value: '', label: 'Todos (120)' }, { value: 'community', label: 'Comunidade (80)' }, { value: 'business', label: 'Empresas (30)' }, { value: '__none__', label: 'Origem não registrada (10)' }]} value={source} onChange={setSource} />
+<Badge tone="primary">Comunidade</Badge>  <Badge tone="destaque">Empresas</Badge>
+// "Liberar acesso" vale para a lista pendente por país e quantidade; o filtro de origem não se aplica a ele (texto de apoio na tela).
+// Entradas de formulários (components/admin/FormSubmissionsSection.tsx): caixa de entrada com filtros (formulário, origem, status,
+// falha na notificação, datas, e-mail), detalhe em Modal padrão (campos como texto puro, nunca HTML), ações e nota interna.
+// Selos de status: Nova=primary, Em andamento=destaque, Tratada=success, Spam=neutro. Notificação: Enviada=success, Falhou=erro, demais=neutro.
+// Contador de NOVAS: pílula no item "Convites" do menu lateral (AdminShell), atualizada ao tratar uma entrada.
+// Servidor: toda submissão é GRAVADA (FormSubmission) antes do e-mail; falha ao gravar = erro claro, nunca sucesso.
+`}
+      >
+        <div className="max-w-3xl space-y-5">
+          <div className="overflow-x-auto">
+            <Tabs
+              items={[
+                { value: 'invites', label: 'Convites' },
+                { value: 'waitlist', label: 'Lista de espera' },
+                { value: 'forms', label: 'Entradas de formulários' },
+              ]}
+              value="waitlist"
+              onChange={() => undefined}
+            />
+          </div>
+          <SegmentedControl
+            legend="Origem do cadastro"
+            options={[
+              { value: 'all', label: 'Todos (120)' },
+              { value: 'community', label: 'Comunidade (80)' },
+              { value: 'business', label: 'Empresas (30)' },
+              { value: 'none', label: 'Origem não registrada (10)' },
+            ]}
+            value="community"
+            onChange={() => undefined}
+          />
+          <Row label="Origem">
+            <Badge tone="primary">Comunidade</Badge>
+            <Badge tone="destaque">Empresas</Badge>
+            <span className="text-xs text-slate-400">Origem não registrada</span>
+          </Row>
+          <Row label="Status">
+            <Badge tone="primary">Nova</Badge>
+            <Badge tone="destaque">Em andamento</Badge>
+            <Badge tone="success">Tratada</Badge>
+            <Badge tone="neutro">Spam</Badge>
+          </Row>
+          <Row label="Notificação">
+            <Badge tone="success">Enviada</Badge>
+            <Badge tone="erro">Falhou</Badge>
+            <Badge tone="neutro">Não enviada</Badge>
+          </Row>
+          <Row label="Contador no menu">
+            <span className="inline-flex items-center gap-3 rounded-2xl bg-wash-5 px-3 py-2 text-sm font-semibold text-brand-strong">
+              Convites
+              <span className="min-w-5 rounded-full bg-brand-500 px-1.5 text-center text-[11px] font-bold leading-5 text-white">3</span>
+            </span>
+          </Row>
+        </div>
+      </Section>
+
       <footer className="mx-auto max-w-4xl px-6 pb-10 pt-4 text-center text-caption text-slate-400">
         Gringoou Design System — components/ui · fonte Sora · tokens em app/globals.css
       </footer>
