@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdminSession } from '@/lib/require-admin';
-import { listWaitlistEntries } from '@/lib/invites';
+import { listWaitlistWithSources } from '@/lib/waitlist-admin';
 
 export const runtime = 'nodejs';
 
@@ -12,11 +12,13 @@ export async function GET(request: Request) {
   const status = searchParams.get('status') || undefined;
   const search = searchParams.get('q') || undefined;
   const country = searchParams.get('country') || undefined;
+  const source = searchParams.get('source') || undefined;
   const page = Number(searchParams.get('page') ?? '1');
 
-  const result = await listWaitlistEntries({
+  const result = await listWaitlistWithSources({
     search,
     country,
+    source,
     status: (status as 'PENDING' | 'INVITED' | 'ACTIVE') || undefined,
     page: Number.isFinite(page) ? page : 1,
   });

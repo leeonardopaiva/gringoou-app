@@ -3,6 +3,9 @@
 import { InfoTip } from '@/components/ui/InfoTip';
 import React, { startTransition, useEffect, useState } from 'react';
 import { Copy, Download, Link2, Mail, Plus, Search, Ticket, Users } from 'lucide-react';
+import { FormSubmissionsSection } from './FormSubmissionsSection';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { Tabs } from '../ui/Tabs';
 import { ReleaseAccessModal } from './ReleaseAccessModal';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
@@ -43,6 +46,8 @@ type WaitlistRow = {
   invitedAt: string | null;
   createdAt: string;
   invites: Array<{ id: string; status: InviteStatus; createdAt: string }>;
+  /** Landings de origem do cadastro (vazio = origem não registrada). */
+  sources: string[];
 };
 
 type InviteDetail = {
@@ -80,6 +85,12 @@ const WAITLIST_LABEL: Record<WaitlistStatus, string> = {
   ACTIVE: 'Cadastrado',
 };
 
+const TAB_DESCRIPTION: Record<InvitesTab, string> = {
+  invites: 'Códigos de acesso gerados para liberar novos cadastros.',
+  waitlist: 'Pessoas interessadas, com a origem de cada cadastro.',
+  forms: 'Tudo que os visitantes enviam pelos formulários do site.',
+};
+
 const formatDate = (iso: string | null) => {
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -91,13 +102,19 @@ const PAGE_SIZE = 20;
 const formatNumber = (value: number | null) => (value === null ? '—' : String(value).padStart(6, '0'));
 
 const NO_COUNTRY = '__none__';
+const NO_SOURCE = '__none__';
+
+const SOURCE_LABEL: Record<string, string> = { community: 'Comunidade', business: 'Empresas' };
+
+type SourceCounts = { all: number; community: number; business: number; none: number };
+type InvitesTab = 'invites' | 'waitlist' | 'forms';
 
 type CountryOption = { country: string | null; count: number };
 
 const InvitesSection: React.FC = () => {
   const { tx } = useLanguage();
   const { showToast } = useToast();
-  const [tab, setTab] = useState<'invites' | 'waitlist'>('invites');
+  const [tab, setTab] = useState<InvitesTab>('invites');
 
   // Invites state
   const [invites, setInvites] = useState<InviteRow[]>([]);
@@ -115,6 +132,8 @@ const InvitesSection: React.FC = () => {
   const [waitlistStatus, setWaitlistStatus] = useState('');
   const [waitlistCountry, setWaitlistCountry] = useState('');
   const [waitlistCountries, setWaitlistCountries] = useState<CountryOption[]>([]);
+  const [waitlistSource, setWaitlistSource] = useState('');
+  const [sourceCounts, setSourceCounts] = useState<SourceCounts>({ all: 0, community: 0, business: 0, none: 0 });
   const [waitlistOverallTotal, setWaitlistOverallTotal] = useState(0);
   const [waitlistLoading, setWaitlistLoading] = useState(false);
 
@@ -162,6 +181,7 @@ const InvitesSection: React.FC = () => {
       if (waitlistSearch) params.set('q', waitlistSearch);
       if (waitlistStatus) params.set('status', waitlistStatus);
       if (waitlistCountry) params.set('country', waitlistCountry);
+      if (waitlistSource) params.set('source', waitlistSource);
       params.set('page', String(page));
       const response = await fetch(`/api/admin/waitlist?${params.toString()}`, { cache: 'no-store' });
       const payload = await response.json().catch(() => null);
@@ -171,6 +191,7 @@ const InvitesSection: React.FC = () => {
         setWaitlistTotal(payload.total ?? 0);
         setWaitlistCountries(payload.countries ?? []);
         setWaitlistOverallTotal(payload.overallTotal ?? 0);
+        if (payload.sourceCounts) setSourceCounts(payload.sourceCounts);
       });
     } catch (error) {
       console.error('Failed to load waitlist:', error);
@@ -188,7 +209,7 @@ const InvitesSection: React.FC = () => {
   useEffect(() => {
     if (tab === 'waitlist') void loadWaitlist();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, waitlistPage, waitlistSearch, waitlistStatus, waitlistCountry]);
+  }, [tab, waitlistPage, waitlistSearch, waitlistStatus, waitlistCountry, waitlistSource]);
 
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -283,31 +304,41 @@ const InvitesSection: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="flex items-center gap-1.5 text-2xl font-extrabold tracking-tight text-ink">{tx('Convites')}<InfoTip text={tx('Gerencie a lista de espera e o acesso ao Private Beta.')} /></h1>
+          <p className="mt-1 text-sm text-slate-500">{tx(TAB_DESCRIPTION[tab])}</p>
         </div>
-        <Button iconLeft={<Plus size={16} />} onClick={() => setShowCreate(true)}>
-          {tx('Gerar convite')}
-        </Button>
+        {tab === 'forms' ? null : (
+          <Button iconLeft={<Plus size={16} />} onClick={() => setShowCreate(true)}>
+            {tx('Gerar convite')}
+          </Button>
+        )}
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {[
-          { id: 'invites', label: tx('Convites'), icon: <Ticket size={15} /> },
-          { id: 'waitlist', label: tx('Lista de espera'), icon: <Users size={15} /> },
-        ].map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id as 'invites' | 'waitlist')}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-bold transition ${
-              tab === item.id ? 'border-transparent bg-brand-500 text-white' : 'border-slate-100 bg-surface text-slate-700 hover:bg-brand-50'
-            }`}
-          >
-            {item.icon} {tx(item.label)}
-          </button>
-        ))}
+      <div className="overflow-x-auto pb-1">
+        <Tabs
+          items={[
+            { value: 'invites', label: 'Convites' },
+            { value: 'waitlist', label: 'Lista de espera' },
+            { value: 'forms', label: 'Entradas de formulários' },
+          ]}
+          value={tab}
+          onChange={(value) => setTab(value as InvitesTab)}
+        />
       </div>
 
-      {tab === 'invites' ? (
+      {tab === 'forms' ? (
+        <FormSubmissionsSection
+          onOpenWaitlist={(email) => {
+            setWaitlistSearch(email);
+            setWaitlistSource('');
+            setWaitlistStatus('');
+            setWaitlistCountry('');
+            setWaitlistPage(1);
+            setTab('waitlist');
+          }}
+        />
+      ) : null}
+
+      {tab === 'forms' ? null : tab === 'invites' ? (
         <div className="space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative flex-1">
@@ -426,6 +457,20 @@ const InvitesSection: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-4">
+          <SegmentedControl
+            legend={tx('Origem do cadastro')}
+            value={waitlistSource}
+            onChange={(value) => {
+              setWaitlistSource(value);
+              setWaitlistPage(1);
+            }}
+            options={[
+              { value: '', label: `${tx('Todos')} (${sourceCounts.all})` },
+              { value: 'community', label: `${tx('Comunidade')} (${sourceCounts.community})` },
+              { value: 'business', label: `${tx('Empresas')} (${sourceCounts.business})` },
+              { value: NO_SOURCE, label: `${tx('Origem não registrada')} (${sourceCounts.none})` },
+            ]}
+          />
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative flex-1">
               <input
@@ -472,6 +517,7 @@ const InvitesSection: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowRelease(true)}
+              title={tx('Libera a lista pendente por país e quantidade. Não depende do filtro de origem.')}
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-500 px-3 py-2.5 text-sm font-bold text-white transition hover:brightness-105"
             >
               <Mail size={15} aria-hidden /> {tx('Liberar acesso')}
@@ -485,9 +531,11 @@ const InvitesSection: React.FC = () => {
             </a>
           </div>
 
+          <p className="text-xs text-slate-500">{tx('Liberar acesso vale para a lista pendente por país e quantidade; o filtro de origem não se aplica a ele.')}</p>
+
           <p className="text-xs font-semibold text-slate-500" aria-live="polite">
             {waitlistTotal} {waitlistTotal === 1 ? 'registro' : 'registros'}
-            {waitlistStatus || waitlistSearch || waitlistCountry ? ` ${tx('com os filtros atuais (de')} ${waitlistOverallTotal} ${tx('no total)')}` : ''}
+            {waitlistStatus || waitlistSearch || waitlistCountry || waitlistSource ? ` ${tx('com os filtros atuais (de')} ${waitlistOverallTotal} ${tx('no total)')}` : ''}
           </p>
 
           {waitlistLoading ? (
@@ -500,13 +548,14 @@ const InvitesSection: React.FC = () => {
             <EmptyState icon={<Users size={28} />} title={tx('Nenhum interessado encontrado')} description={tx('A lista de espera está vazia para os filtros selecionados.')} />
           ) : (
             <div className="overflow-x-auto rounded-card bg-surface shadow-sm">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full min-w-[820px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
                     <th className="px-4 py-3">Nº</th>
                     <th className="px-4 py-3">{tx('Nome')}</th>
                     <th className="px-4 py-3">{tx('Email')}</th>
                     <th className="px-4 py-3">{tx('País')}</th>
+                    <th className="px-4 py-3">{tx('Origem')}</th>
                     <th className="px-4 py-3">{tx('Status')}</th>
                     <th className="px-4 py-3">{tx('Data')}</th>
                     <th className="px-4 py-3">{tx('Ações')}</th>
@@ -519,6 +568,17 @@ const InvitesSection: React.FC = () => {
                       <td className="px-4 py-3 font-semibold text-slate-800">{entry.name ?? '—'}</td>
                       <td className="px-4 py-3 text-slate-600">{entry.email}</td>
                       <td className="px-4 py-3 text-slate-500">{entry.country ?? '—'}</td>
+                      <td className="px-4 py-3">
+                        {entry.sources.length === 0 ? (
+                          <span className="text-xs text-slate-400">{tx('Origem não registrada')}</span>
+                        ) : (
+                          <div className="flex flex-wrap gap-1">
+                            {entry.sources.map((item) => (
+                              <Badge key={item} tone={item === 'business' ? 'destaque' : 'primary'}>{tx(SOURCE_LABEL[item] ?? item)}</Badge>
+                            ))}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <Badge tone={entry.status === 'ACTIVE' ? 'success' : entry.status === 'INVITED' ? 'primary' : 'neutro'}>
                           {WAITLIST_LABEL[entry.status]}

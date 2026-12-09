@@ -78,11 +78,28 @@ export default function AdminShell({ user, children }: { user: User; children: R
   const canManageUtm = useUtmAccess();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(searchParams?.get('q') ?? '');
+  // Entradas de formulários ainda NOVAS: aparecem como contador no item "Convites" (só administradores).
+  const [newSubmissions, setNewSubmissions] = useState(0);
   const segment = pathname.split('/')[2] || '';
 
   useEffect(() => {
     setSearchQuery(searchParams?.get('q') ?? '');
   }, [searchParams]);
+
+  useEffect(() => {
+    if (user.role !== UserRole.ADMIN) return;
+    let active = true;
+    const refresh = () => {
+      void fetch('/api/admin/form-submissions/summary', { cache: 'no-store' })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((payload) => { if (active && typeof payload?.newCount === 'number') setNewSubmissions(payload.newCount); })
+        .catch(() => undefined);
+    };
+    refresh();
+    window.addEventListener('form-submissions-changed', refresh);
+    return () => { active = false; window.removeEventListener('form-submissions-changed', refresh); };
+    // Recarrega ao trocar de seção do painel, o que cobre tratar uma entrada e voltar ao menu.
+  }, [user.role, pathname]);
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -109,6 +126,9 @@ export default function AdminShell({ user, children }: { user: User; children: R
                 : (active ? 'bg-wash-5 text-[#2B5DF5]' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'))}>
                 <Icon size={18} strokeWidth={2} />
                 <span className="flex-1">{tx(item.label)}</span>
+                {item.href === '/admin/invites' && newSubmissions > 0 ? (
+                  <span aria-label={`${newSubmissions} ${tx('novas entradas de formulários')}`} className="min-w-5 rounded-full bg-brand-500 px-1.5 text-center text-[11px] font-bold leading-5 text-white">{newSubmissions > 99 ? '99+' : newSubmissions}</span>
+                ) : null}
               </Link>
             );
           })}
