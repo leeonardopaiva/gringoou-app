@@ -1063,11 +1063,63 @@ model WaitlistEntry {
   // Access-granted e-mail: when it was last sent, or the last delivery error (cleared on success).
   accessEmailSentAt DateTime?
   accessEmailError  String?
+  // Landing(s) de onde a pessoa se cadastrou: "community" e/ou "business". Vazio = origem não registrada
+  // (entradas antigas ou cadastros de páginas sem origem fixa). Acumula quando o mesmo e-mail volta por outra landing.
+  sources   String[]       @default([])
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
   invites   Invite[]
 
   @@index([status, createdAt])
+}
+
+enum FormSubmissionStatus {
+  NEW
+  IN_PROGRESS
+  HANDLED
+  SPAM
+}
+
+enum FormNotifyStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+// Registro durável e append-only de tudo que visitantes enviam por formulários públicos. A linha é gravada ANTES
+// de qualquer e-mail; o e-mail é só aviso (notifyStatus). Nunca é apagada pelo app: só muda de status.
+// Sem FK para quem tratou (handledById), como PaymentRecord: excluir um admin não pode apagar o histórico.
+model FormSubmission {
+  id              String               @id @default(cuid())
+  formKey         String
+  source          String?
+  payload         Json
+  email           String?
+  locale          String?
+  consentText     String?
+  consentVersion  String?
+  consentAt       DateTime?
+  ipHash          String?
+  userAgent       String?
+  referrer        String?
+  utm             Json?
+  status          FormSubmissionStatus @default(NEW)
+  notifyStatus    FormNotifyStatus     @default(PENDING)
+  notifyError     String?
+  notifiedAt      DateTime?
+  handledById     String?
+  handledAt       DateTime?
+  note            String?
+  // Entrada da lista de espera criada/atualizada por esta submissão (id simples, sem FK: o histórico não depende dela).
+  waitlistEntryId String?
+  createdAt       DateTime             @default(now())
+
+  @@index([formKey, createdAt])
+  @@index([status, createdAt])
+  @@index([notifyStatus, createdAt])
+  @@index([email])
+  @@index([waitlistEntryId])
 }
 
 // One-time SMS codes. Only an HMAC of the code is stored, never the code itself.
