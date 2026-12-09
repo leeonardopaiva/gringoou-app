@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { breakerBlock } from '@/lib/breakers';
 import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
+import { recordFormSubmission } from '@/lib/form-submission';
+import { normalizeWaitlistSource, type FormKey } from '@/lib/form-submission-shared';
 import { waitlistSchema } from '@/lib/waitlist';
 
 export const runtime = 'nodejs';
@@ -41,27 +43,38 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, message: SUCCESS_MESSAGE });
   }
 
-  // Upsert with an empty update keeps the original signup date and status, and
-  // gives the same answer whether or not the email was already on the list.
-  await prisma.waitlistEntry.upsert({
-    where: { email: parsed.data.email },
-    create: {
-      email: parsed.data.email,
-      name: parsed.data.name,
-      country: parsed.data.country,
-    },
-    update: {},
-  });
+  // Origem fixa de cada landing. Valor fora da lista permitida vira "sem origem", sem erro.
+  const source = normalizeWaitlistSource((body as { source?: unknown } | null)?.source);
+  const formKey: FormKey = source ? `waitlist_${source}` : 'waitlist';
+  const { email, name, country } = parsed.data;
 
-  // Older entries were saved without a name or country; complete them when the person returns.
-  await prisma.waitlistEntry.updateMany({
-    where: { email: parsed.data.email, name: null },
-    data: { name: parsed.data.name },
-  });
-  await prisma.waitlistEntry.updateMany({
-    where: { email: parsed.data.email, country: null },
-    data: { country: parsed.data.country },
-  });
+  // GRAVAR: a entrada da lista (única por e-mail) e a submissão (sempre uma linha nova, nunca descartada) na mesma
+  // transação. O mesmo e-mail voltando por outra landing acumula a origem em vez de ser ignorado.
+  try {
+    await prisma.$transaction(async (tx) => {
+      const entry = await tx.waitlistEntry.upsert({
+        where: { email },
+        create: { email, name, country, sources: source ? [source] : [] },
+        update: {},
+        select: { id: true },
+      });
+
+      // Entradas antigas foram salvas sem nome ou país: completa quando a pessoa volta.
+      await tx.waitlistEntry.updateMany({ where: { id: entry.id, name: null }, data: { name } });
+      await tx.waitlistEntry.updateMany({ where: { id: entry.id, country: null }, data: { country } });
+      if (source) {
+        await tx.waitlistEntry.updateMany({ where: { id: entry.id, NOT: { sources: { has: source } } }, data: { sources: { push: source } } });
+      }
+
+      await recordFormSubmission(
+        { formKey, source, email, payload: { name, country }, request, notifyStatus: 'SKIPPED', waitlistEntryId: entry.id },
+        tx,
+      );
+    });
+  } catch (error) {
+    console.error('[waitlist] falha ao gravar o cadastro', error);
+    return NextResponse.json({ error: 'Não foi possível salvar seu cadastro agora. Tente novamente em instantes.' }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true, message: SUCCESS_MESSAGE });
 }

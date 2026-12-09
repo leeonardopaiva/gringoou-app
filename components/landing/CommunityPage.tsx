@@ -127,7 +127,7 @@ export function CommunityPage() {
         />
 
         <FormSection>
-          <WaitlistForm />
+          <WaitlistForm source="community" />
         </FormSection>
       </main>
     </LandingShell>

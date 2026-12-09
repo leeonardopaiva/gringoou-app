@@ -344,7 +344,7 @@ describe('disjuntores (banco local, Upstash ausente = memória, SMTP de mentira)
 
   // --- Fale conosco ----------------------------------------------------------------------------------------------------
 
-  test('Fale conosco pausado: resposta amigável (sem 500) com o e-mail de contato, nada enviado; religado, envia', async () => {
+  test('Fale conosco pausado: a mensagem continua gravada (SKIPPED), nenhum e-mail sai; religado, grava e envia', async () => {
     const captcha = createContactCaptcha();
     assert.ok(captcha);
     const [a, b] = captcha.question.split(' + ').map(Number);
@@ -352,11 +352,10 @@ describe('disjuntores (banco local, Upstash ausente = memória, SMTP de mentira)
 
     await pause('form.contact', 'spam');
     const response = await contactRoute.POST(json('/api/contact', 'POST', body));
-    assert.equal(response.status, 503);
-    const payload = await response.json();
-    assert.equal(payload.code, 'BREAKER_OPEN');
-    assert.match(payload.error, /contato@gringoou\.com/);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).saved, true);
     assert.equal(sink.messages.length, 0);
+    assert.equal((await prisma.formSubmission.findFirstOrThrow()).notifyStatus, 'SKIPPED');
     assert.equal((await contactRoute.GET(json('/api/contact', 'GET'))).status, 200, 'a pergunta do captcha segue carregando');
 
     await setBreakerState({ key: 'form.contact', paused: false, actorId: 'admin-teste' });

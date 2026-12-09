@@ -124,7 +124,7 @@ export function BusinessPage() {
         />
 
         <FormSection>
-          <WaitlistForm />
+          <WaitlistForm source="business" />
         </FormSection>
       </main>
     </LandingShell>

@@ -63,7 +63,7 @@ describe('Admin > E-mails do sistema', () => {
     }
     assert.match(read('lib/access-email.ts'), /buildAccessGrantedEmail\(\{ name, url: buildAccessInviteUrl/);
     assert.match(read('lib/ads/moderation-email.ts'), /= buildAdModerationEmail\(/);
-    assert.match(read('app/api/contact/route.ts'), /\.\.\.buildContactEmail\(/);
+    assert.match(read('lib/contact-notify.ts'), /\.\.\.buildContactEmail\(/);
   });
   test('item de menu e tela só para o administrador raiz; prévia em iframe sem scripts', () => {
     assert.match(read('components/admin/AdminShell.tsx'), /\/admin\/emails[^}]*rootOnly: true/);
