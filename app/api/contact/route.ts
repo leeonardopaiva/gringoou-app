@@ -1,21 +1,14 @@
 import { NextResponse } from 'next/server';
-import { breakerBlock } from '@/lib/breakers';
-import { sendTransactionalEmail } from '@/lib/email-auth';
+import { isBreakerOpen } from '@/lib/breakers';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
-import { CONTACT_EMAIL, contactSchema } from '@/lib/contact';
-import { buildContactEmail } from '@/lib/contact-email';
+import { contactSchema } from '@/lib/contact';
+import { notifyContactSubmission, resolveContactRecipient } from '@/lib/contact-notify';
+import { recordFormSubmission } from '@/lib/form-submission';
 import { createContactCaptcha, getContactCaptchaSecret, verifyContactCaptcha } from '@/lib/contact-captcha';
 
 export const runtime = 'nodejs';
 
 const FRIENDLY_UNAVAILABLE = 'Não foi possível enviar agora. Tente novamente mais tarde.';
-
-/** Destinatário: CONTACT_EMAIL, se definida, senão o endereço padrão. Definida mas vazia/inválida = configuração errada. */
-const resolveRecipient = () => {
-  const configured = process.env.CONTACT_EMAIL;
-  const recipient = (configured === undefined ? CONTACT_EMAIL : configured).trim();
-  return /^\S+@\S+\.\S+$/.test(recipient) ? recipient : null;
-};
 
 const unavailable = (reason: string) => {
   console.error(`[contact] indisponível: ${reason}`);
@@ -44,9 +37,9 @@ export async function GET(request: Request) {
 
 /** Fale conosco da landing: encaminha a mensagem para o e-mail de contato (a resposta vai direto para quem escreveu). */
 export async function POST(request: Request) {
-  // Disjuntor "Fale conosco": pausado, avisa com o e-mail de contato e não descarta nada em silêncio.
-  const paused = await breakerBlock('form.contact');
-  if (paused) return paused;
+  // Disjuntor "Fale conosco": pausado NÃO descarta a mensagem. Ela continua sendo gravada e só o aviso por
+  // e-mail é suprimido (notifyStatus SKIPPED); a equipe lê tudo na caixa de entrada do painel.
+  const paused = await isBreakerOpen('form.contact');
 
   const rateLimit = await consumeRateLimit({
     scope: 'contact:create',
@@ -64,7 +57,7 @@ export async function POST(request: Request) {
 
   // Falha fechada: sem segredo seguro (produção) ou sem destinatário válido, não aceita nem processa a mensagem.
   if (!getContactCaptchaSecret()) return unavailable('NEXTAUTH_SECRET ausente em produção (captcha)');
-  const recipient = resolveRecipient();
+  const recipient = resolveContactRecipient();
   if (!recipient) return unavailable('CONTACT_EMAIL vazio ou inválido');
 
   const body = await request.json().catch(() => null);
@@ -81,17 +74,26 @@ export async function POST(request: Request) {
   }
 
   const { name, email, message } = parsed.data;
+
+  // 1) GRAVAR antes de qualquer e-mail. Se não gravar, a pessoa recebe erro claro e nunca sucesso.
+  let submissionId: string;
   try {
-    await sendTransactionalEmail({
-      to: recipient,
-      ...buildContactEmail({ name, email, message }),
-      devLabel: 'Fale conosco',
-      replyTo: email,
+    const saved = await recordFormSubmission({
+      formKey: 'contact',
+      source: 'contact_page',
+      email,
+      payload: { name, message },
+      request,
+      notifyStatus: paused ? 'SKIPPED' : 'PENDING',
     });
+    submissionId = saved.id;
   } catch (error) {
-    console.error('[contact] falha ao enviar', error);
-    return NextResponse.json({ error: 'Não foi possível enviar agora. Tente novamente.' }, { status: 502 });
+    console.error('[contact] falha ao gravar a mensagem', error);
+    return NextResponse.json({ error: 'Não foi possível registrar sua mensagem agora. Tente novamente em instantes.' }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  // 2) Avisar a equipe (melhor esforço). Falha no e-mail não perde nada: fica FAILED e com "Reenviar" no painel.
+  if (!paused) await notifyContactSubmission(submissionId);
+
+  return NextResponse.json({ ok: true, saved: true });
 }

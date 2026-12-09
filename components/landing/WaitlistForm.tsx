@@ -229,7 +229,7 @@ export function WaitlistFormView({
  * "A comunidade" e "Para empresas"). Valida no cliente, envia para /api/waitlist (que valida de novo e
  * aplica limite de tentativas e honeypot) e só mostra o sucesso depois de uma resposta OK do servidor.
  */
-export function WaitlistForm({ fillHeight = false }: { fillHeight?: boolean } = {}) {
+export function WaitlistForm({ fillHeight = false, source }: { fillHeight?: boolean; /** Origem fixa da landing que usa o formulário (só "community" ou "business"; o servidor valida). */ source?: 'community' | 'business' } = {}) {
   const { tx } = useLanguage();
   const idPrefix = useId().replace(/:/g, '');
   const [values, setValues] = useState<WaitlistValues>({ name: '', email: '', country: '', website: '' });
@@ -328,7 +328,7 @@ export function WaitlistForm({ fillHeight = false }: { fillHeight?: boolean } = 
       const response = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify(source ? { ...parsed.data, source } : parsed.data),
       });
       const data = await response.json().catch(() => null);
 

@@ -47,7 +47,7 @@ export const Tabs: React.FC<TabsProps> = ({ items, value, onChange, variant = 'p
           type="button"
           onClick={() => onChange(item.value)}
           className={cn(
-            'rounded-full px-4 py-1.5 text-body-sm font-semibold transition-colors',
+            'shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-body-sm font-semibold transition-colors',
             value === item.value ? 'bg-brand-500 text-white shadow-sm' : 'text-slate-500 hover:text-text',
           )}
         >

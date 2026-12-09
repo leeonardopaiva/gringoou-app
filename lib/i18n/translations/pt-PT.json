@@ -378,5 +378,22 @@
  "Registro permanente dos pagamentos confirmados. Continua aqui mesmo depois de excluir campanhas, contas, negócios ou usuários. O Stripe segue sendo a fonte da verdade.": "Registro permanente dos pagamentos confirmados. Continua aqui mesmo depois de excluir campanhas, contas, negócios ou utilizadores. O Stripe segue sendo a fonte da verdade.",
  "Cadastrar meu negócio grátis": "Registar o meu negócio grátis",
  "Indique o Gringoou para alguém": "Indique o Gringoou a alguém",
- "Compartilhar convite": "Partilhar convite"
+ "Compartilhar convite": "Partilhar convite",
+ "Origem não registrada": "Origem não registada",
+ "registro": "registo",
+ "registros": "registos",
+ "Página de contato": "Página de contacto",
+ "Buscar por e-mail": "Pesquisar por e-mail",
+ "Buscar por e-mail...": "Pesquisar por e-mail...",
+ "Em andamento": "Em curso",
+ "Marcada como em andamento.": "Marcada como em curso.",
+ "Salvar nota": "Guardar nota",
+ "Nota salva.": "Nota guardada.",
+ "Aceite": "Aceitação",
+ "Origem do cadastro": "Origem do registo",
+ "Códigos de acesso gerados para liberar novos cadastros.": "Códigos de acesso gerados para libertar novos registos.",
+ "Pessoas interessadas, com a origem de cada cadastro.": "Pessoas interessadas, com a origem de cada registo.",
+ "Tudo que os visitantes enviam pelos formulários do site.": "Tudo o que os visitantes enviam pelos formulários do site.",
+ "Libera a lista pendente por país e quantidade. Não depende do filtro de origem.": "Liberta a lista pendente por país e quantidade. Não depende do filtro de origem.",
+ "Liberar acesso vale para a lista pendente por país e quantidade; o filtro de origem não se aplica a ele.": "Libertar acesso aplica-se à lista pendente por país e quantidade; o filtro de origem não se aplica."
 }
