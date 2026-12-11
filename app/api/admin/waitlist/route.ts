@@ -5,7 +5,7 @@ import { listWaitlistWithSources } from '@/lib/waitlist-admin';
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('invites.manage');
   if (response) return response;
 
   const { searchParams } = new URL(request.url);

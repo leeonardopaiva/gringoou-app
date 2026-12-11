@@ -11,7 +11,7 @@ type RouteContext = {
 };
 
 export async function POST(request: Request, context: RouteContext) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('community.review');
 
   if (response) {
     return response;

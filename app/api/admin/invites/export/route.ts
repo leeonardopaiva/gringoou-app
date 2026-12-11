@@ -8,7 +8,7 @@ const STATUSES = ['ACTIVE', 'USED', 'EXPIRED', 'REVOKED'] as const;
 
 /** CSV dos convites (somente administradores), respeitando o filtro de status e a busca. */
 export async function GET(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('invites.manage');
   if (response) return response;
 
   const { searchParams } = new URL(request.url);

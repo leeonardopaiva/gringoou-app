@@ -8,8 +8,11 @@ import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Input';
 import { sanitizeUserMessage } from '@/lib/user-error';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
+import * as Sentry from '@sentry/nextjs';
+import { formFieldClassName } from '../ui/FormField';
+import { FEEDBACK_MODULES, moduleFromPath, type FeedbackCategory } from '@/lib/feedback';
 
-type SuggestionCategoryValue = 'FUNCTIONALITY' | 'IMPROVEMENT';
+type SuggestionCategoryValue = FeedbackCategory;
 
 const categoryOptions: Array<{
   value: SuggestionCategoryValue;
@@ -26,6 +29,11 @@ const categoryOptions: Array<{
     label: 'Melhoria',
     description: 'Ajuste em algo que já existe na plataforma.',
   },
+  { value: 'BUG', label: 'Problema (bug)', description: 'Algo deu errado ou não funciona.' },
+  { value: 'USABILITY', label: 'Usabilidade', description: 'Algo confuso ou incômodo de usar.' },
+  { value: 'PERFORMANCE', label: 'Lentidão', description: 'Demora para abrir ou responder.' },
+  { value: 'DIFFICULTY', label: 'Dificuldade de uso', description: 'Não consegui fazer o que queria.' },
+  { value: 'GENERAL', label: 'Feedback geral', description: 'Qualquer outro comentário sobre o produto.' },
 ];
 
 const SuggestionButton: React.FC = () => {
@@ -35,6 +43,9 @@ const SuggestionButton: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<SuggestionCategoryValue>('FUNCTIONALITY');
   const [message, setMessage] = useState('');
+  const [title, setTitle] = useState('');
+  const [module, setModule] = useState('');
+  const [shareContext, setShareContext] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const selectedCategory = useMemo(
@@ -45,6 +56,9 @@ const SuggestionButton: React.FC = () => {
   const resetForm = () => {
     setCategory('FUNCTIONALITY');
     setMessage('');
+    setTitle('');
+    setModule('');
+    setShareContext(false);
   };
 
   const closeModal = () => {
@@ -53,7 +67,10 @@ const SuggestionButton: React.FC = () => {
   };
 
   React.useEffect(() => {
-    const openFromNavigation = () => setOpen(true);
+    const openFromNavigation = () => {
+      setModule(moduleFromPath(window.location.pathname));
+      setOpen(true);
+    };
 
     window.addEventListener('gringoou:open-suggestion-modal', openFromNavigation);
 
@@ -79,6 +96,10 @@ const SuggestionButton: React.FC = () => {
         body: JSON.stringify({
           category,
           message: message.trim(),
+          title: title.trim() || undefined,
+          module: module || undefined,
+          // Só com a caixa marcada: a página atual (sem parâmetros) e o id do último erro capturado.
+          context: shareContext ? { path: window.location.pathname, errorEventId: Sentry.lastEventId() || undefined } : undefined,
         }),
       });
 
@@ -134,7 +155,7 @@ const SuggestionButton: React.FC = () => {
           {tx('Escolha o tipo de sugestão e descreva o que faria diferenca para você na comunidade.')}
         </p>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="mt-5 grid max-h-56 gap-3 overflow-y-auto sm:grid-cols-2">
           {categoryOptions.map((option) => (
             <button
               key={option.value}
@@ -147,9 +168,23 @@ const SuggestionButton: React.FC = () => {
               }`}
             >
               <p className="text-body-sm font-bold">{tx(option.label)}</p>
-              <p className="mt-1 text-caption leading-relaxed text-slate-500">{option.description}</p>
+              <p className="mt-1 text-caption leading-relaxed text-slate-500">{tx(option.description)}</p>
             </button>
           ))}
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-caption font-bold text-slate-500">
+            {tx('Título (opcional)')}
+            <input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} className={formFieldClassName('default', 'h-10 px-3 text-sm')} />
+          </label>
+          <label className="flex flex-col gap-1 text-caption font-bold text-slate-500">
+            {tx('Onde foi?')}
+            <select value={module} onChange={(event) => setModule(event.target.value)} className={formFieldClassName('default', 'h-10 px-3 text-sm')}>
+              <option value="">{tx('Não sei')}</option>
+              {Object.entries(FEEDBACK_MODULES).map(([key, label]) => <option key={key} value={key}>{tx(label)}</option>)}
+            </select>
+          </label>
         </div>
 
         <div className="mt-4">
@@ -164,6 +199,10 @@ const SuggestionButton: React.FC = () => {
           />
           <p className="mt-2 text-right text-caption text-slate-400">{message.trim().length}/600</p>
         </div>
+        <label className="mt-2 flex items-start gap-2 text-caption text-slate-500">
+          <input type="checkbox" checked={shareContext} onChange={(event) => setShareContext(event.target.checked)} className="mt-0.5 h-4 w-4" />
+          {tx('Enviar também a página em que estou e o código do último erro, para ajudar a investigar.')}
+        </label>
       </Modal>
     </>
   );

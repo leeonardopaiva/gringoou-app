@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit } from '@/lib/rate-limit';
 import { isBlockedBetween, listBlockedIds } from '@/lib/server/blocks';
 import { resolveDirectAccess, reviveConversationFor } from '@/lib/server/message-access';
+import { permissionBlock } from '@/lib/authz/guard';
 
 const MAX_MESSAGE_LENGTH = 2000;
 const BLOCKED_MESSAGE = 'Não é possível enviar mensagem para esta pessoa.';
@@ -103,6 +104,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'messages.send');
+  if (forbidden) return forbidden;
   const viewerId = session.user.id;
 
   const body = await request.json().catch(() => null);

@@ -7,7 +7,7 @@ const schema = z.object({ status: z.enum(['RESOLVED', 'DISMISSED']) });
 type Context = { params: Promise<{ reportId: string }> };
 
 export async function PATCH(request: Request, context: Context) {
-  const { session, response } = await requireModerationSession();
+  const { session, response } = await requireModerationSession('moderation.reports');
   if (response || !session) return response;
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: 'Status inválido.' }, { status: 400 });

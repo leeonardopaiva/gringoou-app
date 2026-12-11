@@ -5,7 +5,7 @@ import { requireAdminSession } from '@/lib/require-admin';
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('content.import');
 
   if (response) {
     return response;

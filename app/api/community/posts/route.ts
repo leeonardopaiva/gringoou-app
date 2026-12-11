@@ -8,6 +8,7 @@ import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/
 import { communityPostSchema } from '@/lib/validators';
 import { getCommunityPostsPage } from '@/lib/server/community-posts';
 import { USE_MOCKS } from '@/lib/server/mocks';
+import { permissionBlock } from '@/lib/authz/guard';
 
 const DAILY_POST_LIMIT = 3;
 export async function GET(request: Request) {
@@ -78,6 +79,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'posts.create');
+  if (forbidden) return forbidden;
 
   const rateLimit = await consumeRateLimit({
     scope: 'community:post',

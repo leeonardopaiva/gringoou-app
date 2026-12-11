@@ -48,7 +48,7 @@ const ERRORS: Record<string, string> = {
  */
 export async function POST(request: Request) {
   const startedAt = Date.now();
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('users.delete');
   if (response) return response;
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });

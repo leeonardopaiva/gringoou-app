@@ -5,6 +5,7 @@ import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/
 import { commentSchema } from '@/lib/validators';
 import { getGroupPostPermissions } from '@/lib/server/group-permissions';
 import { addMockPostComment, USE_MOCKS } from '@/lib/server/mocks';
+import { permissionBlock } from '@/lib/authz/guard';
 
 type RouteContext = {
   params: Promise<{
@@ -18,6 +19,8 @@ export async function POST(request: Request, context: RouteContext) {
   if (!session?.user?.id || !session.user.onboardingCompleted) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'comments.create');
+  if (forbidden) return forbidden;
 
   const rateLimit = await consumeRateLimit({
     scope: 'community:comment',

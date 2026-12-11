@@ -8,6 +8,7 @@ import { findRegionByKey } from '@/lib/region-store';
 import { uniqueSlug } from '@/lib/slug';
 import { communityGroupSchema } from '@/lib/validators';
 import { getMockGroupsPage, USE_MOCKS } from '@/lib/server/mocks';
+import { permissionBlock } from '@/lib/authz/guard';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -149,6 +150,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'groups.create');
+  if (forbidden) return forbidden;
 
   if (!session.user.onboardingCompleted) {
     return NextResponse.json({ error: 'Complete seu perfil antes de criar um grupo.' }, { status: 400 });

@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useRootAdmin } from '@/hooks/useRootAdmin';
 import { useUtmAccess } from '@/hooks/useUtmAccess';
+import { useCapabilities } from '@/hooks/useCapabilities';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { signOut } from 'next-auth/react';
@@ -32,6 +33,11 @@ import {
   Link2,
   MailCheck,
   ToggleRight,
+  Activity,
+  Gauge,
+  History,
+  KeyRound,
+  MessageSquareText,
 } from 'lucide-react';
 import BreakersBanner from '@/components/admin/BreakersBanner';
 import GringoouLogo from '@/components/icons/GringoouLogo';
@@ -44,25 +50,32 @@ import type { User } from '@/types';
 import { UserRole } from '@/types';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 
-const navigation: Array<{ href: string; label: string; icon: React.ElementType; exact?: boolean; rootOnly?: boolean }> = [
+/** `permission`: item some quando o Super Administrador revoga o módulo (a API recusa de qualquer forma). */
+const navigation: Array<{ href: string; label: string; icon: React.ElementType; exact?: boolean; rootOnly?: boolean; permission?: string }> = [
   { href: '/admin', label: 'Visão geral', icon: LayoutGrid, exact: true },
-  { href: '/admin/ads', label: 'Anúncios pagos', icon: Megaphone },
-  { href: '/admin/moderation', label: 'Moderação', icon: ShieldCheck },
-  { href: '/admin/content', label: 'Posts e comentários', icon: MessagesSquare },
-  { href: '/admin/news', label: 'Notícias', icon: Newspaper },
-  { href: '/admin/businesses', label: 'Negócios', icon: BriefcaseBusiness },
-  { href: '/admin/events', label: 'Eventos', icon: CalendarDays },
-  { href: '/admin/users', label: 'Usuários', icon: Users },
-  { href: '/admin/regions', label: 'Regiões', icon: MapPin },
-  { href: '/admin/imports', label: 'Importação', icon: CloudUpload },
-  { href: '/admin/banners', label: 'Banners', icon: ImageIcon },
-  { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
-  { href: '/admin/invites', label: 'Convites', icon: Ticket },
+  { href: '/admin/ads', label: 'Anúncios pagos', icon: Megaphone, permission: 'ads.moderate' },
+  { href: '/admin/moderation', label: 'Moderação', icon: ShieldCheck, permission: 'moderation.reports' },
+  { href: '/admin/content', label: 'Posts e comentários', icon: MessagesSquare, permission: 'moderation.content' },
+  { href: '/admin/news', label: 'Notícias', icon: Newspaper, permission: 'news.manage' },
+  { href: '/admin/businesses', label: 'Negócios', icon: BriefcaseBusiness, permission: 'businesses.manage' },
+  { href: '/admin/events', label: 'Eventos', icon: CalendarDays, permission: 'events.manage' },
+  { href: '/admin/users', label: 'Usuários', icon: Users, permission: 'users.manage' },
+  { href: '/admin/regions', label: 'Regiões', icon: MapPin, permission: 'regions.manage' },
+  { href: '/admin/imports', label: 'Importação', icon: CloudUpload, permission: 'content.import' },
+  { href: '/admin/banners', label: 'Banners', icon: ImageIcon, permission: 'banners.manage' },
+  { href: '/admin/analytics', label: 'Analytics', icon: BarChart3, permission: 'analytics.read' },
+  { href: '/admin/invites', label: 'Convites', icon: Ticket, permission: 'invites.manage' },
   { href: '/admin/marketing', label: 'Marketing', icon: Mail },
   { href: '/admin/utm', label: 'UTM', icon: Link2 },
+  // Central de Operações (exclusiva do Super Administrador).
+  { href: '/admin/operations', label: 'Central de Operações', icon: Gauge, rootOnly: true },
   { href: '/admin/integrations', label: 'Integrações', icon: Plug, rootOnly: true },
+  { href: '/admin/features', label: 'Funcionalidades', icon: ToggleRight, rootOnly: true },
+  { href: '/admin/permissions', label: 'Perfis e permissões', icon: KeyRound, rootOnly: true },
+  { href: '/admin/monitoring', label: 'Monitoramento', icon: Activity, rootOnly: true },
+  { href: '/admin/feedback', label: 'Feedbacks', icon: MessageSquareText, rootOnly: true },
   { href: '/admin/emails', label: 'E-mails do sistema', icon: MailCheck, rootOnly: true },
-  { href: '/admin/breakers', label: 'Disjuntores', icon: ToggleRight, rootOnly: true },
+  { href: '/admin/audit', label: 'Auditoria', icon: History, rootOnly: true },
   { href: '/admin/plans', label: 'Planos de anúncios', icon: WalletCards, rootOnly: true },
   { href: '/admin/coupons', label: 'Cupons de cortesia', icon: Gift, rootOnly: true },
 ];
@@ -76,6 +89,7 @@ export default function AdminShell({ user, children }: { user: User; children: R
   const [mobileOpen, setMobileOpen] = useState(false);
   const isRoot = useRootAdmin() === true;
   const canManageUtm = useUtmAccess();
+  const capabilities = useCapabilities();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState(searchParams?.get('q') ?? '');
   // Entradas de formulários ainda NOVAS: aparecem como contador no item "Convites" (só administradores).
@@ -117,7 +131,7 @@ export default function AdminShell({ user, children }: { user: User; children: R
       <div className="flex-1 overflow-y-auto px-3 py-5">
         <p className="px-3 pb-3 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">{tx('Principal')}</p>
         <nav className="space-y-1" aria-label={tx('Navegação administrativa')}>
-          {navigation.filter((item) => (!item.rootOnly || isRoot) && (item.href === '/admin/utm' ? canManageUtm : user.role === UserRole.ADMIN || (user.role === UserRole.MODERATOR && (item.href === '/admin/moderation' || item.href === '/admin/news' || item.href === '/admin/content')))).map((item) => {
+          {navigation.filter((item) => (!item.rootOnly || isRoot) && (item.href === '/admin/utm' ? canManageUtm : user.role === UserRole.ADMIN || (user.role === UserRole.MODERATOR && (item.href === '/admin/moderation' || item.href === '/admin/news' || item.href === '/admin/content')))).filter((item) => !item.permission || !capabilities || capabilities.has(item.permission)).map((item) => {
             const Icon = item.icon;
             const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
             return (

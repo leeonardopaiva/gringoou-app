@@ -352,6 +352,10 @@ export const commentSchema = z.object({
 export const suggestionSchema = z.object({
   category: z.nativeEnum(SuggestionCategory),
   message: z.string().trim().min(8, 'Descreva melhor a sua sugestão').max(600),
+  title: z.string().trim().max(120).optional(),
+  module: z.string().trim().max(40).optional(),
+  /** Só enviado quando a pessoa autoriza: rota (sem parâmetros) e o id do último erro capturado. */
+  context: z.object({ path: z.string().max(200).regex(/^\/[^?#]*$/), errorEventId: z.string().regex(/^[0-9a-f]{32}$/).optional() }).optional(),
 });
 
 export const friendRequestCreateSchema = z

@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 import { getGroupPostPermissions } from '@/lib/server/group-permissions';
 import { toggleMockPostReaction, USE_MOCKS } from '@/lib/server/mocks';
+import { permissionBlock } from '@/lib/authz/guard';
 
 type RouteContext = {
   params: Promise<{
@@ -59,6 +60,8 @@ export async function POST(_request: Request, context: RouteContext) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'posts.react');
+  if (forbidden) return forbidden;
 
   const rateLimit = await consumeRateLimit({
     scope: 'community:reaction',

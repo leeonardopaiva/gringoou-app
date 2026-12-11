@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { publishNewMessage } from '@/lib/ably';
 import { isBlockedBetween } from '@/lib/server/blocks';
 import { reviveConversationFor } from '@/lib/server/message-access';
+import { permissionBlock } from '@/lib/authz/guard';
 
 /** Enquanto a pessoa não aceita, quem escreveu primeiro pode mandar poucas mensagens. */
 const PENDING_MESSAGE_CAP = 3;
@@ -70,6 +71,8 @@ export async function POST(request: Request, { params }: RouteContext) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'messages.send');
+  if (forbidden) return forbidden;
   const { conversationId } = await params;
   const viewerId = session.user.id;
 

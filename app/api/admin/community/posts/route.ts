@@ -4,7 +4,7 @@ import { requireAdminSession } from '@/lib/require-admin';
 import { prisma } from '@/lib/prisma';
 
 export async function GET() {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('community.review');
 
   if (response) {
     return response;

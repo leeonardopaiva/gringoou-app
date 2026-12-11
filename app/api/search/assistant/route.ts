@@ -7,6 +7,7 @@ import { AnswerSplitter, META_MARKER, parseGringoMeta } from '@/lib/gringo/answe
 import { GRINGO_PERSONA, buildLanguageInstruction, isGringoLanguage, type GringoLanguage } from '@/lib/gringo/persona';
 import { pickGringoSkill } from '@/lib/gringo/skills';
 import { isOperationalFeatureEnabled } from '@/lib/operational-flags';
+import { permissionBlock } from '@/lib/authz/guard';
 
 const contextItemSchema = z.object({
   id: z.string().max(100),
@@ -75,6 +76,8 @@ export async function POST(request: Request) {
 
   const session = await getServerAuthSession();
   if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
+  const forbidden = await permissionBlock(session.user, 'assistant.use');
+  if (forbidden) return forbidden;
 
   const rateLimit = await consumeRateLimit({
     scope: 'search:assistant',
@@ -95,7 +98,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Não foi possível interpretar esta pergunta. Tente escrevê-la de outra forma.' }, { status: 400 });
   }
 
-  if (!isCommunityAiConfigured()) return NextResponse.json({ error: 'O assistente ainda não está configurado.' }, { status: 503 });
+  if (!(await isCommunityAiConfigured())) return NextResponse.json({ error: 'O assistente ainda não está configurado.' }, { status: 503 });
 
   const { query, context, history, language, stream } = parsed.data;
   const skill = pickGringoSkill(query, context.map((item) => item.type));

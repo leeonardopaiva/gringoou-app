@@ -10,7 +10,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 /** Reenvia o aviso por e-mail de uma mensagem do Fale conosco já gravada. Ação explícita do admin: vale mesmo com o disjuntor pausado. */
 export async function POST(_request: Request, { params }: RouteContext) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('invites.manage');
   if (response || !session) return response;
 
   const { id } = await params;

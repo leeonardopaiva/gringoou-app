@@ -7,7 +7,7 @@ const ALLOWED: MarketplaceStatus[] = ['PENDING_REVIEW', 'REJECTED', 'ACTIVE', 'R
 
 /** Fila de moderação — apenas MODERATOR/ADMIN (validado no servidor). */
 export async function GET(request: Request) {
-  const { response } = await requireModerationSession();
+  const { response } = await requireModerationSession('moderation.content');
   if (response) return response;
 
   const { searchParams } = new URL(request.url);

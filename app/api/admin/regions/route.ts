@@ -9,7 +9,7 @@ import { adminRegionSchema } from '@/lib/validators';
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('regions.manage');
 
   if (response) {
     return response;

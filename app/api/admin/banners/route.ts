@@ -5,7 +5,7 @@ import { requireAdminSession } from '@/lib/require-admin';
 import { adminBannerSchema } from '@/lib/validators';
 
 export async function POST(request: Request) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('banners.manage');
 
   if (response || !session) {
     return response;

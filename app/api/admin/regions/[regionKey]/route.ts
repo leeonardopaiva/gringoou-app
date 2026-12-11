@@ -13,7 +13,7 @@ type RouteContext = {
 export const runtime = 'nodejs';
 
 export async function PUT(request: Request, context: RouteContext) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('regions.manage');
 
   if (response) {
     return response;

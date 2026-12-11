@@ -29,7 +29,7 @@ const releaseSchema = z.object({
  * Cada chamada processa no máximo RELEASE_MAX_PER_CALL pessoas; o painel repete até acabar o lote.
  */
 export async function POST(request: Request) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('invites.manage');
   if (response || !session) return response;
 
   const parsed = releaseSchema.safeParse(await request.json().catch(() => null));

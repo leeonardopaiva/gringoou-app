@@ -4,6 +4,7 @@ import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { commentSchema } from '@/lib/validators';
 import { addMockHousingComment, getMockHousingComments, USE_MOCKS } from '@/lib/server/mocks';
+import { permissionBlock } from '@/lib/authz/guard';
 
 type Context = { params: Promise<{ housingId: string }> };
 const authorSelect = { id: true, name: true, username: true, image: true } as const;
@@ -52,6 +53,8 @@ export async function GET(_request: Request, context: Context) {
 export async function POST(request: Request, context: Context) {
   const session = await getServerAuthSession();
   if (!session?.user?.id || !session.user.onboardingCompleted) return NextResponse.json({ error: 'Entre na sua conta para comentar.' }, { status: 401 });
+  const forbidden = await permissionBlock(session.user, 'comments.create');
+  if (forbidden) return forbidden;
 
   const { housingId } = await context.params;
   const body = await request.json();

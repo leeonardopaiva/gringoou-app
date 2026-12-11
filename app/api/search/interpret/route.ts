@@ -61,7 +61,7 @@ export async function POST(request: Request) {
   const query = typeof body?.query === 'string' ? body.query.trim().slice(0, 300) : '';
   if (!query) return NextResponse.json({ error: 'Descreva o que deseja encontrar.' }, { status: 400 });
 
-  if (!isCommunityAiConfigured()) return NextResponse.json({ error: 'A busca com IA não está configurada no servidor.' }, { status: 503 });
+  if (!(await isCommunityAiConfigured())) return NextResponse.json({ error: 'A busca com IA não está configurada no servidor.' }, { status: 503 });
 
   try {
     const response = await generateCommunityAiJson({

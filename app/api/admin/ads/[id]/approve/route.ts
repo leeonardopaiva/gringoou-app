@@ -9,7 +9,7 @@ import { sendAdModerationEmail } from '@/lib/ads/moderation-email';
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(_request: Request, context: RouteContext) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('ads.moderate');
   if (response || !session) return response;
 
   const { id } = await context.params;

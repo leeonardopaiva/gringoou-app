@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 /** CSV das entradas (somente ADMIN). Respeita os filtros da tela; células que começam com = + - @ ganham apóstrofo. */
 export async function GET(request: Request) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('invites.manage');
   if (response || !session) return response;
 
   const { searchParams } = new URL(request.url);

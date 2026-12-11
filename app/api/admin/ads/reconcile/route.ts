@@ -9,7 +9,7 @@ import { requireAdminSession } from '@/lib/require-admin';
  * (ex.: webhook que não chegou). Só pagamento `succeeded` no Stripe avança para a fila de revisão.
  */
 export async function POST() {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('ads.moderate');
   if (response) return response;
 
   const stuck = await prisma.banner.findMany({

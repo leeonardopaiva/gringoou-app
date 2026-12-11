@@ -13,7 +13,7 @@ const moderateSchema = z.object({
 
 /** Aprovar, rejeitar ou remover anúncio — apenas MODERATOR/ADMIN, nunca o próprio anúncio. */
 export async function POST(request: Request, { params }: RouteContext) {
-  const { session, response } = await requireModerationSession();
+  const { session, response } = await requireModerationSession('moderation.content');
   if (response || !session) return response!;
 
   const parsed = moderateSchema.safeParse(await request.json().catch(() => null));

@@ -5,6 +5,7 @@ import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { jobSchema } from '@/lib/validators';
 import { getMockJobsResponse, USE_MOCKS } from '@/lib/server/mocks';
+import { permissionBlock } from '@/lib/authz/guard';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -46,6 +47,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const session = await getServerAuthSession();
   if (!session?.user?.id) return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
+  const forbidden = await permissionBlock(session.user, 'jobs.create');
+  if (forbidden) return forbidden;
   if (!session.user.onboardingCompleted) return NextResponse.json({ error: 'Complete seu perfil antes de publicar.' }, { status: 403 });
   const parsed = jobSchema.safeParse(await request.json());
   if (!parsed.success) {

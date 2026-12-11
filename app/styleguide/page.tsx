@@ -1004,10 +1004,10 @@ import { AssistantHeader, AssistantEmptyHero, AssistantQuickChips, AssistantUser
       <Section
         index="19"
         eyebrow="Admin"
-        title="Disjuntores: pausar e religar funções sem deploy"
+        title="Funcionalidades (disjuntores): pausar e religar funções sem deploy"
         code={`
 <BreakerCard item={{ key, label, effect, essential, paused, reason, byName, at }} onToggle={abrirConfirmacao} />   // só apresenta; sem rede
-// Tela: Admin > Disjuntores (administrador raiz com SMS). Interruptor abre modal de confirmação; pausar exige motivo.
+// Tela: Admin > Funcionalidades (administrador raiz com SMS). Interruptor abre modal de confirmação; pausar exige motivo.
 // Essenciais (login, redefinição de senha, MFA do admin, webhook do Stripe, a própria tela) ficam com cadeado e o servidor os recusa.
 // Aviso fixo no topo do admin enquanto houver algo pausado: <BreakersBanner />
 // Servidor: breakerBlock('chave') nas rotas; isBreakerOpen('chave') em e-mails automáticos (catálogo em lib/breakers-catalog.ts).

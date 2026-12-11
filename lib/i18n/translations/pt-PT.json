@@ -395,5 +395,14 @@
  "Pessoas interessadas, com a origem de cada cadastro.": "Pessoas interessadas, com a origem de cada registo.",
  "Tudo que os visitantes enviam pelos formulários do site.": "Tudo o que os visitantes enviam pelos formulários do site.",
  "Libera a lista pendente por país e quantidade. Não depende do filtro de origem.": "Liberta a lista pendente por país e quantidade. Não depende do filtro de origem.",
- "Liberar acesso vale para a lista pendente por país e quantidade; o filtro de origem não se aplica a ele.": "Libertar acesso aplica-se à lista pendente por país e quantidade; o filtro de origem não se aplica."
+ "Liberar acesso vale para a lista pendente por país e quantidade; o filtro de origem não se aplica a ele.": "Libertar acesso aplica-se à lista pendente por país e quantidade; o filtro de origem não se aplica.",
+ "Em uso": "Em utilização",
+ "Dificuldade de uso": "Dificuldade de utilização",
+ "Algo confuso ou incômodo de usar.": "Algo confuso ou incómodo de utilizar.",
+ "O app não identifica usuários no Sentry.": "A aplicação não identifica utilizadores no Sentry.",
+ "Usuários afetados": "Utilizadores afetados",
+ "Mais usuários": "Mais utilizadores",
+ "Editar usuários": "Editar utilizadores",
+ "Excluir usuários": "Eliminar utilizadores",
+ "Monitoramento": "Monitorização"
 }

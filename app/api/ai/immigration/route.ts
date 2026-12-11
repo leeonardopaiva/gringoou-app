@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { getServerAuthSession } from '@/lib/auth';
 import { isOperationalFeatureEnabled } from '@/lib/operational-flags';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
+import { permissionBlock } from '@/lib/authz/guard';
+import { getIntegrationSecret } from '@/lib/integrations-vault/store';
 
 export const runtime = 'nodejs';
 
@@ -20,6 +22,8 @@ export async function POST(request: Request) {
   // Defesa em profundidade: o middleware já exige login, mas a rota gasta dinheiro (IA) e não confia nisso.
   const session = await getServerAuthSession();
   if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado.' }, { status: 401 });
+  const forbidden = await permissionBlock(session.user, 'assistant.use');
+  if (forbidden) return forbidden;
 
   const rateLimit = await consumeRateLimit({
     scope: 'ai:immigration',
@@ -34,7 +38,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+  const apiKey = await getIntegrationSecret('gemini');
   if (!apiKey) {
     return NextResponse.json({ error: 'O assistente não está disponível no momento.' }, { status: 503 });
   }

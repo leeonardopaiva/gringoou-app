@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import { FEEDBACK_CATEGORIES, FEEDBACK_STATUSES, type FeedbackCategory, type FeedbackStatus } from '@/lib/feedback';
 import React, { startTransition, useDeferredValue, useEffect, useState } from 'react';
 import { EmptyNotice } from '@/components/ui/EmptyNotice';
 import { PLACEHOLDER_IMAGE } from '@/lib/placeholder-image';
@@ -178,8 +179,8 @@ type ManagedUser = {
   updatedAt: string;
 };
 
-type SuggestionCategoryValue = 'FUNCTIONALITY' | 'IMPROVEMENT';
-type SuggestionStatusValue = 'NEW' | 'REVIEWED';
+type SuggestionCategoryValue = FeedbackCategory;
+type SuggestionStatusValue = FeedbackStatus;
 
 type ManagedSuggestion = {
   id: string;
@@ -518,8 +519,7 @@ const getEventStatusTone = (status: EventStatus) => {
 const getSuggestionStatusTone = (status: SuggestionStatusValue) =>
   status === 'REVIEWED' ? 'success' : 'warning';
 
-const formatSuggestionCategory = (category: SuggestionCategoryValue) =>
-  category === 'FUNCTIONALITY' ? 'Funcionalidade' : 'Melhoria';
+const formatSuggestionCategory = (category: SuggestionCategoryValue) => FEEDBACK_CATEGORIES[category] ?? category;
 
 const ADMIN_LIST_PREVIEW_LIMIT = 5;
 const USERS_PREVIEW_LIMIT = 25;
@@ -2330,7 +2330,7 @@ const AdminPanel: React.FC<{ user: User; initialSection?: AdminSection }> = ({ u
                         <div className="flex flex-wrap gap-2">
                           <StatusBadge label={formatSuggestionCategory(suggestion.category)} tone="neutral" />
                           <StatusBadge
-                            label={suggestion.status === 'REVIEWED' ? tx('Revisada') : tx('Nova')}
+                            label={tx(FEEDBACK_STATUSES[suggestion.status] ?? suggestion.status)}
                             tone={getSuggestionStatusTone(suggestion.status)}
                           />
                         </div>

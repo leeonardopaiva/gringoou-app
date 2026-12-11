@@ -17,7 +17,7 @@ const querySchema = z.object({
 const clean = (value: string | null) => (value === null || value === '' ? undefined : value);
 
 export async function GET(request: Request) {
-  const { response } = await requireModerationSession();
+  const { response } = await requireModerationSession('moderation.content');
   if (response) return response;
 
   const params = new URL(request.url).searchParams;

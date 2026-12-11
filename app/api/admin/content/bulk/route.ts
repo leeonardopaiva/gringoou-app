@@ -23,7 +23,7 @@ const bodySchema = z.object({
  * A exclusão definitiva em lote é só do administrador e passa por /api/admin/bulk-delete.
  */
 export async function POST(request: Request) {
-  const { session, response } = await requireModerationSession();
+  const { session, response } = await requireModerationSession('moderation.content');
   if (response || !session) return response;
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));

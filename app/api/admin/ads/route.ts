@@ -9,7 +9,7 @@ const plans = new Set(Object.values(AdPlan));
 const goals = new Set(Object.values(AdGoal));
 
 export async function GET(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('ads.moderate');
   if (response) return response;
 
   const { searchParams } = new URL(request.url);

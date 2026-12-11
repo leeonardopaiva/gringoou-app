@@ -12,7 +12,7 @@ type RouteContext = {
 };
 
 export async function PUT(request: Request, context: RouteContext) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('banners.manage');
 
   if (response || !session) {
     return response;

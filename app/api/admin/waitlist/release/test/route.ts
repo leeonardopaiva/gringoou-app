@@ -17,7 +17,7 @@ const TEST_NOTICE_HTML =
 
 /** Prévia do e-mail de liberação (dados de exemplo) e o estado do envio. Mesmo controle de acesso de quem libera. */
 export async function GET() {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('invites.manage');
   if (response || !session) return response;
 
   const message = renderReleaseSample();
@@ -48,7 +48,7 @@ const testSchema = z.object({
  * convite. Só um envio realmente feito (SMTP) gera o comprovante exigido pela liberação.
  */
 export async function POST(request: Request) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('invites.manage');
   if (response || !session) return response;
 
   const secret = getReleaseProofSecret();

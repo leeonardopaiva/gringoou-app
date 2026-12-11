@@ -22,7 +22,7 @@ const deleteSchema = z.object({
 });
 
 export async function GET(_request: Request, context: RouteContext) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('businesses.manage');
   if (response) return response;
   const { businessId } = await context.params;
   const preview = await previewBusinessPurge(businessId);
@@ -31,7 +31,7 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function DELETE(request: Request, context: RouteContext) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('businesses.manage');
   if (response) return response;
   const { businessId } = await context.params;
 

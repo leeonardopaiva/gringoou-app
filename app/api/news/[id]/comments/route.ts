@@ -3,6 +3,7 @@ import { NewsArticleStatus } from '@prisma/client';
 import { getServerAuthSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit } from '@/lib/rate-limit';
+import { permissionBlock } from '@/lib/authz/guard';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -57,6 +58,8 @@ export async function POST(request: Request, { params }: RouteContext) {
   if (!session?.user?.id || !session.user.onboardingCompleted) {
     return NextResponse.json({ error: 'Entre na sua conta para comentar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'comments.create');
+  if (forbidden) return forbidden;
   const { id } = await params;
 
   const rateLimit = await consumeRateLimit({

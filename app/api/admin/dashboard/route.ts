@@ -2,16 +2,20 @@ import { BusinessStatus, CommunityPostStatus, EventStatus, SuggestionStatus, Use
 import { NextResponse } from 'next/server';
 import { ensureRegionCatalog } from '@/lib/region-store';
 import { requireAdminSession } from '@/lib/require-admin';
+import { effectivePermissions } from '@/lib/authz/guard';
 import { prisma } from '@/lib/prisma';
 import { getPeriodStats } from '@/lib/dashboard-period-stats';
 import { buildGrowthSeries, recentCount } from '@/lib/waitlist-growth';
 
 export async function GET() {
-  const { response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession();
 
-  if (response) {
+  if (response || !session) {
     return response;
   }
+
+  // Módulo revogado na matriz de permissões também some das listas do painel geral.
+  const can = await effectivePermissions({ role: session.user.role, email: session.user.email });
 
   await ensureRegionCatalog();
 
@@ -321,13 +325,13 @@ export async function GET() {
       totalReferrals,
       convertedReferrals,
     },
-    pendingBusinesses,
-    pendingEvents,
-    pendingPosts,
-    banners,
-    businesses,
-    events,
-    users,
+    pendingBusinesses: can.has('businesses.manage') ? pendingBusinesses : [],
+    pendingEvents: can.has('events.manage') ? pendingEvents : [],
+    pendingPosts: can.has('community.review') ? pendingPosts : [],
+    banners: can.has('banners.manage') ? banners : [],
+    businesses: can.has('businesses.manage') ? businesses : [],
+    events: can.has('events.manage') ? events : [],
+    users: can.has('users.manage') ? users : [],
     regions,
     suggestions,
     periods,

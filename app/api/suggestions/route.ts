@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
+import { FEEDBACK_MODULES } from '@/lib/feedback';
 import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 import { suggestionSchema } from '@/lib/validators';
@@ -39,6 +40,10 @@ export async function POST(request: Request) {
     data: {
       category: parsed.data.category,
       message: parsed.data.message,
+      title: parsed.data.title || null,
+      module: parsed.data.module && parsed.data.module in FEEDBACK_MODULES ? parsed.data.module : null,
+      context: parsed.data.context ? { path: parsed.data.context.path, release: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? null, environment: process.env.VERCEL_ENV ?? null } : undefined,
+      sentryEventId: parsed.data.context?.errorEventId ?? null,
       userId: session.user.id,
     },
     select: {

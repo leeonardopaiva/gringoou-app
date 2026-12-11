@@ -1,3 +1,4 @@
+import { getIntegrationSecret } from '@/lib/integrations-vault/store';
 import { generateGeminiJson } from '@/lib/gemini';
 import claudeAgent from '@/config/claude-community-agent.json';
 
@@ -39,7 +40,7 @@ const extractJson = (value: string) => {
 };
 
 const generateClaudeJson = async ({ contents, temperature = 0, maxTokens = 1400 }: GenerateCommunityAiJsonInput) => {
-  const apiKey = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
+  const apiKey = await getIntegrationSecret('anthropic');
   if (!apiKey) throw new Error('CLAUDE_NOT_CONFIGURED');
   const model = process.env.CLAUDE_MODEL || claudeAgent.model.id;
   const configuredEffort = process.env.CLAUDE_EFFORT?.trim().toLowerCase();
@@ -87,13 +88,13 @@ const generateClaudeJson = async ({ contents, temperature = 0, maxTokens = 1400 
 export const getCommunityAiProvider = (): CommunityAiProvider =>
   process.env.AI_PROVIDER?.trim().toLowerCase() === 'claude' ? 'claude' : 'gemini';
 
-export const isCommunityAiConfigured = () => getCommunityAiProvider() === 'claude'
-  ? Boolean(process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY)
-  : Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY);
+/** A chave vem do painel (Integrações) ou, sem nada ativado lá, da variável de ambiente. */
+export const isCommunityAiConfigured = async () =>
+  Boolean(await getIntegrationSecret(getCommunityAiProvider() === 'claude' ? 'anthropic' : 'gemini'));
 
 export async function generateCommunityAiJson(input: GenerateCommunityAiJsonInput) {
   if (getCommunityAiProvider() === 'claude') return generateClaudeJson(input);
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY;
+  const apiKey = await getIntegrationSecret('gemini');
   if (!apiKey) throw new Error('GEMINI_NOT_CONFIGURED');
   const result = await generateGeminiJson({ apiKey, contents: input.contents, temperature: input.temperature });
   return { ...result, provider: 'gemini' as const };
@@ -103,7 +104,7 @@ type StreamCommunityAiInput = { system: string; contents: string; temperature?: 
 
 /** Lê eventos SSE da API da Anthropic e devolve os pedaços de texto conforme chegam. */
 async function* streamClaudeText({ system, contents, temperature = 0.6, maxTokens = 1000 }: StreamCommunityAiInput): AsyncGenerator<string> {
-  const apiKey = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
+  const apiKey = await getIntegrationSecret('anthropic');
   if (!apiKey) throw new Error('CLAUDE_NOT_CONFIGURED');
   const model = process.env.GRINGO_MODEL || process.env.CLAUDE_MODEL || claudeAgent.model.id;
   const configuredEffort = process.env.CLAUDE_EFFORT?.trim().toLowerCase();
@@ -156,7 +157,7 @@ async function* streamClaudeText({ system, contents, temperature = 0.6, maxToken
 }
 
 async function* streamGeminiText({ system, contents, temperature = 0.6 }: StreamCommunityAiInput): AsyncGenerator<string> {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.API_KEY;
+  const apiKey = await getIntegrationSecret('gemini');
   if (!apiKey) throw new Error('GEMINI_NOT_CONFIGURED');
   const { GoogleGenAI } = await import('@google/genai');
   const { getGeminiModelCandidates } = await import('@/lib/gemini');

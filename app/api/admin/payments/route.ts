@@ -20,7 +20,7 @@ const csvCell = (value: unknown) => {
  * Por padrão mostra só produção (dinheiro real).
  */
 export async function GET(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('ads.payments');
   if (response) return response;
 
   const params = new URL(request.url).searchParams;

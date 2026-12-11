@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 
 /** Fila de denúncias de mensagens para a moderação, com as últimas mensagens da conversa. */
 export async function GET() {
-  const { response } = await requireModerationSession();
+  const { response } = await requireModerationSession('moderation.reports');
   if (response) return response;
 
   const reports = await prisma.messageReport.findMany({
