@@ -5,6 +5,7 @@ import { checkBreaker } from '@/lib/breakers';
 import { isDevAuthEnabled } from '@/lib/dev-magic-links';
 import { isEmailServerConfigured, sendTransactionalEmail } from '@/lib/email-auth';
 import { consumeRateLimit } from '@/lib/rate-limit';
+import { getEmailModel } from '@/lib/email-model';
 import { hashReleaseMessage, renderReleaseSample } from '@/lib/release-email';
 import { getReleaseProofSecret, issueReleaseProof } from '@/lib/release-proof';
 import { requireAdminSession } from '@/lib/require-admin';
@@ -20,7 +21,7 @@ export async function GET() {
   const { session, response } = await requireAdminSession('invites.manage');
   if (response || !session) return response;
 
-  const message = renderReleaseSample();
+  const message = renderReleaseSample(await getEmailModel());
   const breaker = await checkBreaker('email.access-granted', { fresh: true });
   return NextResponse.json({
     breaker: { open: breaker.open, reason: breaker.record?.reason ?? null, unreadable: breaker.unreadable },
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
   if (!limit.allowed) return NextResponse.json({ error: 'Muitos testes. Tente novamente mais tarde.' }, { status: 429 });
 
   const actor = { id: session.user.id, role: session.user.role };
-  const message = renderReleaseSample();
+  const message = renderReleaseSample(await getEmailModel());
   const subject = `[TESTE] ${message.subject}`;
   const html = /<body[^>]*>/i.test(message.html) ? message.html.replace(/<body[^>]*>/i, (tag) => `${tag}${TEST_NOTICE_HTML}`) : `${TEST_NOTICE_HTML}${message.html}`;
   const payload = { to: parsed.data.to, subject, text: `${TEST_NOTICE_TEXT}${message.text}`, html, devLabel: 'Teste da liberação de acesso' };

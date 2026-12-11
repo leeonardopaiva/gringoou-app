@@ -7,6 +7,7 @@ import { Button, Skeleton } from '@/components/ui';
 import { FieldLabel, formFieldClassName } from '@/components/ui/FormField';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
+import EmailModelPanel from '@/components/admin/EmailModelPanel';
 import { cn } from '@/lib/cn';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 
@@ -99,7 +100,7 @@ export default function EmailTemplatesSection({ defaultEmail }: { defaultEmail?:
         <div>
           <h1 className="flex items-center gap-1.5 text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">
             {tx('E-mails do sistema')}
-            <InfoTip text={tx('Veja exatamente o que as pessoas recebem, inclusive os e-mails automáticos, e envie um teste para o seu endereço antes de liberar. Os textos ficam no código: anote o ajuste e peça a alteração.')} />
+            <InfoTip text={tx('Veja exatamente o que as pessoas recebem, inclusive os e-mails automáticos, e envie um teste para o seu endereço antes de liberar. O modelo visual padrão é escolhido abaixo; os textos ficam no código.')} />
           </h1>
           <p className="mt-1 text-sm text-slate-500">{tx('Os links e códigos dos testes são de exemplo e não funcionam.')}</p>
         </div>
@@ -107,6 +108,8 @@ export default function EmailTemplatesSection({ defaultEmail }: { defaultEmail?:
           <RefreshCcw size={16} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
         </button>
       </div>
+
+      <EmailModelPanel onChanged={() => void load()} />
 
       {delivery ? <DeliveryBanner delivery={delivery} /> : null}
 

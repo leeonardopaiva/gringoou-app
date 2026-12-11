@@ -1573,3 +1573,13 @@ model IntegrationConfig {
   updatedById     String
   updatedAt       DateTime  @updatedAt
 }
+
+/// Configurações do app escolhidas pelo Super Administrador no painel (ex.: modelo padrão dos e-mails).
+/// Cada chave tem um formato fixo no código; valor desconhecido ou inválido é ignorado e vale o padrão.
+model AppSetting {
+  key         String   @id
+  value       Json
+  version     Int      @default(1)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}

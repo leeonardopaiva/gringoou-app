@@ -2861,5 +2861,15 @@
   "Publicação de vagas": "Job posting",
   "Anúncios de moradia": "Housing listings",
   "Envio de mensagens": "Sending messages",
-  "Alterações": "Changes"
+  "Alterações": "Changes",
+  "Carregando modelos": "Loading templates",
+  "Definir como modelo padrão de todos os e-mails:": "Set as the default template for all emails:",
+  "Definir como padrão": "Set as default",
+  "Escolha o visual usado em todos os e-mails do sistema. A troca vale para os próximos envios; quem usa a lista de espera precisa refazer o teste antes de liberar.": "Choose the look used in every system email. The change applies to upcoming sends; if you release the waitlist, run the test again first.",
+  "Gringo": "Gringo",
+  "Modelo atual": "Current template",
+  "Modelo padrão atualizado.": "Default template updated.",
+  "Modelo padrão dos e-mails": "Default email template",
+  "Prévia do modelo": "Template preview",
+  "Veja exatamente o que as pessoas recebem, inclusive os e-mails automáticos, e envie um teste para o seu endereço antes de liberar. O modelo visual padrão é escolhido abaixo; os textos ficam no código.": "See exactly what people receive, including automatic emails, and send a test to your address before releasing. The default visual template is chosen below; the texts live in the code."
 }

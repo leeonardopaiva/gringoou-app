@@ -74,10 +74,11 @@ describe('Admin > E-mails do sistema', () => {
 
 describe('E-mail de redefinição de senha', () => {
   const source = read('lib/email-auth.ts');
-  test('sem caracteres quebrados (mojibake) e com a frase longa trocada antes do título', () => {
+  test('sem caracteres quebrados (mojibake) e montado direto no layout, sem troca de texto do outro e-mail', () => {
     assert.doesNotMatch(source, /Ã|Â/);
     const body = source.slice(source.indexOf('buildPasswordResetEmailHtml'));
-    assert.ok(body.indexOf("'Confirme seu e-mail para continuar.'") < body.indexOf("replaceAll('Confirme seu e-mail'"));
-    assert.match(body, /Se você não solicitou este acesso/);
+    assert.doesNotMatch(body.slice(0, body.indexOf('export async function') > 0 ? body.indexOf('export async function') : 800), /replaceAll\(/);
+    assert.match(body, /renderEmailLayout/);
+    assert.match(body, /Se você não solicitou/);
   });
 });

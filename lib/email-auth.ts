@@ -1,6 +1,8 @@
 import { createTransport } from 'nodemailer';
 import type { SendVerificationRequestParams } from 'next-auth/providers/email';
 import { isDevAuthEnabled, normalizeMagicLinkEmail, saveDevMagicLink } from '@/lib/dev-magic-links';
+import { renderEmailLayout, type EmailModel } from '@/lib/email-layout';
+import { getEmailModel } from '@/lib/email-model';
 import { consumeRateLimit } from '@/lib/rate-limit';
 
 const emailServerHost = process.env.EMAIL_SERVER_HOST;
@@ -57,59 +59,16 @@ export const buildMagicLinkEmailText = (url: string) =>
     'Se você não solicitou esse acesso, ignore este e-mail.',
   ].join('\n');
 
-const escapeEmailHtml = (value: string) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
-
-export const buildMagicLinkEmailHtml = (url: string) => {
-  const safeUrl = escapeEmailHtml(url);
-
-  return `<!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Seu acesso à Gringoou</title>
-  </head>
-  <body style="margin:0;padding:0;background-color:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#17324d;">
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
-      Seu link seguro para entrar na comunidade Gringoou.
-    </div>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background-color:#f4f6f8;">
-      <tr>
-        <td align="center" style="padding:32px 16px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:560px;">
-            <tr>
-              <td style="border-radius:24px;background-color:#ffffff;">
-                <div style="padding:42px 38px 36px;text-align:center;">
-                  <img src="https://www.gringoou.com/assets/gringoou-logo.png" width="168" alt="Gringoou" style="display:block;width:168px;max-width:70%;height:auto;margin:0 auto 30px;border:0;outline:none;text-decoration:none;">
-                  <h1 style="margin:0 0 14px;font-size:26px;line-height:34px;font-weight:800;letter-spacing:-0.4px;color:#123b5d;">Confirme seu e-mail</h1>
-                  <p style="margin:0 auto;max-width:420px;font-size:15px;line-height:25px;color:#64788b;">Recebemos uma solicitação para acessar sua conta na Gringoou. Confirme seu e-mail para continuar.</p>
-                  <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin:28px auto;">
-                    <tr>
-                      <td align="center" bgcolor="#0086ff" style="border-radius:999px;background-color:#0086ff;">
-                        <a href="${safeUrl}" style="display:inline-block;padding:15px 32px;font-size:15px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none;background-color:#0086ff;border-radius:999px;">Confirmar E-mail</a>
-                      </td>
-                    </tr>
-                  </table>
-                  <p style="margin:0;font-size:13px;line-height:21px;color:#7b8d9d;">O link expira em 15 minutos e pode ser utilizado apenas uma vez.</p>
-                  <div style="margin-top:26px;border-top:1px solid #edf1f4;padding-top:22px;font-size:12px;line-height:20px;color:#8a9aa8;">Se você não solicitou este acesso, ignore este e-mail. Sua conta continuará protegida.</div>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td align="center" style="padding:20px 24px 0;font-size:12px;line-height:19px;color:#8294a6;">Gringoou · Informação, conexão e oportunidades para brasileiros no exterior.</td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-  </body>
-</html>`;
-};
+export const buildMagicLinkEmailHtml = (url: string, model?: EmailModel) =>
+  renderEmailLayout({
+    model,
+    title: 'Confirme seu e-mail',
+    preheader: 'Seu link seguro para entrar na comunidade Gringoou.',
+    paragraphs: ['Recebemos uma solicitação para acessar sua conta na Gringoou. Confirme seu e-mail para continuar.'],
+    cta: { label: 'Confirmar e-mail', url },
+    note: 'O link expira em 15 minutos e pode ser utilizado apenas uma vez.',
+    footnote: 'Se você não solicitou este acesso, ignore este e-mail. Sua conta continuará protegida.',
+  });
 
 export const buildPasswordResetEmailText = (url: string) =>
   [
@@ -123,15 +82,16 @@ export const buildPasswordResetEmailText = (url: string) =>
     'Se você não solicitou a alteração, ignore este e-mail.',
   ].join('\n');
 
-export const buildPasswordResetEmailHtml = (url: string) =>
-  buildMagicLinkEmailHtml(url)
-    // A frase mais longa primeiro: o título "Confirme seu e-mail" também aparece dentro dela.
-    .replace('Confirme seu e-mail para continuar.', 'Crie uma nova senha para continuar acessando sua conta.')
-    .replaceAll('Confirme seu e-mail', 'Redefina sua senha')
-    .replace('Confirmar E-mail', 'Redefinir senha')
-    .replace('O link expira em 15 minutos', 'O link expira em 30 minutos')
-    .replace('Se você não solicitou este acesso', 'Se você não solicitou esta alteração')
-    .replace('<title>Seu acesso à Gringoou</title>', '<title>Redefina sua senha na Gringoou</title>');
+export const buildPasswordResetEmailHtml = (url: string, model?: EmailModel) =>
+  renderEmailLayout({
+    model,
+    title: 'Redefina sua senha',
+    preheader: 'Crie uma nova senha para acessar sua conta Gringoou.',
+    paragraphs: ['Recebemos uma solicitação para redefinir sua senha. Crie uma nova senha para continuar acessando sua conta.'],
+    cta: { label: 'Redefinir senha', url },
+    note: 'O link expira em 30 minutos e pode ser utilizado apenas uma vez.',
+    footnote: 'Se você não solicitou esta alteração, ignore este e-mail. Sua senha continuará a mesma.',
+  });
 
 type TransactionalEmailInput = {
   to: string;
@@ -197,7 +157,7 @@ export const sendMagicLinkPreviewEmail = async (to: string) => {
     to,
     subject: '[TESTE] Confirme seu e-mail no Gringoou',
     text: buildMagicLinkEmailText(previewUrl),
-    html: buildMagicLinkEmailHtml(previewUrl),
+    html: buildMagicLinkEmailHtml(previewUrl, await getEmailModel()),
     devLabel: 'Prévia do magic link',
   });
 };
@@ -229,7 +189,7 @@ export const sendMagicLinkVerification = async ({
     to: normalizedEmail,
     subject: 'Confirme seu e-mail no Gringoou',
     text: buildMagicLinkEmailText(url),
-    html: buildMagicLinkEmailHtml(url),
+    html: buildMagicLinkEmailHtml(url, await getEmailModel()),
     devLabel: 'Magic link',
   });
 };
@@ -239,7 +199,7 @@ export const sendPasswordResetEmail = async (to: string, url: string) => {
     to,
     subject: 'Redefina sua senha no Gringoou',
     text: buildPasswordResetEmailText(url),
-    html: buildPasswordResetEmailHtml(url),
+    html: buildPasswordResetEmailHtml(url, await getEmailModel()),
     devLabel: 'Redefinição de senha',
   });
 };

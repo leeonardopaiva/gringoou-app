@@ -2861,5 +2861,15 @@
   "Publicação de vagas": "Publicación de empleos",
   "Anúncios de moradia": "Anuncios de vivienda",
   "Envio de mensagens": "Envío de mensajes",
-  "Alterações": "Cambios"
+  "Alterações": "Cambios",
+  "Carregando modelos": "Cargando modelos",
+  "Definir como modelo padrão de todos os e-mails:": "Definir como modelo predeterminado de todos los correos:",
+  "Definir como padrão": "Definir como predeterminado",
+  "Escolha o visual usado em todos os e-mails do sistema. A troca vale para os próximos envios; quem usa a lista de espera precisa refazer o teste antes de liberar.": "Elige el diseño de todos los correos del sistema. El cambio vale para los próximos envíos; si liberas la lista de espera, repite la prueba antes.",
+  "Gringo": "Gringo",
+  "Modelo atual": "Modelo actual",
+  "Modelo padrão atualizado.": "Modelo predeterminado actualizado.",
+  "Modelo padrão dos e-mails": "Modelo predeterminado de los correos",
+  "Prévia do modelo": "Vista previa del modelo",
+  "Veja exatamente o que as pessoas recebem, inclusive os e-mails automáticos, e envie um teste para o seu endereço antes de liberar. O modelo visual padrão é escolhido abaixo; os textos ficam no código.": "Mira exactamente lo que recibe la gente, incluidos los correos automáticos, y envía una prueba a tu dirección antes de liberar. El modelo visual predeterminado se elige abajo; los textos están en el código."
 }

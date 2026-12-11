@@ -11,6 +11,7 @@ import {
   buildPasswordResetEmailText,
 } from '@/lib/email-auth';
 import { buildEmailChangeHtml, buildEmailChangeText } from '@/lib/email-change';
+import type { EmailModel } from '@/lib/email-layout';
 
 /**
  * Catálogo dos e-mails que o sistema envia, para o painel do administrador raiz (Admin > E-mails).
@@ -32,7 +33,7 @@ export type EmailTemplateDefinition = {
   automatic: boolean;
   /** Onde o texto está no código (para pedir ajustes). */
   source: string;
-  render: () => { subject: string; text: string; html: string };
+  render: (model?: EmailModel) => { subject: string; text: string; html: string };
 };
 
 const SAMPLE_BASE = 'https://www.gringoou.com';
@@ -54,11 +55,12 @@ export const EMAIL_TEMPLATES: EmailTemplateDefinition[] = [
     audience: 'Pessoa da lista de espera',
     automatic: true,
     source: 'lib/access-email.ts',
-    render: () =>
+    render: (model) =>
       buildAccessGrantedEmail({
         name: 'Maria Silva',
         url: buildAccessInviteUrl('CODIGO-DE-EXEMPLO', SAMPLE_EMAIL),
         expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+        model,
       }),
   },
   {
@@ -69,10 +71,10 @@ export const EMAIL_TEMPLATES: EmailTemplateDefinition[] = [
     audience: 'Quem está entrando',
     automatic: true,
     source: 'lib/email-auth.ts',
-    render: () => ({
+    render: (model) => ({
       subject: 'Confirme seu e-mail no Gringoou',
       text: buildMagicLinkEmailText(`${SAMPLE_BASE}/api/auth/callback/email?token=EXEMPLO`),
-      html: buildMagicLinkEmailHtml(`${SAMPLE_BASE}/api/auth/callback/email?token=EXEMPLO`),
+      html: buildMagicLinkEmailHtml(`${SAMPLE_BASE}/api/auth/callback/email?token=EXEMPLO`, model),
     }),
   },
   {
@@ -83,10 +85,10 @@ export const EMAIL_TEMPLATES: EmailTemplateDefinition[] = [
     audience: 'Dona(o) da conta',
     automatic: true,
     source: 'lib/email-auth.ts',
-    render: () => ({
+    render: (model) => ({
       subject: 'Redefina sua senha no Gringoou',
       text: buildPasswordResetEmailText(`${SAMPLE_BASE}/reset-password?token=EXEMPLO`),
-      html: buildPasswordResetEmailHtml(`${SAMPLE_BASE}/reset-password?token=EXEMPLO`),
+      html: buildPasswordResetEmailHtml(`${SAMPLE_BASE}/reset-password?token=EXEMPLO`, model),
     }),
   },
   {
@@ -97,10 +99,10 @@ export const EMAIL_TEMPLATES: EmailTemplateDefinition[] = [
     audience: 'Novo e-mail informado',
     automatic: true,
     source: 'lib/email-change.ts',
-    render: () => ({
+    render: (model) => ({
       subject: 'Confirme seu novo email na Gringoou',
       text: buildEmailChangeText(`${SAMPLE_BASE}/profile/email/confirm?token=EXEMPLO`),
-      html: buildEmailChangeHtml(`${SAMPLE_BASE}/profile/email/confirm?token=EXEMPLO`),
+      html: buildEmailChangeHtml(`${SAMPLE_BASE}/profile/email/confirm?token=EXEMPLO`, model),
     }),
   },
   {
@@ -111,8 +113,8 @@ export const EMAIL_TEMPLATES: EmailTemplateDefinition[] = [
     audience: 'Anunciante',
     automatic: true,
     source: 'lib/ads/moderation-email.ts',
-    render: () =>
-      buildAdModerationEmail({ recipientName: 'Maria', campaignName: 'Restaurante Sabor do Brasil', adsUrl: `${SAMPLE_BASE}/ads/overview`, outcome: 'APPROVED' }),
+    render: (model) =>
+      buildAdModerationEmail({ recipientName: 'Maria', campaignName: 'Restaurante Sabor do Brasil', adsUrl: `${SAMPLE_BASE}/ads/overview`, outcome: 'APPROVED', model }),
   },
   {
     id: 'ad-rejected',
@@ -122,13 +124,14 @@ export const EMAIL_TEMPLATES: EmailTemplateDefinition[] = [
     audience: 'Anunciante',
     automatic: true,
     source: 'lib/ads/moderation-email.ts',
-    render: () =>
+    render: (model) =>
       buildAdModerationEmail({
         recipientName: 'Maria',
         campaignName: 'Restaurante Sabor do Brasil',
         adsUrl: `${SAMPLE_BASE}/ads/overview`,
         outcome: 'REJECTED',
         rejectionReason: 'A imagem tem pouco texto legível. Envie uma versão com a oferta em destaque.',
+        model,
       }),
   },
   {
@@ -139,7 +142,7 @@ export const EMAIL_TEMPLATES: EmailTemplateDefinition[] = [
     audience: 'Todos os administradores',
     automatic: true,
     source: 'lib/ads/orphan-payment-alert.ts',
-    render: () => buildOrphanPaymentAlertEmail({ bannerId: 'campanha-exemplo', reference: 'pi_EXEMPLO', amountCents: 4900, currency: 'usd' }),
+    render: (model) => buildOrphanPaymentAlertEmail({ bannerId: 'campanha-exemplo', reference: 'pi_EXEMPLO', amountCents: 4900, currency: 'usd' }, model),
   },
   {
     id: 'contact',
@@ -149,11 +152,12 @@ export const EMAIL_TEMPLATES: EmailTemplateDefinition[] = [
     audience: 'Equipe (CONTACT_EMAIL)',
     automatic: true,
     source: 'lib/contact-email.ts',
-    render: () =>
+    render: (model) =>
       buildContactEmail({
         name: 'Maria Silva',
         email: SAMPLE_EMAIL,
         message: 'Assunto: Empresas e publicidade\nPaís: Estados Unidos\n\nGostaria de conhecer as opções de divulgação para o meu negócio.',
+        model,
       }),
   },
 ];

@@ -378,7 +378,7 @@ describe('formulários: gravar antes de avisar, origem e rastreio (banco local e
 
   test('conteúdo do visitante é escapado: e-mail em HTML e tela sem HTML bruto', () => {
     const html = buildContactEmail({ name: '<img src=x onerror=1>', email: 'a@b.co', message: '<script>alert(1)</script>' }).html;
-    assert.doesNotMatch(html, /<script>|<img/);
+    assert.doesNotMatch(html, /<script>|<img src=x/);
     assert.match(html, /&lt;script&gt;/);
     const screen = read('components/admin/FormSubmissionsSection.tsx');
     assert.equal(/dangerouslySetInnerHTML|innerHTML/.test(screen), false);

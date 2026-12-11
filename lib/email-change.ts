@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'crypto';
 import { isConfiguredAdminEmail } from '@/lib/admin';
+import { renderEmailLayout, type EmailModel } from '@/lib/email-layout';
 
 const EMAIL_CHANGE_TOKEN_TTL_MS = 30 * 60 * 1000;
 
@@ -26,27 +27,13 @@ export const buildEmailChangeText = (url: string) =>
     'Se você não solicitou essa troca, ignore este email.',
   ].join('\n');
 
-export const buildEmailChangeHtml = (url: string) => `
-  <div style="background:#f6f8fc;padding:32px 16px;font-family:Arial,sans-serif;color:#1f2937;">
-    <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:24px;padding:32px;border:1px solid #e5e7eb;">
-      <p style="margin:0 0 12px;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#28B8C7;font-weight:700;">
-        Gringoou
-      </p>
-      <h1 style="margin:0 0 12px;font-size:24px;line-height:1.3;color:#0f172a;">
-        Confirme seu novo email
-      </h1>
-      <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#475569;">
-        Clique no botão abaixo para concluir a troca do email da sua conta com segurança.
-      </p>
-      <a
-        href="${url}"
-        style="display:inline-block;background:#28B8C7;color:#ffffff;text-decoration:none;padding:14px 24px;border-radius:16px;font-weight:700;"
-      >
-        Confirmar novo email
-      </a>
-      <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#64748b;">
-        Se você não solicitou esta alteração, ignore este email e sua conta continuará igual.
-      </p>
-    </div>
-  </div>
-`;
+export const buildEmailChangeHtml = (url: string, model?: EmailModel) =>
+  renderEmailLayout({
+    model,
+    title: 'Confirme seu novo e-mail',
+    preheader: 'Conclua a troca do e-mail da sua conta Gringoou.',
+    paragraphs: ['Clique no botão abaixo para concluir a troca do e-mail da sua conta com segurança.'],
+    cta: { label: 'Confirmar novo e-mail', url },
+    note: 'O link expira em 30 minutos e pode ser utilizado apenas uma vez.',
+    footnote: 'Se você não solicitou esta alteração, ignore este e-mail e sua conta continuará igual.',
+  });

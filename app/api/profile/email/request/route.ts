@@ -12,6 +12,7 @@ import {
   buildEmailChangeHtml,
 } from '@/lib/email-change';
 import { sendTransactionalEmail } from '@/lib/email-auth';
+import { getEmailModel } from '@/lib/email-model';
 import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 import { requestEmailChangeSchema } from '@/lib/validators';
@@ -117,7 +118,7 @@ export async function POST(request: Request) {
     to: nextEmail,
     subject: 'Confirme seu novo email na Gringoou',
     text: buildEmailChangeText(confirmationUrl),
-    html: buildEmailChangeHtml(confirmationUrl),
+    html: buildEmailChangeHtml(confirmationUrl, await getEmailModel()),
     devLabel: 'Troca de email',
   });
 

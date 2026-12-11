@@ -3,6 +3,7 @@ import 'server-only';
 import { sendTransactionalEmail } from '@/lib/email-auth';
 import { CONTACT_EMAIL } from '@/lib/contact';
 import { buildContactEmail } from '@/lib/contact-email';
+import { getEmailModel } from '@/lib/email-model';
 import { markNotifyResult } from '@/lib/form-submission';
 import { prisma } from '@/lib/prisma';
 
@@ -36,7 +37,7 @@ export async function notifyContactSubmission(id: string): Promise<{ ok: boolean
     try {
       await sendTransactionalEmail({
         to: recipient,
-        ...buildContactEmail({ name, email, message }),
+        ...buildContactEmail({ name, email, message, model: await getEmailModel() }),
         devLabel: 'Fale conosco',
         replyTo: email || undefined,
       });

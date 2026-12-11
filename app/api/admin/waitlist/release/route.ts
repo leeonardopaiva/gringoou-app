@@ -5,6 +5,7 @@ import { breakerBlock } from '@/lib/breakers';
 import { isDevAuthEnabled } from '@/lib/dev-magic-links';
 import { isEmailServerConfigured } from '@/lib/email-auth';
 import { consumeRateLimit } from '@/lib/rate-limit';
+import { getEmailModel } from '@/lib/email-model';
 import { releaseTemplateHash } from '@/lib/release-email';
 import { checkReleaseProof, getReleaseProofSecret } from '@/lib/release-proof';
 import { requireAdminSession } from '@/lib/require-admin';
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     if (paused) return paused;
 
     // Trava no servidor: sem um teste real e recente do e-mail atual, nada é enviado (tela, reenvio ou chamada direta).
-    const proof = checkReleaseProof({ proof: input.proof, secret: getReleaseProofSecret(), adminId: session.user.id, templateHash: releaseTemplateHash() });
+    const proof = checkReleaseProof({ proof: input.proof, secret: getReleaseProofSecret(), adminId: session.user.id, templateHash: releaseTemplateHash(await getEmailModel()) });
     if (!proof.ok) return NextResponse.json({ error: proof.error }, { status: proof.status });
 
     if (!isEmailServerConfigured && !isDevAuthEnabled) {

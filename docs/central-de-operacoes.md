@@ -148,3 +148,12 @@ Rollback:
 ## 15. Testes
 
 `npm run db:local` em um terminal e `npm run test:purge` em outro. Os casos desta área estão em `tests/purge/operations.test.ts`. O projeto não tem script de lint.
+
+## Modelo padrão dos e-mails
+
+- Admin > **E-mails do sistema** (só Super Administrador) tem o painel **Modelo padrão dos e-mails**: escolha um modelo e confirme. Vale para todos os envios novos (até 30 s para propagar). A troca fica na auditoria (`emails.model_change`).
+- O modelo fica na tabela `AppSetting` (chave `email.model`). Sem registro, sem tabela ou valor inválido, vale `default`; enviar e-mail nunca falha por causa disso.
+- Modelos: `default` (logo Gringoou) e `gringo` (logo Gringo). Todos usam o mesmo layout (`lib/email-layout.ts`).
+- Para adicionar um modelo: incluir em `EMAIL_MODELS` (`lib/email-layout.ts`) e colocar a imagem em `public/assets/email/`. Ele aparece sozinho no seletor.
+- As imagens dos e-mails são URLs públicas (`https://www.gringoou.com/assets/email/...`): só aparecem para quem recebe depois do deploy.
+- Trocar o modelo muda o comprovante do teste da liberação da lista de espera: é preciso refazer o teste antes de liberar.

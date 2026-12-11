@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { emailFrom, isEmailServerConfigured, isInvalidEmailSender, sendTransactionalEmail } from '@/lib/email-auth';
 import { isDevAuthEnabled } from '@/lib/dev-magic-links';
+import { getEmailModel } from '@/lib/email-model';
 import { EMAIL_TEMPLATES, EMAIL_TEMPLATE_GROUP_LABEL, findEmailTemplate } from '@/lib/email-templates';
 import { consumeRateLimit } from '@/lib/rate-limit';
 import { requireRootSession } from '@/lib/root-admin';
@@ -21,10 +22,12 @@ export async function GET() {
   const { response } = await requireRootSession();
   if (response) return response;
 
+  const model = await getEmailModel();
   return NextResponse.json({
     delivery: deliveryStatus(),
     groups: EMAIL_TEMPLATE_GROUP_LABEL,
-    templates: EMAIL_TEMPLATES.map(({ render, ...meta }) => ({ ...meta, ...render() })),
+    model,
+    templates: EMAIL_TEMPLATES.map(({ render, ...meta }) => ({ ...meta, ...render(model) })),
   });
 }
 
@@ -63,7 +66,7 @@ export async function POST(request: Request) {
   });
   if (!limit.allowed) return NextResponse.json({ error: 'Muitos testes. Tente novamente mais tarde.' }, { status: 429 });
 
-  const message = template.render();
+  const message = template.render(await getEmailModel());
   const html = /<body[^>]*>/i.test(message.html)
     ? message.html.replace(/<body[^>]*>/i, (tag) => `${tag}${TEST_NOTICE_HTML}`)
     : `${TEST_NOTICE_HTML}${message.html}`;
