@@ -86,11 +86,26 @@ enum ReactionType {
 enum SuggestionCategory {
   FUNCTIONALITY
   IMPROVEMENT
+  BUG
+  USABILITY
+  PERFORMANCE
+  DIFFICULTY
+  GENERAL
 }
 
 enum SuggestionStatus {
   NEW
   REVIEWED
+  IN_PROGRESS
+  RESOLVED
+  DISMISSED
+}
+
+enum FeedbackPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
 }
 
 enum FriendRequestStatus {
@@ -992,6 +1007,18 @@ model Suggestion {
   category  SuggestionCategory
   message   String             @db.Text
   status    SuggestionStatus   @default(NEW)
+  /// Campos da Central de Feedbacks. Todos opcionais: os registros antigos continuam válidos.
+  title         String?
+  module        String?
+  priority      FeedbackPriority @default(NORMAL)
+  assigneeId    String?
+  /// Só para a equipe: nunca sai em exportação nem em resposta ao usuário.
+  internalNotes String?          @db.Text
+  duplicateOfId String?
+  sentryIssueId String?
+  sentryEventId String?
+  /// Contexto técnico mínimo enviado junto (rota, versão). Sem conteúdo digitado nem dados pessoais.
+  context       Json?
   userId    String
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
@@ -999,6 +1026,7 @@ model Suggestion {
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
+  @@index([sentryIssueId])
 }
 
 /// Regra de UTM por tipo de link. Só guarda OVERRIDES dos padrões definidos em lib/utm.ts (sem linha = usa o padrão).
@@ -1491,4 +1519,57 @@ model AdNotification {
 
   @@index([adAccountId, createdAt])
   @@index([adAccountId, readAt])
+}
+
+/// Política de acesso: cada linha é uma versão completa e imutável (só inserção). A maior versão vale.
+/// Guarda apenas BLOQUEIOS sobre o que o código já permite; sem nenhuma linha, vale o padrão do código.
+model AccessPolicyRevision {
+  id        String   @id @default(cuid())
+  version   Int      @unique
+  /// { "ROLE": ["permissao.bloqueada"] }
+  denials   Json
+  /// O que mudou em relação à versão anterior.
+  changes   Json
+  note      String?
+  actorId   String
+  createdAt DateTime @default(now())
+}
+
+/// Histórico das ações administrativas (só inserção; o app não altera nem apaga). Sem dados pessoais.
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actorRole  String
+  action     String
+  targetType String
+  targetIds  String[] @default([])
+  result     String   @default("success")
+  reason     String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action, createdAt])
+  @@index([actorId, createdAt])
+}
+
+/// Credenciais gerenciadas pelo painel, sempre cifradas (AES-256-GCM, chave em INTEGRATIONS_MASTER_KEY).
+/// Sem linha para o provedor, vale a variável de ambiente.
+model IntegrationConfig {
+  provider        String    @id
+  /// Em uso. Nulo = variável de ambiente.
+  active          Json?
+  /// Salva e ainda não ativada.
+  candidate       Json?
+  /// Ativa anterior, para rollback.
+  previous        Json?
+  /// Desligada de propósito: nem a variável de ambiente é usada.
+  disabled        Boolean   @default(false)
+  version         Int       @default(0)
+  candidateTestOk Boolean?
+  lastTestAt      DateTime?
+  lastTestOk      Boolean?
+  lastTestMessage String?
+  updatedById     String
+  updatedAt       DateTime  @updatedAt
 }
