@@ -9,12 +9,18 @@ import { getJobsPage } from '@/lib/server/jobs';
 import { getProfileData } from '@/lib/server/profile';
 import { redirect } from 'next/navigation';
 import { PanelsDictionary } from '@/components/i18n/PanelsDictionary';
+import { ROOT_ADMIN_SECTIONS } from '@/lib/admin-sections';
+import { isRootAdminEmail } from '@/lib/root-admin';
 
 export default async function CatchAllPage({ params }: { params: Promise<{ slug: string[] }> }) {
   const [{ slug }, session] = await Promise.all([params, getCachedServerAuthSession()]);
 
   if (slug[0] === 'profissional' && slug[1]) {
     redirect(`/perfil/${encodeURIComponent(slug[1])}`);
+  }
+  // Defesa em profundidade: as telas exclusivas nem são montadas para outra pessoa (as APIs também recusam).
+  if (slug[0] === 'admin' && ROOT_ADMIN_SECTIONS.has(slug[1] ?? '') && !isRootAdminEmail(session?.user?.email)) {
+    redirect('/admin');
   }
   let initialCommunityData: CommunityInitialData | undefined;
   let initialBusinessesData: BusinessesInitialData | undefined;

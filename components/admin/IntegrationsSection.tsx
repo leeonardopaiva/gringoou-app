@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui';
 import { InfoTip } from '@/components/ui/InfoTip';
 import StripeIntegrationPanel from '@/components/admin/StripeIntegrationPanel';
 import TwilioIntegrationPanel from '@/components/admin/TwilioIntegrationPanel';
+import ManagedCredentialsPanel from '@/components/admin/ops/ManagedCredentialsPanel';
 import type { IntegrationState, IntegrationStatus } from '@/lib/integrations';
 import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
@@ -17,7 +18,7 @@ const STATUS: Record<IntegrationStatus, { label: string; dot: string; chip: stri
   missing: { label: 'Não configurada', dot: 'bg-slate-300', chip: 'bg-slate-100 text-slate-500' },
 };
 
-/** Painel de integrações: mostra quais APIs externas estão ligadas e o que falta configurar. */
+/** Painel de integrações (a lista abaixo mostra só o ambiente; as credenciais gerenciáveis têm painel próprio): mostra quais APIs externas estão ligadas e o que falta configurar. */
 export default function IntegrationsSection() {
   const { tx } = useLanguage();
   const { showToast } = useToast();
@@ -65,6 +66,7 @@ export default function IntegrationsSection() {
         </button>
       </div>
 
+      <ManagedCredentialsPanel />
       <StripeIntegrationPanel />
       <TwilioIntegrationPanel />
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { BULK_DELETE_MAX, BULK_ENTITIES, executeBulkDelete, previewBulkDelete } from '@/lib/admin-bulk-delete';
 import { requireAdminSession } from '@/lib/require-admin';
 import { logAdminAction } from '@/lib/admin-audit';
+import { permissionBlock } from '@/lib/authz/guard';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -34,8 +35,12 @@ export async function POST(request: Request) {
   const ids = Array.from(new Set(parsed.data.ids));
 
   // Exclusão definitiva é só do administrador (moderadores usam as ações reversíveis da moderação).
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('content.bulk-delete');
   if (response) return response;
+  // Revogar um módulo também vale para a exclusão em lote dele.
+  const modulePermission = ({ business: 'businesses.manage', event: 'events.manage', banner: 'banners.manage', news: 'news.manage' } as Record<string, string>)[entity];
+  const blocked = modulePermission ? await permissionBlock({ role: session.user.role, email: session.user.email }, modulePermission) : null;
+  if (blocked) return blocked;
 
   if (dryRun) {
     return NextResponse.json({ ...(await previewBulkDelete(entity, ids)), confirmation: BULK_CONFIRMATION });

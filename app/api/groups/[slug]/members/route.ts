@@ -3,12 +3,15 @@ import { NextResponse } from 'next/server';
 import { getServerAuthSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { joinMockGroup, leaveMockGroup, USE_MOCKS } from '@/lib/server/mocks';
+import { permissionBlock } from '@/lib/authz/guard';
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
 export async function POST(_request: Request, context: RouteContext) {
   const session = await getServerAuthSession();
   if (!session?.user?.id) return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
+  const forbidden = await permissionBlock(session.user, 'groups.join');
+  if (forbidden) return forbidden;
   const { slug } = await context.params;
 
   if (USE_MOCKS) {

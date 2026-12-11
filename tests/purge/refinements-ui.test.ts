@@ -67,7 +67,7 @@ describe('Admin > E-mails do sistema', () => {
   });
   test('item de menu e tela só para o administrador raiz; prévia em iframe sem scripts', () => {
     assert.match(read('components/admin/AdminShell.tsx'), /\/admin\/emails[^}]*rootOnly: true/);
-    assert.match(read('components/app/workspaces/AdminWorkspace.tsx'), /segment === 'emails'/);
+    assert.match(read('components/app/workspaces/AdminWorkspace.tsx'), /emails: <EmailTemplatesSection/);
     assert.match(read('components/admin/EmailTemplatesSection.tsx'), /sandbox=""/);
   });
 });

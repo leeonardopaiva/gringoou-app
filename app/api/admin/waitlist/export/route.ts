@@ -11,7 +11,7 @@ const STATUSES = ['PENDING', 'INVITED', 'ACTIVE'] as const;
  * com `country` exporta só aquele país/região ("__none__" = quem não informou o país).
  */
 export async function GET(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('invites.manage');
   if (response) return response;
 
   const { searchParams } = new URL(request.url);

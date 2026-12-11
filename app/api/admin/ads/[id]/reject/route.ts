@@ -12,7 +12,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 const rejectionSchema = z.object({ reason: z.string().trim().min(5).max(1000), refund: z.boolean().optional() });
 
 export async function POST(request: Request, context: RouteContext) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('ads.moderate');
   if (response || !session) return response;
 
   const parsed = rejectionSchema.safeParse(await request.json().catch(() => null));

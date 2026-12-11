@@ -6,7 +6,7 @@ import { deleteNewsArticle, updateNewsArticle } from '@/lib/server/news-articles
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, { params }: RouteContext) {
-  const { response } = await requireModerationSession();
+  const { response } = await requireModerationSession('news.manage');
   if (response) return response;
 
   const parsed = newsArticleInputSchema.safeParse(await request.json().catch(() => null));
@@ -20,7 +20,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 }
 
 export async function DELETE(_request: Request, { params }: RouteContext) {
-  const { session, response } = await requireModerationSession();
+  const { session, response } = await requireModerationSession('news.manage');
   if (response || !session) return response;
   // Exclusão definitiva é só do administrador (moderador despublica, que é reversível).
   if (session.user.role !== 'ADMIN') return NextResponse.json({ error: 'A exclusão definitiva é só do administrador.' }, { status: 403 });

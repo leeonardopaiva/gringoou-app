@@ -64,6 +64,7 @@ const nextConfig: NextConfig = {
       { source: '/noticias', destination: '/news', permanent: true },
       { source: '/convite/:username', destination: '/invites/:username', permanent: true },
       { source: '/admin/noticias', destination: '/admin/news', permanent: true },
+      { source: '/admin/breakers', destination: '/admin/features', permanent: true },
       { source: '/admin/convites', destination: '/admin/invites', permanent: true },
       { source: '/negocios', destination: '/businesses', permanent: true },
       { source: '/negocios/:path*', destination: '/businesses/:path*', permanent: true },

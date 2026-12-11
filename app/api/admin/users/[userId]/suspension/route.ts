@@ -25,7 +25,7 @@ const fail = (error: unknown) => {
 
 /** Suspende o acesso do usuário (login e sessão). Corpo opcional: { reason, removeContent }. */
 export async function POST(request: Request, context: Context) {
-  const { session, response } = await requireModerationSession();
+  const { session, response } = await requireModerationSession('users.suspend');
   if (response || !session) return response;
   const { userId } = await context.params;
   if (!idSchema.safeParse(userId).success) return NextResponse.json({ error: 'Usuário não encontrado.' }, { status: 404 });
@@ -50,7 +50,7 @@ export async function POST(request: Request, context: Context) {
 
 /** Reativa o acesso do usuário. */
 export async function DELETE(_request: Request, context: Context) {
-  const { session, response } = await requireModerationSession();
+  const { session, response } = await requireModerationSession('users.suspend');
   if (response || !session) return response;
   const { userId } = await context.params;
   if (!idSchema.safeParse(userId).success) return NextResponse.json({ error: 'Usuário não encontrado.' }, { status: 404 });

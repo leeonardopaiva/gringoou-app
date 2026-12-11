@@ -11,7 +11,7 @@ const bodySchema = z.object({ action: z.enum(['hide', 'dismiss', 'delete']) });
  * - hide: mantém oculto; - dismiss: denúncia improcedente (limpa as denúncias e reexibe); - delete: apaga o comentário.
  */
 export async function POST(request: Request, context: RouteContext) {
-  const { response } = await requireModerationSession();
+  const { response } = await requireModerationSession('moderation.reports');
   if (response) return response;
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));

@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 
 export async function POST(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('content.import');
 
   if (response) {
     return response;

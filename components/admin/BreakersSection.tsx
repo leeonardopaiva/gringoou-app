@@ -13,7 +13,7 @@ import { getUserErrorMessage, sanitizeUserMessage } from '@/lib/user-error';
 
 type ApiBreaker = BreakerView & { group: string };
 
-/** Admin > Disjuntores (administrador raiz): pausa e religa funções sem deploy, com motivo e confirmação. */
+/** Admin > Funcionalidades (administrador raiz): pausa e religa funções sem deploy, com motivo e confirmação. */
 export default function BreakersSection() {
   const { tx } = useLanguage();
   const { showToast } = useToast();
@@ -30,13 +30,13 @@ export default function BreakersSection() {
     try {
       const response = await fetch('/api/admin/breakers', { cache: 'no-store' });
       const payload = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(sanitizeUserMessage(payload?.error, 'Não foi possível carregar os disjuntores.'));
+      if (!response.ok) throw new Error(sanitizeUserMessage(payload?.error, 'Não foi possível carregar as funcionalidades.'));
       setItems(payload.breakers ?? []);
       setGroups(payload.groups ?? {});
       setStorage(payload.storage ?? null);
       setReasonMax(payload.reasonMax ?? 300);
     } catch (error) {
-      showToast(getUserErrorMessage(error, 'Não foi possível carregar os disjuntores.'), 'error');
+      showToast(getUserErrorMessage(error, 'Não foi possível carregar as funcionalidades.'), 'error');
     } finally {
       setLoading(false);
     }
@@ -84,8 +84,8 @@ export default function BreakersSection() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-5 sm:p-8">
       <header className="space-y-1">
-        <h1 className="text-h2 font-bold text-foreground">{tx('Disjuntores')}</h1>
-        <p className="text-sm text-slate-600">{tx('Pause uma função em caso de urgência, sem precisar de deploy. Cada mudança fica registrada com o motivo.')}</p>
+        <h1 className="text-h2 font-bold text-foreground">{tx('Funcionalidades')}</h1>
+        <p className="text-sm text-slate-600">{tx('Pause ou religue funções sem deploy. Pausar nunca apaga o que já existe. Cada mudança fica registrada com o motivo; para restringir só um perfil, use Perfis e permissões.')}</p>
       </header>
 
       {storage === 'memory' ? (

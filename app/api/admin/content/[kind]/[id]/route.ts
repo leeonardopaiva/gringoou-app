@@ -17,7 +17,7 @@ const deleteSchema = z.object({ reason: z.string().trim().max(300).optional() })
 
 /** Apagar/ocultar (reversível) ou restaurar, por PATCH { action, reason? }. */
 export async function PATCH(request: Request, context: Context) {
-  const { session, response } = await requireModerationSession();
+  const { session, response } = await requireModerationSession('moderation.content');
   if (response || !session) return response;
   const { kind: rawKind, id } = await context.params;
   const kind = parseKind(rawKind);
@@ -40,7 +40,7 @@ export async function PATCH(request: Request, context: Context) {
 
 /** Exclusão definitiva. */
 export async function DELETE(request: Request, context: Context) {
-  const { session, response } = await requireModerationSession();
+  const { session, response } = await requireModerationSession('moderation.content');
   if (response || !session) return response;
   // Exclusão definitiva é só do administrador; a moderação usa apagar/ocultar, que é reversível.
   if (session.user.role !== 'ADMIN') return NextResponse.json({ error: 'A exclusão definitiva é só do administrador.' }, { status: 403 });

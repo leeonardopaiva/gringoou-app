@@ -17,6 +17,11 @@ import UtmSection from '@/components/admin/UtmSection';
 import IntegrationsSection from '@/components/admin/IntegrationsSection';
 import EmailTemplatesSection from '@/components/admin/EmailTemplatesSection';
 import BreakersSection from '@/components/admin/BreakersSection';
+import OperationsOverviewSection from '@/components/admin/ops/OperationsOverviewSection';
+import PermissionsSection from '@/components/admin/ops/PermissionsSection';
+import MonitoringSection from '@/components/admin/ops/MonitoringSection';
+import FeedbackSection from '@/components/admin/ops/FeedbackSection';
+import AuditSection from '@/components/admin/ops/AuditSection';
 import ContentModerationSection from '@/components/admin/ContentModerationSection';
 import NewsEditorialSection from '@/components/admin/NewsEditorialSection';
 import { UserRole, type User } from '@/types';
@@ -72,14 +77,20 @@ const AdminWorkspaceContent: React.FC<AdminWorkspaceProps> = ({ currentUser, pat
     return <AdminShell user={currentUser}><InvitesSection /></AdminShell>;
   }
 
-  if (segment === 'integrations' || segment === 'emails' || segment === 'breakers' || segment === 'plans' || segment === 'coupons') {
-    return (
-      <AdminShell user={currentUser}>
-        <RootOnly>
-          {segment === 'integrations' ? <IntegrationsSection /> : segment === 'emails' ? <EmailTemplatesSection defaultEmail={currentUser.email} /> : segment === 'breakers' ? <BreakersSection /> : segment === 'plans' ? <AdPlansSection /> : <AdCouponsSection />}
-        </RootOnly>
-      </AdminShell>
-    );
+  const rootSections: Record<string, React.ReactNode> = {
+    operations: <OperationsOverviewSection />,
+    integrations: <IntegrationsSection />,
+    features: <BreakersSection />,
+    permissions: <PermissionsSection />,
+    monitoring: <MonitoringSection />,
+    feedback: <FeedbackSection />,
+    emails: <EmailTemplatesSection defaultEmail={currentUser.email} />,
+    audit: <AuditSection />,
+    plans: <AdPlansSection />,
+    coupons: <AdCouponsSection />,
+  };
+  if (Object.hasOwn(rootSections, segment)) {
+    return <AdminShell user={currentUser}><RootOnly>{rootSections[segment]}</RootOnly></AdminShell>;
   }
 
   if (segment === 'marketing') {

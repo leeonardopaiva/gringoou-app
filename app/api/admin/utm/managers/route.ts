@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 /** Concessão da permissão "Gerenciar UTM": somente administradores. */
 export async function GET() {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('utm.grant');
   if (response) return response;
   const users = await prisma.user.findMany({
     where: { canManageUtm: true },
@@ -20,7 +20,7 @@ export async function GET() {
 const grantSchema = z.object({ email: z.string().trim().email('Informe um e-mail válido.') });
 
 export async function POST(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('utm.grant');
   if (response) return response;
   const parsed = grantSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Dados inválidos.' }, { status: 400 });
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('utm.grant');
   if (response) return response;
   const userId = new URL(request.url).searchParams.get('userId');
   if (!userId) return NextResponse.json({ error: 'Usuário inválido.' }, { status: 400 });

@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { findRegionByKey } from '@/lib/region-store';
+import { protectedAccountViolation } from '@/lib/protected-accounts';
 import { requireAdminSession } from '@/lib/require-admin';
 import { validateUsernameValue } from '@/lib/username';
 import { adminUserSchema } from '@/lib/validators';
@@ -33,7 +34,7 @@ const deleteUserSchema = z.object({
 });
 
 export async function GET(request: Request, context: RouteContext) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('users.delete');
   if (response) return response;
   const { userId } = await context.params;
   const params = new URL(request.url).searchParams;
@@ -61,7 +62,7 @@ export async function GET(request: Request, context: RouteContext) {
 }
 
 export async function PUT(request: Request, context: RouteContext) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('users.manage');
 
   if (response) {
     return response;
@@ -87,6 +88,7 @@ export async function PUT(request: Request, context: RouteContext) {
     select: {
       id: true,
       role: true,
+      email: true,
     },
   });
 
@@ -114,6 +116,16 @@ export async function PUT(request: Request, context: RouteContext) {
         { status: 400 },
       );
     }
+  }
+
+  const violation = protectedAccountViolation({
+    actorEmail: session.user.email,
+    target: targetUser,
+    next: { email: parsed.data.email, role: parsed.data.role },
+  });
+  if (violation) {
+    logAdminAction({ actor: { id: session.user.id, role: session.user.role }, action: 'access.denied', targetType: 'user', targetIds: [userId], result: 'denied' });
+    return NextResponse.json({ error: violation, code: 'PROTECTED_ACCOUNT' }, { status: 403 });
   }
 
   const region = await findRegionByKey(parsed.data.regionKey);
@@ -207,7 +219,7 @@ export async function PUT(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(request: Request, context: RouteContext) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('users.delete');
 
   if (response) {
     return response;

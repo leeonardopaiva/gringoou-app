@@ -3,7 +3,7 @@ import { requireModerationSession } from '@/lib/require-moderation';
 import { prisma } from '@/lib/prisma';
 
 export async function GET() {
-  const { response } = await requireModerationSession();
+  const { response } = await requireModerationSession('moderation.reports');
   if (response) return response;
   const reports = await prisma.communityGroupReport.findMany({
     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],

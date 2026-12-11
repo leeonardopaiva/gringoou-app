@@ -46,7 +46,7 @@ const aggregateItems = <TKey extends string>(
 };
 
 export async function GET(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('analytics.read');
 
   if (response) {
     return response;

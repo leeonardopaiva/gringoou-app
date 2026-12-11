@@ -5,7 +5,7 @@ import { newsPath } from '@/lib/news-url';
 
 /** Fila de comentários de notícias denunciados (os mais denunciados primeiro). */
 export async function GET() {
-  const { response } = await requireModerationSession();
+  const { response } = await requireModerationSession('moderation.reports');
   if (response) return response;
 
   const comments = await prisma.newsComment.findMany({

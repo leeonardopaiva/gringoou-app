@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: RouteContext) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('invites.manage');
   if (response) return response;
 
   const { id } = await params;
@@ -21,7 +21,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 }
 
 export async function POST(_request: Request, { params }: RouteContext) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('invites.manage');
   if (response || !session) return response;
 
   const { id } = await params;

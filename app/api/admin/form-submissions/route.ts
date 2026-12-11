@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 
 /** Caixa de entrada dos formulários públicos (somente ADMIN com a confirmação por SMS, como o resto do painel). */
 export async function GET(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('invites.manage');
   if (response) return response;
 
   const { searchParams } = new URL(request.url);

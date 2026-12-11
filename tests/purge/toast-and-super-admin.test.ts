@@ -21,7 +21,8 @@ describe('texto "Acesso restrito ao Super Administrador."', () => {
 
   test('as telas só do administrador raiz (E-mails do sistema e Disjuntores) passam pelo mesmo aviso', () => {
     const workspace = read('components/app/workspaces/AdminWorkspace.tsx');
-    assert.match(workspace, /<RootOnly>[\s\S]*BreakersSection[\s\S]*<\/RootOnly>/);
+    assert.match(workspace, /features: <BreakersSection \/>/);
+    assert.match(workspace, /<RootOnly>\{rootSections\[segment\]\}<\/RootOnly>/);
     assert.match(workspace, /EmailTemplatesSection/);
   });
 });

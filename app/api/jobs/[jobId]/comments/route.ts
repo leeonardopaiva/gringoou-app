@@ -4,6 +4,7 @@ import { sessionEnded } from '@/lib/require-session';
 import { prisma } from '@/lib/prisma';
 import { commentSchema } from '@/lib/validators';
 import { addMockJobComment, getMockJobComments, USE_MOCKS } from '@/lib/server/mocks';
+import { permissionBlock } from '@/lib/authz/guard';
 
 type Context = { params: Promise<{ jobId: string }> };
 
@@ -83,6 +84,8 @@ export async function POST(request: Request, context: Context) {
   if (!session?.user?.id || !session.user.onboardingCompleted) {
     return NextResponse.json({ error: 'Entre na sua conta para comentar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'comments.create');
+  if (forbidden) return forbidden;
 
   const { jobId } = await context.params;
   const body = await request.json();

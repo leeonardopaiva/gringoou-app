@@ -7,7 +7,7 @@ type RouteContext = { params: Promise<{ reportId: string }> };
 const bodySchema = z.object({ status: z.enum(['RESOLVED', 'DISMISSED']) });
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const { session, response } = await requireModerationSession();
+  const { session, response } = await requireModerationSession('moderation.reports');
   if (response) return response;
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));

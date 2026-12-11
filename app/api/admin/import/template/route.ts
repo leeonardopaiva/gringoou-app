@@ -5,7 +5,7 @@ import { requireAdminSession } from '@/lib/require-admin';
 export const runtime = 'nodejs';
 
 export async function GET() {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('content.import');
 
   if (response) {
     return response;

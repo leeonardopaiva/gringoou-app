@@ -13,7 +13,7 @@ const createInviteSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  const { response } = await requireAdminSession();
+  const { response } = await requireAdminSession('invites.manage');
   if (response) return response;
 
   const { searchParams } = new URL(request.url);
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const { session, response } = await requireAdminSession();
+  const { session, response } = await requireAdminSession('invites.manage');
   if (response || !session) return response;
 
   const body = await request.json().catch(() => null);

@@ -4,6 +4,7 @@ import { getServerAuthSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { friendRequestCreateSchema } from '@/lib/validators';
 import { sendMockFriendRequest, USE_MOCKS } from '@/lib/server/mocks';
+import { permissionBlock } from '@/lib/authz/guard';
 
 const userSelect = {
   id: true,
@@ -49,6 +50,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'friends.request');
+  if (forbidden) return forbidden;
 
   const body = await request.json().catch(() => null);
   const parsed = friendRequestCreateSchema.safeParse(body);

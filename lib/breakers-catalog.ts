@@ -9,7 +9,7 @@
  *   'failOpen' = segue como se estivesse ativo (baixo risco); 'failClosed' = trata como pausado (envio em massa).
  */
 
-export type BreakerGroup = 'emails' | 'forms' | 'signups' | 'locked';
+export type BreakerGroup = 'modules' | 'emails' | 'forms' | 'signups' | 'locked';
 export type BreakerFailMode = 'failOpen' | 'failClosed';
 
 export type BreakerDefinition = {
@@ -25,13 +25,29 @@ export type BreakerDefinition = {
 };
 
 export const BREAKER_GROUPS: Record<BreakerGroup, string> = {
+  modules: 'Funções da comunidade',
   emails: 'E-mails automáticos',
   forms: 'Formulários públicos',
   signups: 'Novas entradas',
   locked: 'Essenciais (sempre ativos)',
 };
 
+// Funções da comunidade: pausam só a CRIAÇÃO/interação. O que já existe continua visível e nada é apagado.
+const moduleBreaker = (key: string, label: string, effect: string, userMessage: string): BreakerDefinition =>
+  ({ key, label, group: 'modules', effect, userMessage, essential: false, failMode: 'failOpen' });
+
 export const BREAKERS: readonly BreakerDefinition[] = [
+  moduleBreaker('module.posts', 'Publicações', 'Ninguém publica no feed nem nos grupos. As publicações existentes continuam visíveis.', 'Novas publicações estão pausadas por enquanto.'),
+  moduleBreaker('module.reactions', 'Curtidas', 'Ninguém curte publicações. As curtidas existentes continuam.', 'As curtidas estão pausadas por enquanto.'),
+  moduleBreaker('module.comments', 'Comentários', 'Ninguém comenta em publicações, vagas, moradias e notícias. Os comentários existentes continuam visíveis.', 'Os comentários estão pausados por enquanto.'),
+  moduleBreaker('module.group-creation', 'Criação de grupos', 'Ninguém abre grupo novo. Os grupos existentes funcionam normalmente.', 'A criação de grupos está pausada por enquanto.'),
+  moduleBreaker('module.marketplace', 'Anúncios no Marketplace', 'Ninguém cria anúncio novo. Os anúncios existentes e as conversas continuam.', 'Novos anúncios no Marketplace estão pausados por enquanto.'),
+  moduleBreaker('module.events', 'Cadastro de eventos', 'Ninguém cadastra evento novo. Os eventos existentes continuam visíveis.', 'O cadastro de eventos está pausado por enquanto.'),
+  moduleBreaker('module.businesses', 'Cadastro de negócios', 'Ninguém cadastra negócio novo. Os negócios existentes continuam visíveis.', 'O cadastro de negócios está pausado por enquanto.'),
+  moduleBreaker('module.jobs', 'Publicação de vagas', 'Ninguém publica vaga nova. As vagas existentes continuam visíveis.', 'A publicação de vagas está pausada por enquanto.'),
+  moduleBreaker('module.housing', 'Anúncios de moradia', 'Ninguém publica moradia nova. As existentes continuam visíveis.', 'Novos anúncios de moradia estão pausados por enquanto.'),
+  moduleBreaker('module.messaging', 'Envio de mensagens', 'Ninguém envia mensagem no chat. As conversas continuam legíveis.', 'O envio de mensagens está pausado por enquanto.'),
+  moduleBreaker('module.assistant', 'Assistente Gringo', 'O assistente de IA para de responder.', 'O assistente está pausado por enquanto.'),
   {
     key: 'email.access-granted',
     label: 'E-mail "Acesso liberado"',
@@ -125,7 +141,7 @@ export const BREAKERS: readonly BreakerDefinition[] = [
   },
   {
     key: 'lock.breakers',
-    label: 'Esta tela de disjuntores',
+    label: 'Esta tela de Funcionalidades',
     group: 'locked',
     effect: 'Pausar impediria de religar o que foi pausado.',
     essential: true,

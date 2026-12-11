@@ -10,6 +10,7 @@ import { findRegionByKey } from '@/lib/region-store';
 import { slugify, uniqueSlug } from '@/lib/slug';
 import { businessSchema } from '@/lib/validators';
 import { getBusinessesPage } from '@/lib/server/businesses';
+import { permissionBlock } from '@/lib/authz/guard';
 
 const createBusinessSchema = businessSchema.extend({
   adAccountId: z.string().cuid().optional(),
@@ -39,6 +40,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'businesses.create');
+  if (forbidden) return forbidden;
 
   const rateLimit = await consumeRateLimit({
     scope: 'business:create',

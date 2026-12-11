@@ -7,6 +7,7 @@ import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/
 import { findRegionByKey } from '@/lib/region-store';
 import { marketplaceCreateSchema } from '@/lib/validators';
 import { marketplaceUseCases } from '@/lib/server/marketplace-usecases';
+import { permissionBlock } from '@/lib/authz/guard';
 
 export async function GET(request: Request) {
   const session = await getServerAuthSession();
@@ -50,6 +51,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Sua sessão expirou. Entre novamente para continuar.' }, { status: 401 });
   }
+  const forbidden = await permissionBlock(session.user, 'marketplace.listings.create');
+  if (forbidden) return forbidden;
 
   const rateLimit = await consumeRateLimit({
     scope: 'marketplace:create',

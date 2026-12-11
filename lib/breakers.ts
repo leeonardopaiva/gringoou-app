@@ -11,7 +11,8 @@ import { BREAKER_REASON_MAX, getBreakerDefinition, type BreakerRecord } from '@/
  * avisa quando é esse o caso. Cada disjuntor é uma chave `gringoou:breaker:<chave>` com um JSON pequeno.
  *
  * Leitura de rotina usa cache de até 15 s por instância; a liberação em lote, o teste e a tela leem direto
- * (`fresh: true`). Se a leitura falhar: failOpen segue como ativo; failClosed trata como pausado.
+ * (`fresh: true`). Se a leitura falhar, vale o último estado que esta instância leu (para uma falha não religar o
+ * que foi pausado); sem leitura anterior: failOpen segue como ativo e failClosed trata como pausado.
  * Disjuntor essencial NUNCA abre, mesmo que exista um valor guardado.
  */
 
@@ -114,8 +115,13 @@ export async function checkBreaker(key: string, options: { fresh?: boolean } = {
   try {
     record = await getBreakerStore().get(key);
   } catch (error) {
-    unreadable = true;
     console.error('[breaker] não foi possível ler o estado', key, error instanceof Error ? error.message : 'unknown');
+    const last = cache.get(key);
+    if (last && !last.unreadable) {
+      cache.set(key, { ...last, at: now });
+      return resolve(last.record, false, definition.failMode);
+    }
+    unreadable = true;
   }
   cache.set(key, { at: now, record, unreadable });
   return resolve(record, unreadable, definition.failMode);

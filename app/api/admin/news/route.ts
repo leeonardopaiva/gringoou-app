@@ -11,7 +11,7 @@ const parseDate = (value: string | null, endOfDay = false) => {
 
 /** Listagem editorial — apenas MODERATOR/ADMIN (validado no servidor). */
 export async function GET(request: Request) {
-  const { response } = await requireModerationSession();
+  const { response } = await requireModerationSession('news.manage');
   if (response) return response;
 
   const { searchParams } = new URL(request.url);
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const { session, response } = await requireModerationSession();
+  const { session, response } = await requireModerationSession('news.manage');
   if (response || !session) return response;
 
   const parsed = newsArticleInputSchema.safeParse(await request.json().catch(() => null));

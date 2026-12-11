@@ -397,6 +397,6 @@ describe('disjuntores (banco local, Upstash ausente = memória, SMTP de mentira)
       assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(read(path)), false, `${path} tem cor solta`);
     }
     assert.match(read('app/styleguide/page.tsx'), /BreakerCard/);
-    assert.match(read('components/app/workspaces/AdminWorkspace.tsx'), /segment === 'breakers'/);
+    assert.match(read('components/app/workspaces/AdminWorkspace.tsx'), /features: <BreakersSection \/>/);
   });
 });

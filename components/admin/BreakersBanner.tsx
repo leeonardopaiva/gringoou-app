@@ -26,7 +26,7 @@ export default function BreakersBanner() {
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-300 bg-amber-100 px-4 py-2.5 text-sm font-semibold text-amber-900 sm:px-7">
       <TriangleAlert size={16} aria-hidden="true" className="shrink-0" />
       <span>{tx('Há funções pausadas')}: {paused.map((item) => tx(item.label)).join(', ')}.</span>
-      {isRoot ? <Link href="/admin/breakers" className="underline underline-offset-2">{tx('Abrir disjuntores')}</Link> : null}
+      {isRoot ? <Link href="/admin/features" className="underline underline-offset-2">{tx('Abrir funcionalidades')}</Link> : null}
     </div>
   );
 }
