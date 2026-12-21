@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { exportWaitlistCsv } from '@/lib/invites';
+import { exportWaitlistCsv, parseWaitlistScope } from '@/lib/invites';
 import { requireAdminSession } from '@/lib/require-admin';
 
 export const runtime = 'nodejs';
@@ -19,13 +19,18 @@ export async function GET(request: Request) {
   const country = searchParams.get('country') || undefined;
   const search = searchParams.get('q') || undefined;
 
+  const region = parseWaitlistScope(searchParams.get('scope'));
+
   const { csv } = await exportWaitlistCsv({
+    scope: region,
     search,
     country,
     status: STATUSES.find((item) => item === status) ?? undefined,
   });
 
-  const scope = country ? (country === '__none__' ? 'sem-pais' : country.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()) : 'completa';
+  const countryScope = country ? (country === '__none__' ? 'sem-pais' : country.normalize('NFD').replace(/[^\w]+/g, '-').toLowerCase()) : null;
+  const regionScope = region === 'br' ? 'brasil' : region === 'external' ? 'externo' : null;
+  const scope = [regionScope, countryScope].filter(Boolean).join('-') || 'completa';
   const day = new Date().toISOString().slice(0, 10);
 
   return new NextResponse(csv, {

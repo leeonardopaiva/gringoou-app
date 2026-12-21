@@ -13,6 +13,7 @@ import {
 import { COUNTRY_CALLING_CODE_OPTIONS } from '@/lib/country-calling-codes';
 import { sanitizeUserMessage } from '@/lib/user-error';
 import { LANDING_SIGNIN_LINK_ENABLED, REFERRAL_INVITE_ENABLED } from '@/lib/landing-config';
+import { BRAZIL_COUNTRY_NAME } from '@/lib/brazil-landing';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { FieldError, FieldLabel, formFieldClassName } from '@/components/ui/FormField';
@@ -45,6 +46,9 @@ export type WaitlistFormViewProps = {
   showInvite?: boolean;
   /** Faz o cartão ocupar a altura do container e centraliza o conteúdo (padding vertical simétrico). Usado no hero. */
   fillHeight?: boolean;
+  /** Troca o título do cartão e o texto do botão (versão Brasil). Já traduzidos. */
+  title?: string;
+  submitLabel?: string;
 };
 
 const FIELD_ORDER: WaitlistField[] = ['name', 'email', 'country'];
@@ -69,6 +73,8 @@ export function WaitlistFormView({
   showSignInLink = false,
   showInvite = false,
   fillHeight = false,
+  title,
+  submitLabel,
 }: WaitlistFormViewProps) {
   const { tx } = useLanguage();
   const [inviteDismissed, setInviteDismissed] = useState(false);
@@ -102,7 +108,7 @@ export function WaitlistFormView({
           </div>
         ) : (
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-2.5" aria-busy={sending}>
-            <h2 className="mb-2 text-center text-2xl font-semibold leading-[1.2] tracking-normal text-ink-3 @md:text-[30px]">{tx('Entre na lista de espera')}</h2>
+            <h2 className="mb-2 text-center text-2xl font-semibold leading-[1.2] tracking-normal text-ink-3 @md:text-[30px]">{title ?? tx('Entre na lista de espera')}</h2>
 
             {/* O seletor "Quero participar como" (SegmentedControl) volta quando o endpoint salvar o papel. */}
 
@@ -160,7 +166,7 @@ export function WaitlistFormView({
                   <option value="">{tx('Selecione o país')}</option>
                   {COUNTRY_CALLING_CODE_OPTIONS.map((option) => (
                     <option key={option.iso2} value={option.country}>
-                      {option.country}
+                      {tx(option.country)}
                     </option>
                   ))}
                 </select>
@@ -206,7 +212,7 @@ export function WaitlistFormView({
                   <span>{tx('Enviando…')}</span>
                 </>
               ) : (
-                tx('Quero entrar na lista de espera')
+                submitLabel ?? tx('Quero entrar na lista de espera')
               )}
             </Button>
           </form>
@@ -229,10 +235,12 @@ export function WaitlistFormView({
  * "A comunidade" e "Para empresas"). Valida no cliente, envia para /api/waitlist (que valida de novo e
  * aplica limite de tentativas e honeypot) e só mostra o sucesso depois de uma resposta OK do servidor.
  */
-export function WaitlistForm({ fillHeight = false, source }: { fillHeight?: boolean; /** Origem fixa da landing que usa o formulário (só "community" ou "business"; o servidor valida). */ source?: 'community' | 'business' } = {}) {
+export function WaitlistForm({ fillHeight = false, source: fixedSource, brazil = false }: { fillHeight?: boolean; /** Origem fixa da landing que usa o formulário (só "community" ou "business"; o servidor valida). */ source?: 'community' | 'business'; /** Versão Brasil: país pré-selecionado e cadastro como interesse em anunciar. */ brazil?: boolean } = {}) {
   const { tx } = useLanguage();
   const idPrefix = useId().replace(/:/g, '');
-  const [values, setValues] = useState<WaitlistValues>({ name: '', email: '', country: '', website: '' });
+  const source = brazil ? 'business' : fixedSource;
+  const initialValues: WaitlistValues = { name: '', email: '', country: brazil ? BRAZIL_COUNTRY_NAME : '', website: '' };
+  const [values, setValues] = useState<WaitlistValues>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<WaitlistFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [status, setStatus] = useState<WaitlistStatus>('idle');
@@ -347,7 +355,7 @@ export function WaitlistForm({ fillHeight = false, source }: { fillHeight?: bool
   };
 
   const backToStart = () => {
-    setValues({ name: '', email: '', country: '', website: '' });
+    setValues(initialValues);
     setFieldErrors({});
     setFormError(null);
     setSubmitted(false);
@@ -370,6 +378,8 @@ export function WaitlistForm({ fillHeight = false, source }: { fillHeight?: bool
         showSignInLink
         showInvite={REFERRAL_INVITE_ENABLED}
         fillHeight={fillHeight}
+        title={brazil ? tx('Você está no Brasil? Ainda não chegamos na sua região.') : undefined}
+        submitLabel={brazil ? tx('Sou empresa e quero anunciar') : undefined}
       />
     </section>
   );

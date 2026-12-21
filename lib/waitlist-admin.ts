@@ -2,7 +2,7 @@ import 'server-only';
 
 import { Prisma, type WaitlistStatus } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { listWaitlistCountries } from '@/lib/invites';
+import { listWaitlistCountries, waitlistScopeWhere, type WaitlistScope } from '@/lib/invites';
 import { WAITLIST_SOURCES } from '@/lib/form-submission-shared';
 
 /** Filtro de origem da lista de espera: uma landing, "sem origem" (entradas antigas) ou nenhum filtro. */
@@ -15,11 +15,14 @@ export type WaitlistAdminFilters = {
   country?: string | null;
   /** "community", "business" ou "__none__" (origem não registrada). */
   source?: string | null;
+  /** "br" ou "external"; sem valor, todos. */
+  scope?: WaitlistScope | null;
   page?: number;
   pageSize?: number;
 };
 
 const baseWhere = (filters: Omit<WaitlistAdminFilters, 'source'>): Prisma.WaitlistEntryWhereInput => ({
+  ...(filters.scope ? { AND: [waitlistScopeWhere(filters.scope)] } : {}),
   ...(filters.status ? { status: filters.status } : {}),
   ...(filters.country ? { country: filters.country === '__none__' ? null : filters.country } : {}),
   ...(filters.search

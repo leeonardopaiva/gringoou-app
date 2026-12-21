@@ -17,6 +17,13 @@ import {
   isGeoRestrictionEnabled,
   verifyGeoBypassToken,
 } from '@/lib/geo-access';
+import {
+  BRAZIL_BUSINESS_PATH,
+  BRAZIL_COUNTRY_CODE,
+  BRAZIL_LANDING_ENABLED,
+  BRAZIL_LANDING_PATH,
+  isBrazilOpenPath,
+} from '@/lib/brazil-landing';
 
 const CANONICAL_HOST = 'gringoou.com';
 // Hosts redirected to the canonical domain. Keeping the OAuth flow on a single
@@ -62,6 +69,8 @@ const PUBLIC_AUTH_PATHS = [
   '/api/waitlist',
   // Active regions (names only): the landing page uses them to offer the right languages.
   '/api/regions',
+  // Cadastro de empresas do Brasil (lista de espera).
+  BRAZIL_BUSINESS_PATH,
 ];
 
 // Paths that stay reachable while the pre-launch gate is active. Everything
@@ -83,6 +92,7 @@ const PRE_LAUNCH_PUBLIC_PATHS = [
   '/api/dev/',
   '/api/waitlist',
   '/api/regions',
+  BRAZIL_BUSINESS_PATH,
   ...PUBLIC_ASSET_PREFIXES,
 ];
 
@@ -268,10 +278,31 @@ export async function middleware(request: NextRequest) {
 
     const blocked = isGeoBlockEnabled() ? isCountryBlocked(country) : isCountryBlockedByList(country);
 
-    if (!isExempt && !isFounder && blocked) {
+    const isBrazil = BRAZIL_LANDING_ENABLED && country?.trim().toUpperCase() === BRAZIL_COUNTRY_CODE;
+    const { pathname } = request.nextUrl;
+
+    if (!isExempt && !isFounder && blocked && isBrazil && !pathname.startsWith('/api/')) {
+      // Brasil: a landing própria entra no lugar da tela de bloqueio (URL mantida; 403 fora da página inicial).
+      if (!isBrazilOpenPath(pathname)) {
+        return NextResponse.rewrite(new URL(BRAZIL_LANDING_PATH, request.url), { status: pathname === '/' ? 200 : 403 });
+      }
+    } else if (!isExempt && !isFounder && blocked) {
       // Mantém a URL e responde 403, mas mostra a página amigável do app.
       return NextResponse.rewrite(new URL('/region-unavailable', request.url), { status: 403 });
     }
+  }
+
+  // As páginas da versão Brasil são só para acessos do Brasil. Sem o cabeçalho de país (local) nada é desviado.
+  const visitorCountry = request.headers.get('x-vercel-ip-country')?.trim().toUpperCase();
+  if (
+    visitorCountry &&
+    visitorCountry !== BRAZIL_COUNTRY_CODE &&
+    (request.nextUrl.pathname === BRAZIL_BUSINESS_PATH || request.nextUrl.pathname === BRAZIL_LANDING_PATH) &&
+    !isGeoBypassIp(getRequestIp(request)) &&
+    !(await verifyGeoBypassToken(request.cookies.get(GEO_BYPASS_COOKIE_NAME)?.value)) &&
+    (await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET }))?.role !== 'ADMIN'
+  ) {
+    return NextResponse.redirect(new URL('/', request.url), 307);
   }
 
   const host = request.headers.get('host')?.split(':')[0].toLowerCase();

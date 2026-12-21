@@ -65,7 +65,7 @@ const NOTIFY_TONE: Record<NotifyStatus, BadgeTone> = { PENDING: 'neutro', SENT: 
 
 const SOURCE_LABEL: Record<string, string> = { community: 'Comunidade', business: 'Empresas', contact_page: 'Página de contato' };
 
-const PAYLOAD_LABEL: Record<string, string> = { name: 'Nome', country: 'País', message: 'Mensagem' };
+const PAYLOAD_LABEL: Record<string, string> = { name: 'Nome', country: 'País', message: 'Mensagem', company: 'Empresa ou marca', whatsapp: 'WhatsApp', profile: 'Perfil', segment: 'Segmento' };
 
 const formatDateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';

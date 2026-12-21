@@ -10,7 +10,6 @@ export const isLanguage = (value: string | null | undefined): value is Language 
 /** Idioma do cabeçalho Accept-Language (mesma regra que o navegador usava antes). */
 const fromAcceptLanguage = (header: string | null): Language => {
   const first = (header ?? '').split(',')[0]?.trim().toLowerCase() ?? '';
-  if (first.startsWith('pt-pt')) return 'pt-PT';
   if (first.startsWith('en')) return 'en-US';
   if (first.startsWith('es')) return 'es';
   return DEFAULT_LANGUAGE;
@@ -22,6 +21,7 @@ const fromAcceptLanguage = (header: string | null): Language => {
  */
 export async function getRequestLanguage(): Promise<Language> {
   const fromCookie = (await cookies()).get(LANGUAGE_COOKIE)?.value;
-  if (isLanguage(fromCookie)) return fromCookie;
+  // Escolha antiga de português de Portugal volta para o do Brasil.
+  if (isLanguage(fromCookie)) return fromCookie === 'pt-PT' ? DEFAULT_LANGUAGE : fromCookie;
   return fromAcceptLanguage((await headers()).get('accept-language'));
 }

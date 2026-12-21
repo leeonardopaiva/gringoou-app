@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdminSession } from '@/lib/require-admin';
+import { parseWaitlistScope } from '@/lib/invites';
 import { listWaitlistWithSources } from '@/lib/waitlist-admin';
 
 export const runtime = 'nodejs';
@@ -19,6 +20,7 @@ export async function GET(request: Request) {
     search,
     country,
     source,
+    scope: parseWaitlistScope(searchParams.get('scope')),
     status: (status as 'PENDING' | 'INVITED' | 'ACTIVE') || undefined,
     page: Number.isFinite(page) ? page : 1,
   });

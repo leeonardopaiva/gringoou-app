@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ScrollableRow } from '@/components/ui/ScrollableRow';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import { cn } from '@/lib/cn';
+import { BRAZIL_BUSINESS_PATH } from '@/lib/brazil-landing';
 
 export type LandingNavKey = 'home' | 'community' | 'business' | 'contact';
 
@@ -26,8 +27,9 @@ function NavLabel({ active, children }: { active: boolean; children: string }) {
   );
 }
 
-export function LandingHeader({ active = 'home' }: { active?: LandingNavKey }) {
+export function LandingHeader({ active = 'home', brazil = false }: { active?: LandingNavKey; brazil?: boolean }) {
   const { tx } = useLanguage();
+  const items = brazil ? navigation.map((item) => (item.key === 'business' ? { ...item, href: BRAZIL_BUSINESS_PATH } : item)) : navigation;
   const cta = tx('Entre na comunidade');
   return (
     <header id="topo" className="mx-auto w-full max-w-[1440px]">
@@ -44,7 +46,7 @@ export function LandingHeader({ active = 'home' }: { active?: LandingNavKey }) {
         </Link>
         <div className="hidden items-center gap-4 lg:flex xl:gap-6">
           <nav aria-label={tx('Navegação principal')} className="flex items-center">
-            {navigation.map((item, index) => (
+            {items.map((item, index) => (
               <Link
                 key={item.key}
                 href={item.href}
@@ -71,7 +73,7 @@ export function LandingHeader({ active = 'home' }: { active?: LandingNavKey }) {
       </div>
       {/* Celular: o mesmo menu em uma linha rolável (os itens não cabem lado a lado em 360 px). */}
       <ScrollableRow scrollerAs="nav" aria-label={tx('Navegação principal')} className="border-b border-line-soft lg:hidden" scrollerClassName="px-2" fadeClassName="from-white via-white/90">
-        {navigation.map((item) => (
+        {items.map((item) => (
           <Link
             key={item.key}
             href={item.href}

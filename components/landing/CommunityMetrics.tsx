@@ -41,7 +41,7 @@ export function Metric({ value, size, children }: { value: string; size: string;
   );
 }
 
-export function CommunityMetrics() {
+export function CommunityMetrics({ brazil = false }: { brazil?: boolean } = {}) {
   const { tx } = useLanguage();
   return (
     <aside className="hidden lg:flex lg:flex-col lg:items-start lg:justify-between lg:gap-4 lg:py-2">
@@ -49,9 +49,15 @@ export function CommunityMetrics() {
         <Metric value="5" size="text-[clamp(4.5rem,7vw,6.5rem)]">
           {tx('milhões de')}<br /><span className="text-brand-strong">{tx('brasileiros')}</span><br />{tx('pelo mundo.')}
         </Metric>
-        <Metric value="130" size="text-[clamp(3.75rem,5.8vw,5.5rem)]">
-          {tx('Países')}<br />{tx('conectados.')}
-        </Metric>
+        {brazil ? (
+          <Metric value="500" size="text-[clamp(3.75rem,5.8vw,5.5rem)]">
+            {tx('mil empresas')}<br /><span className="text-brand-strong">{tx('brasileiras')}</span><br />{tx('pelo mundo.')}
+          </Metric>
+        ) : (
+          <Metric value="130" size="text-[clamp(3.75rem,5.8vw,5.5rem)]">
+            {tx('Países')}<br />{tx('conectados.')}
+          </Metric>
+        )}
       </div>
       <div className="flex items-center gap-3">
       {LANDING_SIGNIN_LINK_ENABLED ? (

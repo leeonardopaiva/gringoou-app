@@ -30,7 +30,7 @@ function ActivityBadge({ kind }: { kind: 'member' | 'job' }) {
  * O título usa o mesmo estilo das outras páginas da landing (semibold, leading curto, marca-texto amarelo);
  * o tamanho acompanha a largura da tela até o mesmo teto (50 px) das páginas "Para empresas" e "A comunidade".
  */
-export function LandingHero() {
+export function LandingHero({ brazil = false }: { brazil?: boolean } = {}) {
   const { t, tx, language } = useLanguage();
   // Em inglês as linhas são mais longas: a fonte é um pouco menor para caber na coluna.
   const titleSize =
@@ -52,7 +52,7 @@ export function LandingHero() {
 
         {/* No celular o espaço abaixo do título deixa o rosto da foto aparecer antes do formulário. */}
         <div className="mt-[270px] w-full max-w-[420px] self-center lg:mt-5 lg:max-w-none lg:flex-1 lg:self-stretch">
-          <WaitlistForm fillHeight />
+          <WaitlistForm fillHeight brazil={brazil} />
         </div>
       </section>
 
@@ -64,7 +64,7 @@ export function LandingHero() {
         <ActivityBadge kind="job" />
       </section>
 
-      <CommunityMetrics />
+      <CommunityMetrics brazil={brazil} />
     </main>
   );
 }

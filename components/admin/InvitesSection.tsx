@@ -133,6 +133,7 @@ const InvitesSection: React.FC = () => {
   const [waitlistCountry, setWaitlistCountry] = useState('');
   const [waitlistCountries, setWaitlistCountries] = useState<CountryOption[]>([]);
   const [waitlistSource, setWaitlistSource] = useState('');
+  const [waitlistScope, setWaitlistScope] = useState('');
   const [sourceCounts, setSourceCounts] = useState<SourceCounts>({ all: 0, community: 0, business: 0, none: 0 });
   const [waitlistOverallTotal, setWaitlistOverallTotal] = useState(0);
   const [waitlistLoading, setWaitlistLoading] = useState(false);
@@ -182,6 +183,7 @@ const InvitesSection: React.FC = () => {
       if (waitlistStatus) params.set('status', waitlistStatus);
       if (waitlistCountry) params.set('country', waitlistCountry);
       if (waitlistSource) params.set('source', waitlistSource);
+      if (waitlistScope) params.set('scope', waitlistScope);
       params.set('page', String(page));
       const response = await fetch(`/api/admin/waitlist?${params.toString()}`, { cache: 'no-store' });
       const payload = await response.json().catch(() => null);
@@ -209,7 +211,7 @@ const InvitesSection: React.FC = () => {
   useEffect(() => {
     if (tab === 'waitlist') void loadWaitlist();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, waitlistPage, waitlistSearch, waitlistStatus, waitlistCountry, waitlistSource]);
+  }, [tab, waitlistPage, waitlistSearch, waitlistStatus, waitlistCountry, waitlistSource, waitlistScope]);
 
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -292,9 +294,11 @@ const InvitesSection: React.FC = () => {
     return `${path}?${query.toString()}`;
   };
   const countryLabel = (country: string | null) => country ?? 'Não informado';
-  const waitlistExportLabel = waitlistCountry
-    ? `Exportar CSV: ${waitlistCountry === NO_COUNTRY ? 'sem país' : waitlistCountry}`
-    : 'Exportar CSV: lista completa';
+  const exportScope = [
+    waitlistScope === 'br' ? 'Brasil' : waitlistScope === 'external' ? 'Externo' : '',
+    waitlistCountry === NO_COUNTRY ? 'sem país' : waitlistCountry,
+  ].filter(Boolean).join(' · ');
+  const waitlistExportLabel = exportScope ? `Exportar CSV: ${exportScope}` : 'Exportar CSV: lista completa';
 
   const invitesTotalPages = Math.max(1, Math.ceil(invitesTotal / PAGE_SIZE));
   const waitlistTotalPages = Math.max(1, Math.ceil(waitlistTotal / PAGE_SIZE));
@@ -330,6 +334,7 @@ const InvitesSection: React.FC = () => {
           onOpenWaitlist={(email) => {
             setWaitlistSearch(email);
             setWaitlistSource('');
+            setWaitlistScope('');
             setWaitlistStatus('');
             setWaitlistCountry('');
             setWaitlistPage(1);
@@ -457,6 +462,21 @@ const InvitesSection: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-4">
+          <div>
+          <SegmentedControl
+            legend={tx('Região do cadastro')}
+            value={waitlistScope}
+            onChange={(value) => {
+              setWaitlistScope(value);
+              setWaitlistPage(1);
+            }}
+            options={[
+              { value: '', label: tx('Todos') },
+              { value: 'external', label: tx('Externo') },
+              { value: 'br', label: tx('Brasil') },
+            ]}
+          />
+          </div>
           <SegmentedControl
             legend={tx('Origem do cadastro')}
             value={waitlistSource}
@@ -523,7 +543,7 @@ const InvitesSection: React.FC = () => {
               <Mail size={15} aria-hidden /> {tx('Liberar acesso')}
             </button>
             <a
-              href={exportHref('/api/admin/waitlist/export', { status: waitlistStatus, country: waitlistCountry, q: waitlistSearch })}
+              href={exportHref('/api/admin/waitlist/export', { status: waitlistStatus, country: waitlistCountry, q: waitlistSearch, scope: waitlistScope })}
               download
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-surface px-3 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
             >
@@ -535,7 +555,7 @@ const InvitesSection: React.FC = () => {
 
           <p className="text-xs font-semibold text-slate-500" aria-live="polite">
             {waitlistTotal} {waitlistTotal === 1 ? 'registro' : 'registros'}
-            {waitlistStatus || waitlistSearch || waitlistCountry || waitlistSource ? ` ${tx('com os filtros atuais (de')} ${waitlistOverallTotal} ${tx('no total)')}` : ''}
+            {waitlistStatus || waitlistSearch || waitlistCountry || waitlistSource || waitlistScope ? ` ${tx('com os filtros atuais (de')} ${waitlistOverallTotal} ${tx('no total)')}` : ''}
           </p>
 
           {waitlistLoading ? (

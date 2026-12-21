@@ -4,7 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { buildRateLimitHeaders, consumeRateLimit, getRateLimitKey } from '@/lib/rate-limit';
 import { recordFormSubmission } from '@/lib/form-submission';
 import { normalizeWaitlistSource, type FormKey } from '@/lib/form-submission-shared';
-import { waitlistSchema } from '@/lib/waitlist';
+import { BUSINESS_CONSENT_TEXT, waitlistSchema } from '@/lib/waitlist';
+import { LEGAL_VERSION } from '@/lib/legal/company';
 
 export const runtime = 'nodejs';
 
@@ -44,9 +45,9 @@ export async function POST(request: Request) {
   }
 
   // Origem fixa de cada landing. Valor fora da lista permitida vira "sem origem", sem erro.
-  const source = normalizeWaitlistSource((body as { source?: unknown } | null)?.source);
+  const { email, name, country, business } = parsed.data;
+  const source = business ? 'business' : normalizeWaitlistSource((body as { source?: unknown } | null)?.source);
   const formKey: FormKey = source ? `waitlist_${source}` : 'waitlist';
-  const { email, name, country } = parsed.data;
 
   // GRAVAR: a entrada da lista (única por e-mail) e a submissão (sempre uma linha nova, nunca descartada) na mesma
   // transação. O mesmo e-mail voltando por outra landing acumula a origem em vez de ser ignorado.
@@ -67,7 +68,20 @@ export async function POST(request: Request) {
       }
 
       await recordFormSubmission(
-        { formKey, source, email, payload: { name, country }, request, notifyStatus: 'SKIPPED', waitlistEntryId: entry.id },
+        {
+          formKey,
+          source,
+          email,
+          payload: {
+            name,
+            country,
+            ...(business ? { company: business.company, whatsapp: business.whatsapp, profile: business.profile, segment: business.segment } : {}),
+          },
+          consent: business ? { text: BUSINESS_CONSENT_TEXT, version: LEGAL_VERSION } : null,
+          request,
+          notifyStatus: 'SKIPPED',
+          waitlistEntryId: entry.id,
+        },
         tx,
       );
     });

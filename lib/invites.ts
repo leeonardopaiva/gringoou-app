@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash, randomBytes } from 'node:crypto';
 import { InviteStatus, Prisma, WaitlistStatus } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { BRAZIL_COUNTRY_ALIASES } from '@/lib/brazil-landing';
 import { isOperationalFeatureEnabled } from '@/lib/operational-flags';
 
 /**
@@ -332,7 +333,22 @@ export type WaitlistListFilters = {
   pageSize?: number;
 };
 
-const buildWaitlistWhere = (filters: { search?: string | null; status?: WaitlistStatus | null; country?: string | null }) => ({
+/** Filtro Brasil / Externo da lista. "Externo" inclui quem não informou o país (cadastros antigos). */
+export type WaitlistScope = 'br' | 'external';
+
+export const parseWaitlistScope = (value: string | null): WaitlistScope | null =>
+  value === 'br' || value === 'external' ? value : null;
+
+export const waitlistScopeWhere = (scope?: WaitlistScope | null) => {
+  const brazil = { country: { in: BRAZIL_COUNTRY_ALIASES, mode: 'insensitive' as const } };
+  if (scope === 'br') return brazil;
+  // NOT sozinho descartaria as linhas com país nulo.
+  if (scope === 'external') return { OR: [{ country: null }, { NOT: brazil }] };
+  return {};
+};
+
+const buildWaitlistWhere = (filters: { search?: string | null; status?: WaitlistStatus | null; country?: string | null; scope?: WaitlistScope | null }) => ({
+  ...(filters.scope ? { AND: [waitlistScopeWhere(filters.scope)] } : {}),
   ...(filters.status ? { status: filters.status } : {}),
   ...(filters.country ? { country: filters.country === '__none__' ? null : filters.country } : {}),
   ...(filters.search
@@ -439,6 +455,7 @@ export async function exportWaitlistCsv(filters: {
   search?: string | null;
   status?: WaitlistStatus | null;
   country?: string | null;
+  scope?: WaitlistScope | null;
 }) {
   const where = buildWaitlistWhere(filters);
   const entries = await prisma.waitlistEntry.findMany({

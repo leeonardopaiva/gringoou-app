@@ -1,6 +1,8 @@
 // Regras do formulário de lista de espera no cliente. Sem imports de Prisma/servidor: o mesmo arquivo
 // é usado pelo componente e pelos testes. O servidor continua validando tudo de novo (lib/waitlist.ts).
 
+import { isValidWhatsapp, waitlistSchema } from '@/lib/waitlist';
+
 export type WaitlistRole = 'member' | 'business';
 export type WaitlistField = 'name' | 'email' | 'country';
 export type WaitlistFieldErrors = Partial<Record<WaitlistField, string>>;
@@ -24,3 +26,36 @@ export function validateWaitlistFields(values: { name: string; email: string; co
 }
 
 export const hasWaitlistErrors = (errors: WaitlistFieldErrors) => Object.keys(errors).length > 0;
+
+// Cadastro empresarial (/negocios-brasileiros).
+export type BusinessLeadValues = {
+  name: string;
+  company: string;
+  email: string;
+  whatsapp: string;
+  profile: string;
+  segment: string;
+  termsAccepted: boolean;
+};
+export type BusinessLeadField = keyof BusinessLeadValues;
+export type BusinessLeadErrors = Partial<Record<BusinessLeadField, string>>;
+
+export const BUSINESS_LEAD_MESSAGES = {
+  required: 'Preencha este campo para continuar.',
+  email: 'Informe um endereço de e-mail válido.',
+  whatsapp: 'Informe um WhatsApp válido, com DDD.',
+} as const;
+
+export function validateBusinessLead(values: BusinessLeadValues): BusinessLeadErrors {
+  const errors: BusinessLeadErrors = {};
+  for (const [field, value] of Object.entries(values) as Array<[BusinessLeadField, string | boolean]>) {
+    if (typeof value === 'string' ? !value.trim() : !value) errors[field] = BUSINESS_LEAD_MESSAGES.required;
+  }
+  // Mesma regra do servidor: nome e empresa com pelo menos 2 letras.
+  for (const field of ['name', 'company'] as const) {
+    if (values[field].trim().length < 2) errors[field] = BUSINESS_LEAD_MESSAGES.required;
+  }
+  if (!errors.email && !waitlistSchema.shape.email.safeParse(values.email).success) errors.email = BUSINESS_LEAD_MESSAGES.email;
+  if (!errors.whatsapp && !isValidWhatsapp(values.whatsapp.trim())) errors.whatsapp = BUSINESS_LEAD_MESSAGES.whatsapp;
+  return errors;
+}

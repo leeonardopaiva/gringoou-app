@@ -10,7 +10,7 @@ import { LANGUAGES, type Language } from '@/lib/i18n/dictionaries';
 export const COUNTRY_LANGUAGES: Record<string, Language[]> = {
   US: ['en-US'],
   CA: ['en-US'],
-  PT: ['pt-PT'],
+  // Portugal usa o português do Brasil: a comunidade é de imigrantes brasileiros.
   ES: ['es'],
 };
 

@@ -96,8 +96,8 @@ export const BenefitList = ({ items }: { items: BenefitData[] }) => (
 );
 
 /** Cartões de benefício (ícone, título e texto) em grade de 1 coluna no celular e 4 no desktop. */
-export const BenefitCards = ({ items }: { items: BenefitData[] }) => (
-  <ul className="m-0 grid w-full list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+export const BenefitCards = ({ items, columns = 'lg:grid-cols-4' }: { items: BenefitData[]; columns?: 'lg:grid-cols-3' | 'lg:grid-cols-4' }) => (
+  <ul className={cn('m-0 grid w-full list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:gap-6', columns)}>
     {items.map((item) => (
       <li key={item.title} className="flex flex-col gap-3.5 rounded-[28px] bg-surface p-6 shadow-[0_24px_50px_-24px_rgba(11,42,107,0.2),0_1px_3px_rgba(11,42,107,0.05)] lg:p-7">
         <IconCircle icon={item.icon} size="lg" />
@@ -139,11 +139,11 @@ export const StepCards = ({ steps }: { steps: StepData[] }) => (
 );
 
 /** Número em destaque (ex.: "+5 milhões") com legenda em caixa alta. */
-export function StatNumber({ value, suffix, label }: { value: string; suffix?: string; label: string }) {
+export function StatNumber({ value, suffix, label, plus = true, size = 'text-[96px] lg:text-[144px]' }: { value: string; suffix?: string; label: string; plus?: boolean; size?: string }) {
   return (
     <p className="m-0 flex flex-col items-center gap-3.5 text-center">
-      <strong className="whitespace-nowrap text-[96px] font-extrabold leading-none tracking-[-0.045em] text-ink-3 lg:text-[144px]">
-        <span className="text-[0.6em] text-brand-500">+</span>
+      <strong className={cn('whitespace-nowrap font-extrabold leading-none tracking-[-0.045em] text-ink-3', size)}>
+        {plus ? <span className="text-[0.6em] text-brand-500">+</span> : null}
         {value}
         {suffix ? <span className="ml-[0.12em] inline-block text-[0.4em] tracking-[-0.02em]"> {suffix}</span> : null}
       </strong>
@@ -201,14 +201,16 @@ export function ImageCallout({ image, title, text, cta }: { image: { src: string
 }
 
 /** Variante com a foto atrás e o bloco azul sobrepondo a base dela (página "Para empresas"). */
-export function ImageOverlapCallout({ image, title, text, cta }: { image: { src: string; alt: string; objectPosition?: string }; title: string; text: string; cta: string }) {
+export function ImageOverlapCallout({ image, title, text, cta, eyebrow, children }: { image: { src: string; alt: string; objectPosition?: string }; title: string; text: string; cta?: string; eyebrow?: string; children?: ReactNode }) {
   return (
     <section className="mx-auto w-full max-w-[1440px] px-3 pt-12 sm:px-8 lg:px-12 lg:pt-24 xl:px-[120px]">
       <LandingImage src={image.src} alt={image.alt} objectPosition={image.objectPosition} sizes="(max-width: 1440px) 100vw, 1200px" className="h-[240px] rounded-[28px] sm:h-[360px] lg:h-[640px] lg:rounded-[44px]" />
       <div className="relative mx-2 -mt-8 flex max-w-[920px] flex-col items-center gap-5 rounded-[32px] bg-navy px-6 py-10 text-center lg:mx-auto lg:-mt-[150px] lg:rounded-[44px] lg:px-[72px] lg:py-16">
+        {eyebrow ? <Eyebrow className="text-white/85">{eyebrow}</Eyebrow> : null}
         <h2 className="max-w-[760px] text-balance text-[28px] font-semibold leading-[1.14] tracking-normal text-white lg:text-[42px]">{title}</h2>
         <p className="max-w-[680px] text-pretty text-base leading-[1.65] text-white/85 lg:text-lg">{text}</p>
-        <CtaLink className="mt-2">{cta}</CtaLink>
+        {children}
+        {cta ? <CtaLink className="mt-2">{cta}</CtaLink> : null}
       </div>
     </section>
   );
