@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { isBrazilCountry } from '@/lib/brazil-landing';
 import { ContactPage } from '@/components/landing/ContactPage';
 
 const description =
@@ -11,6 +13,7 @@ export const metadata: Metadata = {
   openGraph: { title: 'Fale Conosco · Gringoou', description, url: '/landing/contact', siteName: 'Gringoou', type: 'website', locale: 'pt_BR', images: ['/landing/comunidade-selfie.jpg'] },
 };
 
-export default function Page() {
-  return <ContactPage />;
+export default async function Page() {
+  const brazil = isBrazilCountry((await headers()).get('x-vercel-ip-country'));
+  return <ContactPage brazil={brazil} />;
 }

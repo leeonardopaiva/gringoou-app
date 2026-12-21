@@ -1,7 +1,8 @@
 // Regras do formulário de lista de espera no cliente. Sem imports de Prisma/servidor: o mesmo arquivo
 // é usado pelo componente e pelos testes. O servidor continua validando tudo de novo (lib/waitlist.ts).
 
-import { isValidWhatsapp, waitlistSchema } from '@/lib/waitlist';
+import { waitlistSchema } from '@/lib/waitlist';
+import { isValidBrazilPhone } from '@/lib/input-masks';
 
 export type WaitlistRole = 'member' | 'business';
 export type WaitlistField = 'name' | 'email' | 'country';
@@ -56,6 +57,6 @@ export function validateBusinessLead(values: BusinessLeadValues): BusinessLeadEr
     if (values[field].trim().length < 2) errors[field] = BUSINESS_LEAD_MESSAGES.required;
   }
   if (!errors.email && !waitlistSchema.shape.email.safeParse(values.email).success) errors.email = BUSINESS_LEAD_MESSAGES.email;
-  if (!errors.whatsapp && !isValidWhatsapp(values.whatsapp.trim())) errors.whatsapp = BUSINESS_LEAD_MESSAGES.whatsapp;
+  if (!errors.whatsapp && !isValidBrazilPhone(values.whatsapp.trim())) errors.whatsapp = BUSINESS_LEAD_MESSAGES.whatsapp;
   return errors;
 }

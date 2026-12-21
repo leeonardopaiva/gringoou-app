@@ -6,6 +6,8 @@ import { Check, CircleAlert, LoaderCircle } from 'lucide-react';
 import { BUSINESS_PROFILES, BUSINESS_SEGMENTS, waitlistSchema } from '@/lib/waitlist';
 import { validateBusinessLead, type BusinessLeadErrors, type BusinessLeadField, type BusinessLeadValues } from '@/lib/waitlist-form';
 import { BRAZIL_COUNTRY_NAME } from '@/lib/brazil-landing';
+import { maskBrazilPhone, maskEmail, maskPersonName } from '@/lib/input-masks';
+import { CaptchaField, useSimpleCaptcha } from './useSimpleCaptcha';
 import { useLanguage } from '@/components/i18n/LanguageProvider';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { FieldError, FieldLabel, formFieldClassName } from '@/components/ui/FormField';
@@ -18,6 +20,8 @@ const TEXT_FIELDS = [
   { field: 'email', label: 'E-mail', type: 'email', autoComplete: 'email', maxLength: 254 },
   { field: 'whatsapp', label: 'WhatsApp', type: 'tel', autoComplete: 'tel', maxLength: 30 },
 ] as const;
+
+const MASKS: Partial<Record<BusinessLeadField, (value: string) => string>> = { name: maskPersonName, email: maskEmail, whatsapp: maskBrazilPhone };
 
 const SELECT_FIELDS = [
   { field: 'profile', label: 'Perfil', options: BUSINESS_PROFILES },
@@ -35,6 +39,8 @@ export function BusinessLeadForm() {
   const [website, setWebsite] = useState('');
   const [errors, setErrors] = useState<BusinessLeadErrors>({});
   const [failed, setFailed] = useState(false);
+  const captcha = useSimpleCaptcha();
+  const [captchaError, setCaptchaError] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'success'>('idle');
   const [submitted, setSubmitted] = useState(false);
   const sending = status === 'sending';
@@ -66,8 +72,10 @@ export function BusinessLeadForm() {
     const nextErrors = validateBusinessLead(values);
     setErrors(nextErrors);
     const first = Object.keys(EMPTY).find((field) => nextErrors[field as BusinessLeadField]);
-    if (first) {
-      document.getElementById(`${id}-${first}`)?.focus();
+    const missingCaptcha = !captcha.answer;
+    setCaptchaError(missingCaptcha ? 'Resolva a soma para continuar.' : '');
+    if (first || missingCaptcha) {
+      document.getElementById(`${id}-${first ?? 'captcha'}`)?.focus();
       return;
     }
 
@@ -94,9 +102,15 @@ export function BusinessLeadForm() {
       const response = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...parsed.data, source: 'business' }),
+        body: JSON.stringify({ ...parsed.data, source: 'business', captchaToken: captcha.token, captchaAnswer: captcha.answer }),
       });
       const data = await response.json().catch(() => null);
+      if (data?.captcha === 'retry') {
+        setCaptchaError(data.error);
+        void captcha.reload();
+        setStatus('idle');
+        return;
+      }
       if (!response.ok || !data?.ok) throw new Error('waitlist');
       setStatus('success');
     } catch {
@@ -135,9 +149,10 @@ export function BusinessLeadForm() {
                   autoComplete={item.autoComplete}
                   maxLength={item.maxLength}
                   required
-                  placeholder={tx(item.label)}
+                  placeholder={item.field === 'whatsapp' ? 'WhatsApp: (11) 91234-5678' : tx(item.label)}
                   value={values[item.field]}
-                  onChange={(event) => update(item.field, event.target.value)}
+                  onChange={(event) => update(item.field, MASKS[item.field]?.(event.target.value) ?? event.target.value)}
+                  inputMode={item.field === 'whatsapp' ? 'tel' : undefined}
                   className={formFieldClassName(errors[item.field] ? 'error' : 'default')}
                 />
                 {errorFor(item.field)}
@@ -182,6 +197,8 @@ export function BusinessLeadForm() {
               </label>
               {errorFor('termsAccepted')}
             </div>
+
+            <CaptchaField id={`${id}-captcha`} captcha={captcha} disabled={sending} error={captchaError ? tx(captchaError) : undefined} onChange={() => setCaptchaError('')} />
 
             {/* Honeypot: invisível para pessoas e leitores de tela; robôs costumam preencher. */}
             <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">

@@ -11,6 +11,8 @@ import { CONTACT_EMAIL } from '@/lib/contact';
 import { LandingShell } from './LandingShell';
 import { SectionLead, SectionShell, SectionTitle } from './blocks';
 import { useContactForm } from './useContactForm';
+import { isValidBrazilPhone, maskBrazilPhone, maskEmail, maskPersonName } from '@/lib/input-masks';
+import { BRAZIL_COUNTRY_NAME } from '@/lib/brazil-landing';
 
 const WHATSAPP_DISPLAY = '+1 (475) 263-0909';
 // Mensagem pré-preenchida (sempre em português: quem lê é o time comercial) para identificar que o contato veio do site.
@@ -96,11 +98,11 @@ function Channel({ icon: Icon, title, text, value, href, cta, external = false }
 }
 
 /** Página "Fale conosco" (/landing/contact), pública. Usa o mesmo captcha e o mesmo endpoint (/api/contact) do antigo modal. */
-export function ContactPage() {
+export function ContactPage({ brazil = false }: { brazil?: boolean } = {}) {
   const { tx } = useLanguage();
   const id = useId().replace(/:/g, '');
   const [phone, setPhone] = useState('');
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState(brazil ? BRAZIL_COUNTRY_NAME : '');
   const [subject, setSubject] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -108,7 +110,10 @@ export function ContactPage() {
   const compose = (message: string) => [`Assunto: ${subject}`, `País: ${country}`, phone.trim() ? `Telefone: ${phone.trim()}` : null, '', message].filter((line) => line !== null).join('\n');
   const { values, set, errors, formError, status, captcha, submit, reset } = useContactForm(compose);
   const sending = status === 'sending';
-  const extraOk = Boolean(country && subject && agreed);
+  // Máscara e conferência do telefone brasileiro quando o país escolhido é o Brasil (telefone continua opcional).
+  const brazilPhone = brazil && country === BRAZIL_COUNTRY_NAME;
+  const phoneInvalid = brazilPhone && Boolean(phone.trim()) && !isValidBrazilPhone(phone.trim());
+  const extraOk = Boolean(country && subject && agreed && !phoneInvalid);
   const required = tx('Por favor, preencha este campo.');
 
   const field = (label: string, htmlFor: string, children: ReactNode, error?: string) => (
@@ -120,7 +125,7 @@ export function ContactPage() {
   );
 
   return (
-    <LandingShell active="contact">
+    <LandingShell active="contact" brazil={brazil}>
       <main>
         <section className="mx-auto grid w-full max-w-[1440px] items-stretch lg:grid-cols-2">
           <div className="flex flex-col items-center gap-5 px-5 pb-10 pt-8 text-center lg:items-start lg:px-12 lg:py-14 lg:pl-[120px] lg:pr-16 lg:text-left">
@@ -159,14 +164,14 @@ export function ContactPage() {
               ) : (
                 <form onSubmit={(event) => { setSubmitted(true); void submit(event, extraOk); }} noValidate className="flex flex-col gap-[18px]" aria-busy={sending}>
                   <h3 className="mb-1 text-[26px] font-semibold leading-[1.25] text-ink-3">{tx('Envie sua mensagem')}</h3>
-                  {field(`${tx('Nome completo')} *`, `${id}-name`, <input id={`${id}-name`} type="text" autoComplete="name" value={values.name} disabled={sending} onChange={(event) => set('name', event.target.value)} aria-invalid={Boolean(errors.name)} className={fieldClass(Boolean(errors.name))} />, errors.name ? tx('Informe seu nome.') : undefined)}
-                  {field(`${tx('E-mail')} *`, `${id}-email`, <input id={`${id}-email`} type="email" autoComplete="email" value={values.email} disabled={sending} onChange={(event) => set('email', event.target.value)} aria-invalid={Boolean(errors.email)} className={fieldClass(Boolean(errors.email))} />, errors.email ? tx('Digite um e-mail válido.') : undefined)}
+                  {field(`${tx('Nome completo')} *`, `${id}-name`, <input id={`${id}-name`} type="text" autoComplete="name" value={values.name} disabled={sending} onChange={(event) => set('name', brazil ? maskPersonName(event.target.value) : event.target.value)} aria-invalid={Boolean(errors.name)} className={fieldClass(Boolean(errors.name))} />, errors.name ? tx('Informe seu nome.') : undefined)}
+                  {field(`${tx('E-mail')} *`, `${id}-email`, <input id={`${id}-email`} type="email" autoComplete="email" value={values.email} disabled={sending} onChange={(event) => set('email', brazil ? maskEmail(event.target.value) : event.target.value)} aria-invalid={Boolean(errors.email)} className={fieldClass(Boolean(errors.email))} />, errors.email ? tx('Digite um e-mail válido.') : undefined)}
                   <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2">
-                    {field(tx('Telefone'), `${id}-phone`, <input id={`${id}-phone`} type="tel" autoComplete="tel" value={phone} maxLength={30} disabled={sending} onChange={(event) => setPhone(event.target.value)} className={fieldClass(false)} />)}
+                    {field(tx('Telefone'), `${id}-phone`, <input id={`${id}-phone`} type="tel" autoComplete="tel" value={phone} maxLength={30} disabled={sending} onChange={(event) => setPhone(brazilPhone ? maskBrazilPhone(event.target.value) : event.target.value)} aria-invalid={submitted && phoneInvalid} className={fieldClass(submitted && phoneInvalid)} />, submitted && phoneInvalid ? tx('Informe um telefone válido, com DDD.') : undefined)}
                     {field(`${tx('País de residência')} *`, `${id}-country`,
                       <select id={`${id}-country`} autoComplete="country-name" value={country} disabled={sending} onChange={(event) => setCountry(event.target.value)} aria-invalid={submitted && !country} className={fieldClass(submitted && !country, country ? '' : 'text-ink-7 [&>option]:text-ink-3')}>
                         <option value="">{tx('Selecione o país')}</option>
-                        {COUNTRY_CALLING_CODE_OPTIONS.map((option) => <option key={option.iso2} value={option.country}>{option.country}</option>)}
+                        {COUNTRY_CALLING_CODE_OPTIONS.map((option) => <option key={option.iso2} value={option.country}>{tx(option.country)}</option>)}
                       </select>, submitted && !country ? required : undefined)}
                   </div>
                   {field(`${tx('Assunto')} *`, `${id}-subject`,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import '@/lib/zod-messages';
+import { isValidBrazilPhone } from '@/lib/input-masks';
 
 /** Perfis e segmentos do cadastro empresarial (/negocios-brasileiros). Gravados como texto no payload. */
 export const BUSINESS_PROFILES = [
@@ -24,15 +25,10 @@ export const BUSINESS_SEGMENTS = [
 
 export const BUSINESS_CONSENT_TEXT = 'Aceito os Termos de Uso e a Política de Privacidade.';
 
-/** Só dígitos e a pontuação usual de telefone, com 8 a 15 dígitos (limite E.164). */
-export const isValidWhatsapp = (value: string) => {
-  const digits = value.replace(/\D/g, '');
-  return /^[\d\s()+.-]+$/.test(value) && digits.length >= 8 && digits.length <= 15;
-};
 
 const businessSchema = z.object({
   company: z.string().trim().min(2).max(120),
-  whatsapp: z.string().trim().max(30).refine(isValidWhatsapp),
+  whatsapp: z.string().trim().max(30).refine(isValidBrazilPhone),
   profile: z.enum(BUSINESS_PROFILES),
   segment: z.enum(BUSINESS_SEGMENTS),
   termsAccepted: z.literal(true),

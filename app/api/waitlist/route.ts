@@ -6,6 +6,8 @@ import { recordFormSubmission } from '@/lib/form-submission';
 import { normalizeWaitlistSource, type FormKey } from '@/lib/form-submission-shared';
 import { BUSINESS_CONSENT_TEXT, waitlistSchema } from '@/lib/waitlist';
 import { LEGAL_VERSION } from '@/lib/legal/company';
+import { getContactCaptchaSecret, verifyContactCaptcha } from '@/lib/contact-captcha';
+import { isBrazilCountry } from '@/lib/brazil-landing';
 
 export const runtime = 'nodejs';
 
@@ -48,6 +50,18 @@ export async function POST(request: Request) {
   const { email, name, country, business } = parsed.data;
   const source = business ? 'business' : normalizeWaitlistSource((body as { source?: unknown } | null)?.source);
   const formKey: FormKey = source ? `waitlist_${source}` : 'waitlist';
+
+  // Captcha da versão Brasil: obrigatório no cadastro empresarial e em envios feitos do Brasil.
+  const { captchaToken, captchaAnswer } = (body ?? {}) as { captchaToken?: unknown; captchaAnswer?: unknown };
+  if (business || captchaToken !== undefined || isBrazilCountry(request.headers.get('x-vercel-ip-country'))) {
+    if (!getContactCaptchaSecret()) {
+      console.error('[waitlist] NEXTAUTH_SECRET ausente em produção (captcha)');
+      return NextResponse.json({ error: 'Não foi possível salvar seu cadastro agora. Tente novamente em instantes.' }, { status: 503 });
+    }
+    if (!verifyContactCaptcha(String(captchaToken ?? ''), String(captchaAnswer ?? ''))) {
+      return NextResponse.json({ error: 'Resposta incorreta. Tente a nova soma.', captcha: 'retry' }, { status: 400 });
+    }
+  }
 
   // GRAVAR: a entrada da lista (única por e-mail) e a submissão (sempre uma linha nova, nunca descartada) na mesma
   // transação. O mesmo e-mail voltando por outra landing acumula a origem em vez de ser ignorado.

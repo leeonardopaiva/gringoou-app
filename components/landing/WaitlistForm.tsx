@@ -18,6 +18,8 @@ import { useLanguage } from '@/components/i18n/LanguageProvider';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { FieldError, FieldLabel, formFieldClassName } from '@/components/ui/FormField';
 import { ReferralInviteForm } from './ReferralInviteForm';
+import { CaptchaField, useSimpleCaptcha } from './useSimpleCaptcha';
+import { maskPersonName } from '@/lib/input-masks';
 
 export type WaitlistStatus = 'idle' | 'sending' | 'success';
 
@@ -49,6 +51,8 @@ export type WaitlistFormViewProps = {
   /** Troca o título do cartão e o texto do botão (versão Brasil). Já traduzidos. */
   title?: string;
   submitLabel?: string;
+  /** Campo de captcha (versão Brasil), antes do botão. */
+  captchaSlot?: React.ReactNode;
 };
 
 const FIELD_ORDER: WaitlistField[] = ['name', 'email', 'country'];
@@ -75,6 +79,7 @@ export function WaitlistFormView({
   fillHeight = false,
   title,
   submitLabel,
+  captchaSlot,
 }: WaitlistFormViewProps) {
   const { tx } = useLanguage();
   const [inviteDismissed, setInviteDismissed] = useState(false);
@@ -184,6 +189,8 @@ export function WaitlistFormView({
               {fieldErrors.country ? <FieldError id={errorId('country')}>{tx('Selecione o país.')}</FieldError> : null}
             </div>
 
+            {captchaSlot}
+
             {/* Honeypot: invisível para pessoas e leitores de tela; robôs costumam preencher. */}
             <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
               <label htmlFor={`${idPrefix}-website`}>{tx('Site')}</label>
@@ -235,11 +242,14 @@ export function WaitlistFormView({
  * "A comunidade" e "Para empresas"). Valida no cliente, envia para /api/waitlist (que valida de novo e
  * aplica limite de tentativas e honeypot) e só mostra o sucesso depois de uma resposta OK do servidor.
  */
-export function WaitlistForm({ fillHeight = false, source: fixedSource, brazil = false }: { fillHeight?: boolean; /** Origem fixa da landing que usa o formulário (só "community" ou "business"; o servidor valida). */ source?: 'community' | 'business'; /** Versão Brasil: país pré-selecionado e cadastro como interesse em anunciar. */ brazil?: boolean } = {}) {
+export function WaitlistForm({ fillHeight = false, source: fixedSource, brazil = false, brazilVisitor = false }: { fillHeight?: boolean; /** Origem fixa da landing que usa o formulário (só "community" ou "business"; o servidor valida). */ source?: 'community' | 'business'; /** Versão Brasil: país pré-selecionado e cadastro como interesse em anunciar. */ brazil?: boolean; /** Visitante do Brasil em outra página: país, máscara e captcha, sem o texto da LP. */ brazilVisitor?: boolean } = {}) {
   const { tx } = useLanguage();
   const idPrefix = useId().replace(/:/g, '');
   const source = brazil ? 'business' : fixedSource;
-  const initialValues: WaitlistValues = { name: '', email: '', country: brazil ? BRAZIL_COUNTRY_NAME : '', website: '' };
+  const isBrazil = brazil || brazilVisitor;
+  const captcha = useSimpleCaptcha(isBrazil);
+  const [captchaError, setCaptchaError] = useState('');
+  const initialValues: WaitlistValues = { name: '', email: '', country: isBrazil ? BRAZIL_COUNTRY_NAME : '', website: '' };
   const [values, setValues] = useState<WaitlistValues>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<WaitlistFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -247,7 +257,8 @@ export function WaitlistForm({ fillHeight = false, source: fixedSource, brazil =
   const [locating, setLocating] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const updateValue = (field: keyof WaitlistValues, value: string) => {
+  const updateValue = (field: keyof WaitlistValues, typed: string) => {
+    const value = isBrazil && field === 'name' ? maskPersonName(typed) : typed;
     const next = { ...values, [field]: value };
     setValues(next);
     // Depois da primeira tentativa, os erros acompanham a digitação: somem assim que o campo fica válido.
@@ -318,10 +329,12 @@ export function WaitlistForm({ fillHeight = false, source: fixedSource, brazil =
     const errors = validateWaitlistFields(values);
     setFieldErrors(errors);
     setFormError(null);
-    if (hasWaitlistErrors(errors)) {
+    const missingCaptcha = isBrazil && !captcha.answer;
+    setCaptchaError(missingCaptcha ? 'Resolva a soma para continuar.' : '');
+    if (hasWaitlistErrors(errors) || missingCaptcha) {
       // Leva o foco ao primeiro campo com erro.
-      const first = FIELD_ORDER.find((field) => errors[field]);
-      if (first) document.getElementById(`${idPrefix}-${first}`)?.focus();
+      const first = FIELD_ORDER.find((field) => errors[field]) ?? 'captcha';
+      document.getElementById(`${idPrefix}-${first}`)?.focus();
       return;
     }
 
@@ -336,9 +349,16 @@ export function WaitlistForm({ fillHeight = false, source: fixedSource, brazil =
       const response = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(source ? { ...parsed.data, source } : parsed.data),
+        body: JSON.stringify({ ...parsed.data, ...(source ? { source } : {}), ...(isBrazil ? { captchaToken: captcha.token, captchaAnswer: captcha.answer } : {}) }),
       });
       const data = await response.json().catch(() => null);
+
+      if (data?.captcha === 'retry') {
+        setCaptchaError(data.error);
+        void captcha.reload();
+        setStatus('idle');
+        return;
+      }
 
       if (!response.ok || !data?.ok) {
         setFormError(sanitizeUserMessage(data?.error, 'Não foi possível concluir agora. Tente novamente.'));
@@ -360,6 +380,8 @@ export function WaitlistForm({ fillHeight = false, source: fixedSource, brazil =
     setFormError(null);
     setSubmitted(false);
     setStatus('idle');
+    setCaptchaError('');
+    if (isBrazil) void captcha.reload();
   };
 
   return (
@@ -380,6 +402,7 @@ export function WaitlistForm({ fillHeight = false, source: fixedSource, brazil =
         fillHeight={fillHeight}
         title={brazil ? tx('Você está no Brasil? Ainda não chegamos na sua região.') : undefined}
         submitLabel={brazil ? tx('Sou empresa e quero anunciar') : undefined}
+        captchaSlot={isBrazil ? <CaptchaField id={`${idPrefix}-captcha`} captcha={captcha} disabled={status === 'sending'} error={captchaError ? tx(captchaError) : undefined} onChange={() => setCaptchaError('')} /> : null}
       />
     </section>
   );

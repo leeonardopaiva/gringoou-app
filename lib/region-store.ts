@@ -16,8 +16,19 @@ const mapRegionRecord = (region: Region): RegionOption => ({
   isActive: region.isActive,
 });
 
+/** Banco que não respondeu à conexão (P1001/P1002), comum quando o Neon está acordando. */
+const isConnectionError = (error: unknown) => {
+  const { code, errorCode, message } = (error ?? {}) as { code?: string; errorCode?: string; message?: string };
+  return code === 'P1001' || code === 'P1002' || errorCode === 'P1001' || errorCode === 'P1002' || Boolean(message?.includes("Can't reach database server"));
+};
+
 export async function ensureRegionCatalog() {
-  const existingCount = await prisma.region.count();
+  // Uma segunda tentativa, só para falha de conexão. A consulta é de leitura, então repetir é seguro.
+  const existingCount = await prisma.region.count().catch(async (error: unknown) => {
+    if (!isConnectionError(error)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return prisma.region.count();
+  });
 
   if (existingCount > 0) {
     return;

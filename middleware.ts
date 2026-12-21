@@ -281,7 +281,7 @@ export async function middleware(request: NextRequest) {
     const isBrazil = BRAZIL_LANDING_ENABLED && country?.trim().toUpperCase() === BRAZIL_COUNTRY_CODE;
     const { pathname } = request.nextUrl;
 
-    if (!isExempt && !isFounder && blocked && isBrazil && !pathname.startsWith('/api/')) {
+    if (!isExempt && !isFounder && blocked && isBrazil && (!pathname.startsWith('/api/') || isBrazilOpenPath(pathname))) {
       // Brasil: a landing própria entra no lugar da tela de bloqueio (URL mantida; 403 fora da página inicial).
       if (!isBrazilOpenPath(pathname)) {
         return NextResponse.rewrite(new URL(BRAZIL_LANDING_PATH, request.url), { status: pathname === '/' ? 200 : 403 });

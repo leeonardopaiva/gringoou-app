@@ -22,11 +22,11 @@ import {
 } from './blocks';
 
 /** Página "A comunidade" (/landing/community). Só abre a lista de espera como "Membro da comunidade". */
-export function CommunityPage() {
+export function CommunityPage({ brazil = false }: { brazil?: boolean } = {}) {
   const { tx } = useLanguage();
 
   return (
-    <LandingShell active="community">
+    <LandingShell active="community" brazil={brazil}>
       <main>
         <section className="mx-auto flex w-full max-w-[1440px] flex-col items-center gap-8 pb-0 lg:gap-14 lg:px-12 lg:pb-12">
           <div className="flex flex-col items-center gap-5 px-5 pt-8 text-center lg:px-[72px] lg:pt-10">
@@ -127,7 +127,7 @@ export function CommunityPage() {
         />
 
         <FormSection>
-          <WaitlistForm source="community" />
+          <WaitlistForm source="community" brazilVisitor={brazil} />
         </FormSection>
       </main>
     </LandingShell>

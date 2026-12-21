@@ -3024,5 +3024,7 @@
   "Suíça": "Switzerland",
   "Austrália": "Australia",
   "Japão": "Japan",
-  "Emirados Árabes": "United Arab Emirates"
+  "Emirados Árabes": "United Arab Emirates",
+  "Informe um telefone válido, com DDD.": "Enter a valid phone number, including the area code.",
+  "Resposta incorreta. Tente a nova soma.": "Wrong answer. Try the new sum."
 }

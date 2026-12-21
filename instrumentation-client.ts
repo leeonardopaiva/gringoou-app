@@ -1,5 +1,8 @@
 import * as Sentry from '@sentry/nextjs';
 import { scrubSentryEvent } from './lib/sentry-scrub';
+import { installDomGuard } from './lib/dom-guard';
+
+installDomGuard();
 
 const numericEnvironment = (value: string | undefined, fallback: number) => {
   const parsed = Number(value || fallback);
